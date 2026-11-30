@@ -22,7 +22,7 @@ const offmap = n => proj([n.lon, n.lat])[0] < CLAMP;
 const C = {
   paper: '#ecdcb8', paperDark: '#d9c393', sea: '#c4d3c6', seaLine: '#6e8f86', land: '#efe0bb',
   ink: '#3d2f22', inkSoft: '#6b5640', wine: '#7b2d26', gold: '#a8791f',
-  plain: '#55703a', mountain: '#7a4f2e', island: '#2f6170', route: '#4a3a29', sea2: '#2f6170',
+  plain: '#3f5f22', mountain: '#6e3f1c', island: '#1f5566', route: '#3a2a1a', sea2: '#1f5566',
 };
 const TERR = { plain: C.plain, mountain: C.mountain, island: C.island };
 const FONT_TITLE = "'Song Myung', serif";
@@ -34,9 +34,9 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // 라벨 위치 (마커 기준 dx, dy)
 const OFF = {
-  phthia: [92, 2], troy: [0, -44], knossos: [0, 46], mycenae: [96, 2], sparta: [100, 12], pylos: [-92, 22], ithaca: [-100, -4],
-  thrace: [0, -24], rhodes: [0, 32], naxos: [0, 32], arcadia: [-6, 34], taygetus: [0, 34], elis: [-92, -2], pindus: [-70, -4],
-  delphi: [-112, 2], cyclops: [0, 36], circe: [66, 6],
+  phthia: [100, 2], troy: [0, -82], knossos: [0, 50], mycenae: [104, 2], sparta: [108, 14], pylos: [-100, 26], ithaca: [-108, -4],
+  thrace: [0, -34], rhodes: [0, 38], naxos: [0, 38], arcadia: [-4, 40], taygetus: [0, 40], elis: [-98, -4], pindus: [-80, -6],
+  delphi: [122, -8], cyclops: [0, 40], circe: [76, 0],
 };
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -65,7 +65,7 @@ add(`<defs>
     <feGaussianBlur in="d" stdDeviation="1.2"/>
   </filter>
   <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
-    <stop offset=".62" stop-color="#7a5a2e" stop-opacity="0"/><stop offset="1" stop-color="#7a5a2e" stop-opacity=".38"/>
+    <stop offset=".62" stop-color="#7a5a2e" stop-opacity="0"/><stop offset="1" stop-color="#7a5a2e" stop-opacity=".22"/>
   </radialGradient>
   <pattern id="meander" width="28" height="28" patternUnits="userSpaceOnUse">
     <rect width="28" height="28" fill="${C.wine}"/>
@@ -81,7 +81,7 @@ add(`<rect width="${W}" height="${H}" fill="${C.paper}"/>`);
 add(`<g clip-path="url(#frameClip)">`);
 // 바다 + 수채 얼룩
 add(`<rect width="${W}" height="${H}" fill="${C.sea}"/>`);
-add(`<rect width="${W}" height="${H}" filter="url(#blotch)" opacity=".5"/>`);
+add(`<rect width="${W}" height="${H}" filter="url(#blotch)" opacity=".28"/>`);
 // 해안 물결선 (고지도식 등심선)
 add(`<g clip-path="url(#seaClip)" fill="none" stroke="${C.seaLine}" stroke-linejoin="round">`);
 [[34, .10], [24, .14], [15, .2], [7, .35]].forEach(([w, o]) => add(`<path d="${path(land)}" stroke-width="${w}" stroke-opacity="${o}"/>`));
@@ -91,7 +91,7 @@ add(`<g filter="url(#rough)">`);
 add(`<path d="${path(land)}" fill="${C.land}"/>`);
 add(`<path d="${path(land)}" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-linejoin="round"/>`);
 add(`</g>`);
-add(`<path d="${path(land)}" fill="#c9a76a" opacity=".18" filter="url(#wash)"/>`);
+add(`<path d="${path(land)}" fill="#c9a76a" opacity=".1" filter="url(#wash)"/>`);
 
 // ───────── 장식: 산 그림 ─────────
 const mtn = (x, y, s = 1, color = C.mountain) => {
@@ -101,7 +101,7 @@ const mtn = (x, y, s = 1, color = C.mountain) => {
   <path d="M${x - w * .22},${y - h * .58} l${w * .08},${h * .12} l${w * .06},-${h * .08}" fill="none" stroke="${C.ink}" stroke-width="1"/></g>`;
 };
 const range = (lon, lat, n, s, spread = 18) => { const [x, y] = proj([lon, lat]); let g = ''; for (let i = 0; i < n; i++) g += mtn(x + (i - n / 2) * spread + rnd() * 6, y + (i % 2) * 8 + rnd() * 4, s * (.75 + rnd() * .5)); return g; };
-add(`<g opacity=".9">`);
+add(`<g opacity=".45">`);
 add(range(21.3, 39.95, 5, 1.1));   // 핀도스
 add(range(22.25, 38.62, 3, 1.15)); // 파르나소스(델포이 뒤)
 add(range(22.3, 37.05, 3, .95, 14)); // 타이게토스
@@ -119,10 +119,12 @@ add(`</g>`);
 const tuft = (x, y) => `<path d="M${x - 5},${y} q2,-6 4,-8 M${x},${y} q0,-7 1,-10 M${x + 5},${y} q-1,-6 -3,-8" fill="none" stroke="${C.plain}" stroke-width="1.3" stroke-linecap="round"/>`;
 const tree = (x, y) => `<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y - 7}" stroke="${C.ink}" stroke-width="1.2"/><circle cx="${x}" cy="${y - 11}" r="5.5" fill="${C.plain}" opacity=".7" stroke="${C.ink}" stroke-width="1"/></g>`;
 const field = (lon, lat, n) => { const [x, y] = proj([lon, lat]); let g = ''; for (let i = 0; i < n; i++) { const a = x + (rnd() - .5) * 90, b = y + (rnd() - .5) * 40; g += i % 3 ? tuft(a, b) : tree(a, b); } return g; };
+add(`<g opacity=".45">`);
 add(field(24.9, 41.15, 7) + field(21.55, 37.8, 4) + field(22.05, 37.45, 4) + field(22.4, 39.4, 6));
+add(`</g>`);
 
 // 장식: 물결 표시
-const wave = (x, y) => `<path d="M${x},${y} q6,-6 12,0 t12,0" fill="none" stroke="${C.seaLine}" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>`;
+const wave = (x, y) => `<path d="M${x},${y} q6,-6 12,0 t12,0" fill="none" stroke="${C.seaLine}" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>`;
 [[18.6, 36.2], [19.6, 35.4], [17.0, 36.9], [24.0, 36.3], [27.3, 35.5], [20.2, 39.0], [16.7, 38.9], [26.2, 37.9], [21.0, 35.9], [25.0, 40.0], [18.0, 39.6]]
   .forEach(([lo, la]) => { const [x, y] = proj([lo, la]); add(wave(x, y) + wave(x + 16, y + 12)); });
 
@@ -138,7 +140,7 @@ const ship = (lon, lat, s = 1, flip = 1) => {
     ${[-20, -10, 0, 10].map(d => `<line x1="${d}" y1="9" x2="${d - 8}" y2="24"/>`).join('')}
   </g>`;
 };
-add(ship(19.6, 36.55, 1, 1) + ship(26.6, 36.9, .8, -1));
+add(`<g opacity=".6">` + ship(19.6, 36.55, 1, 1) + ship(26.6, 36.9, .8, -1) + `</g>`);
 
 // 장식: 바다 괴물(꼬리 + 등)
 { const [x, y] = proj([21.2, 35.4]);
@@ -148,7 +150,7 @@ add(ship(19.6, 36.55, 1, 1) + ship(26.6, 36.9, .8, -1));
     <path d="M${x - 8},${y + 6} q40,8 90,0" stroke="${C.seaLine}" opacity=".8"/></g>`); }
 
 // 바다 이름
-const seaLabel = (lon, lat, t, size = 30) => { const [x, y] = proj([lon, lat]); return `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-style="italic" font-size="${size}" letter-spacing="10" fill="${C.island}" opacity=".7">${t}</text>`; };
+const seaLabel = (lon, lat, t, size = 30) => { const [x, y] = proj([lon, lat]); return `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-style="italic" font-size="${size}" letter-spacing="10" fill="${C.island}" opacity=".45">${t}</text>`; };
 add(seaLabel(25.1, 39.2, '에 게 해', 34) + seaLabel(19.1, 37.2, '이 오 니 아 해', 28) + seaLabel(23.4, 35.05, '크 레 타 해', 24) + seaLabel(15.8, 39.6, '티 레 니 아 해', 24));
 
 // ───────── 경로 ─────────
@@ -158,17 +160,17 @@ map.edges.forEach((e, i) => {
   const k = (i % 2 ? 1 : -1) * .07;
   const d = curve(x1, y1, x2, y2, k);
   if (e.route === 'land') {
-    add(`<path d="${d}" fill="none" stroke="${C.paper}" stroke-width="7" stroke-linecap="round" opacity=".7"/>`);
-    add(`<path d="${d}" fill="none" stroke="${C.route}" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 5 2 5"/>`);
+    add(`<path d="${d}" fill="none" stroke="${C.paper}" stroke-width="10" stroke-linecap="round" opacity=".85"/>`);
+    add(`<path d="${d}" fill="none" stroke="${C.route}" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="16 6"/>`);
   } else {
-    add(`<path d="${d}" fill="none" stroke="${C.sea2}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 9"/>`);
+    add(`<path d="${d}" fill="none" stroke="${C.sea2}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".1 11"/>`);
   }
 });
 
 // 모험의 바다 (나침반 + 두 섬 연결)
 const gate = proj([17.9, 38.2]);
-for (const a of map.nodes.filter(n => n.type === 'adventure')) { const [x, y] = P(a); add(`<path d="${curve(gate[0], gate[1], x, y, .08)}" fill="none" stroke="${C.sea2}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 9"/>`); }
-{ const [x1, y1] = P(byId.cyclops), [x2, y2] = P(byId.circe); add(`<path d="${curve(x1, y1, x2, y2, -.1)}" fill="none" stroke="${C.sea2}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 9"/>`); }
+for (const a of map.nodes.filter(n => n.type === 'adventure')) { const [x, y] = P(a); add(`<path d="${curve(gate[0], gate[1], x, y, .08)}" fill="none" stroke="${C.sea2}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".1 11"/>`); }
+{ const [x1, y1] = P(byId.cyclops), [x2, y2] = P(byId.circe); add(`<path d="${curve(x1, y1, x2, y2, -.1)}" fill="none" stroke="${C.sea2}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".1 11"/>`); }
 
 // 나침반 장식
 const compass = (x, y, r) => {
@@ -187,17 +189,23 @@ add(`<text x="${gate[0]}" y="${gate[1] + 80}" text-anchor="middle" font-family="
 const halo = (x, y, t, size, color, family = FONT, weight = 700, anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${family}" font-weight="${weight}" font-size="${size}" fill="${color}" stroke="${C.paper}" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`;
 
+// 라벨 판 (지역 이름)
+const plate = (x, y, t, size, color) => {
+  const w = t.length * size * .98 + 22, h = size + 14;
+  return `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="7" fill="#fbf4e2" fill-opacity=".95" stroke="${color}" stroke-width="2"/>
+  <text x="${x}" y="${y + size * .36}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="${size}" fill="${color}">${esc(t)}</text>`;
+};
 // 리본 배너 (수도 이름)
 const banner = (x, y, text, sub) => {
-  const w = Math.max(text.length * 24, 70) + 36, h = 34;
+  const w = Math.max(text.length * 28, 80) + 36, h = 40;
   const L = x - w / 2, R = x + w / 2, T = y - h / 2, B = y + h / 2;
   let s = `<g stroke="${C.ink}" stroke-width="1.5" stroke-linejoin="round">`;
   s += `<path d="M${L - 16},${T + 8} L${L},${T + 8} L${L},${B + 6} L${L - 16},${B + 6} L${L - 8},${(T + B) / 2 + 7} Z" fill="#5e211c"/>`;
   s += `<path d="M${R + 16},${T + 8} L${R},${T + 8} L${R},${B + 6} L${R + 16},${B + 6} L${R + 8},${(T + B) / 2 + 7} Z" fill="#5e211c"/>`;
   s += `<path d="M${L},${T} Q${x},${T - 7} ${R},${T} L${R},${B} Q${x},${B - 7} ${L},${B} Z" fill="${C.wine}"/>`;
   s += `</g>`;
-  s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="23" fill="${C.paper}">${esc(text)}</text>`;
-  if (sub) s += halo(x, B + 18, sub, 13, C.inkSoft, FONT, 400);
+  s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="27" fill="${C.paper}">${esc(text)}</text>`;
+  if (sub) s += halo(x, B + 20, sub, 15, C.ink, FONT, 700);
   return s;
 };
 // 도시 그림 (수도 마커): 성벽 + 신전 지붕
@@ -213,7 +221,7 @@ const seal = (x, y, color, kind) => {
   if (kind === 'mountain') icon = `<path d="M${x - 7},${y + 4} L${x - 1},${y - 6} L${x + 7},${y + 4} Z" fill="${C.paper}"/>`;
   else if (kind === 'plain') icon = `<path d="M${x - 6},${y + 4} q2,-6 3,-8 M${x},${y + 4} q0,-7 1,-10 M${x + 6},${y + 4} q-1,-6 -3,-8" stroke="${C.paper}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
   else icon = `<path d="M${x - 7},${y + 1} q3.5,-4 7,0 t7,0" stroke="${C.paper}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${x - 7},${y + 6} q3.5,-4 7,0 t7,0" stroke="${C.paper}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`;
-  return `<circle cx="${x}" cy="${y + 2}" r="13" fill="${C.ink}" opacity=".2"/><circle cx="${x}" cy="${y}" r="13" fill="${color}" stroke="${C.ink}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${C.paper}" stroke-width="1" stroke-dasharray="2 2" opacity=".7"/>${icon}`;
+  return `<circle cx="${x}" cy="${y + 2}" r="16" fill="${C.ink}" opacity=".25"/><circle cx="${x}" cy="${y}" r="16" fill="${color}" stroke="${C.ink}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="${C.paper}" stroke-width="1" stroke-dasharray="2 2" opacity=".7"/>${icon}`;
 };
 // 델포이: 옴팔로스 + 월계관
 const omphalos = (x, y) => {
@@ -227,14 +235,15 @@ const omphalos = (x, y) => {
 
 for (const n of map.nodes) {
   const [x, y] = P(n), [dx, dy] = OFF[n.id] ?? [0, -30];
-  if (n.type === 'capital') { add(city(x, y)); add(banner(x + dx, y + dy, n.name, n.hero)); }
+  if (n.type === 'capital') { add(`<g transform="translate(${x},${y}) scale(1.35) translate(${-x},${-y})">${city(x, y)}</g>`); add(banner(x + dx, y + dy, n.name, n.hero)); }
   else if (n.type === 'center') {
     add(omphalos(x, y));
-    add(halo(x + dx, y + dy, n.name, 30, C.gold, FONT_TITLE, 400));
-    add(halo(x + dx, y + dy + 20, '세계의 배꼽 · 명성 +2', 14, C.inkSoft, FONT, 400));
+    add(`<rect x="${x + dx - 92}" y="${y + dy - 34}" width="184" height="72" rx="8" fill="#fbf4e2" fill-opacity=".95" stroke="${C.gold}" stroke-width="2.5"/>`);
+    add(`<text x="${x + dx}" y="${y + dy + 4}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="32" fill="#8a5f0c">${n.name}</text>`);
+    add(`<text x="${x + dx}" y="${y + dy + 27}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="14" fill="${C.ink}">세계의 배꼽 · 명성 +2</text>`);
   } else {
     add(seal(x, y, TERR[n.terrain], n.terrain));
-    add(halo(x + dx, y + dy + 6, (offmap(n) ? '← ' : '') + n.name, 19, TERR[n.terrain]));
+    add(plate(x + dx, y + dy, (offmap(n) ? '← ' : '') + n.name, 20, TERR[n.terrain]));
   }
 }
 add(`</g>`);
@@ -268,8 +277,8 @@ add(`<rect x="${m + 28}" y="${m + 28}" width="${W - 2 * m - 56}" height="${H - 2
   s += seal(x + 40, y + 152, C.plain, 'plain') + halo(x + 62, y + 158, '평야 3', 16, C.ink, FONT, 700, 'start');
   s += seal(x + 136, y + 152, C.mountain, 'mountain') + halo(x + 158, y + 158, '산 3', 16, C.ink, FONT, 700, 'start');
   s += seal(x + 222, y + 152, C.island, 'island') + halo(x + 244, y + 158, '섬 4', 16, C.ink, FONT, 700, 'start');
-  s += `<path d="M${x + 26},${y + 196} h44" stroke="${C.route}" stroke-width="3" stroke-dasharray="14 5 2 5"/>` + halo(x + 78, y + 202, '육로', 16, C.ink, FONT, 700, 'start');
-  s += `<path d="M${x + 160},${y + 196} h44" stroke="${C.sea2}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".1 9"/>` + halo(x + 212, y + 202, '뱃길', 16, C.ink, FONT, 700, 'start');
+  s += `<path d="M${x + 26},${y + 196} h44" stroke="${C.route}" stroke-width="4.6" stroke-dasharray="16 6"/>` + halo(x + 78, y + 202, '육로', 16, C.ink, FONT, 700, 'start');
+  s += `<path d="M${x + 160},${y + 196} h44" stroke="${C.sea2}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".1 11"/>` + halo(x + 212, y + 202, '뱃길', 16, C.ink, FONT, 700, 'start');
   s += `</g>`; add(s); }
 
 add(`<text x="${W - m - 34}" y="${H - m - 34 - 4}" text-anchor="end" font-family="${FONT}" font-size="11" fill="${C.inkSoft}" opacity=".8">해안선: Natural Earth</text>`);

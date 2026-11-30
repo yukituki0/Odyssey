@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 3000;
 // 역할별 PIN. 실제 값은 server/pins.json (커밋하지 않음), 없으면 개발용 기본값.
 const PINS = (() => {
   try { return JSON.parse(fs.readFileSync(new URL('../pins.json', import.meta.url))); }
-  catch { return { admin: '0000', arena: '1111', station: '2222', screen: '3333', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
+  catch { return { admin: '0000', arena: '1111', station: '2222', screen: '3333', staff: '5555', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
 })();
 
 const app = express();
@@ -111,6 +111,16 @@ io.on('connection', socket => {
   on('team:orders', ['team'], ({ orders }) => {
     submitOrders(state, graph, who.teamId, orders ?? []);
     addLog(state, who.teamId, 'orders', { count: orders?.length ?? 0 });
+  });
+
+  // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──
+  on('staff:raidResult', ['team'], ({ staffPin, battleId, ranking }) => {
+    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
+    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    const b = (state.battles ?? []).find(x => x.id === battleId);
+    if (!b || b.kind !== 'raid' || b.defender !== who.teamId) throw new Error('우리 수도 침공 전투가 아니에요');
+    recordResult(state, battleId, { ranking });
+    addLog(state, `staff@${who.teamId}`, 'raidResult', { battleId, ranking });
   });
 
   // ── 전장 (운영진도 가능) ──

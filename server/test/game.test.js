@@ -128,3 +128,15 @@ test('수도 침공 여러 팀: 1등 공격 팀만 성공, 수비보다 위인 �
   assert.equal(r.teams.t2.drachma, 0);
   assert.deepEqual(raid.success, { t1: null, t3: true });
 });
+
+test('수도 침공 실패 벌금도 있는 만큼만 (마이너스 없음)', () => {
+  const r = setup();
+  r.regions.thrace.owner = 't1';
+  r.teams.t1.drachma = 4; r.teams.t2.drachma = 5;
+  submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
+  r.teams.t1.drachma = 1; // 같은 라운드에 다른 일로 돈이 줄어든 상황
+  const [raid] = resolveReveal(r, graph);
+  recordResult(r, raid.id, { ranking: ['t2', 't1'] });
+  assert.equal(r.teams.t1.drachma, 0);
+  assert.equal(r.teams.t2.drachma, 6);
+});

@@ -144,7 +144,8 @@ export function recordResult(s, battleId, result) {
         T(id).stats.raids += 1; def.stats.raided += 1;
         b.success[id] = true;
       } else if (rank > defRank) {
-        T(id).drachma -= R.failPenalty; def.drachma += R.failPenalty;
+        const pay = Math.min(R.failPenalty, Math.max(T(id).drachma, 0)); // 마이너스 없이 있는 만큼만
+        T(id).drachma -= pay; def.drachma += pay;
         b.success[id] = false;
       } else b.success[id] = null;
     }

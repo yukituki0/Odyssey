@@ -171,3 +171,40 @@ test('외교: 1:1 수락, 거절 시 일부 환불, 동맹방', () => {
   s.round += 1;
   assert.throws(() => sendMessage(s, 't1', a.id, '다음 라운드'), /지난 라운드/);
 });
+
+import { sphinxAttempt, dealOracles, oracleAchieved, applySeatBonus } from '../src/game.js';
+import { ORACLE_CARDS } from '../../shared/rules.js';
+
+test('스핑크스: 비용·횟수·정보', () => {
+  const s = setup(); s.phase = 'plan';
+  s.teams.t2.units = [{ id: 'x', type: 'cavalry' }];
+  const d = s.teams.t1.drachma;
+  const r = sphinxAttempt(s, 't1', { correct: true, target: 't2', info: 'units' });
+  assert.deepEqual(r.intel.value, ['cavalry']);
+  assert.equal(s.teams.t1.drachma, d - 1);
+  assert.throws(() => sphinxAttempt(s, 't1', { correct: false }), /이미 도전/);
+  assert.equal(sphinxAttempt(s, 't3', { correct: false }).correct, false); // 틀려도 비용
+});
+
+test('비밀 신탁: 배분과 판정', () => {
+  const s = setup();
+  dealOracles(s, ORACLE_CARDS);
+  const ids = Object.values(s.teams).map(t => t.oracleId);
+  assert.equal(new Set(ids).size, 7);
+  const t1 = s.teams.t1; // 프티아: 이웃 접경은 핀도스·트라키아
+  t1.oracleId = 'expand';
+  assert.equal(oracleAchieved(s, graph, t1, ['pindus']), false);
+  assert.equal(oracleAchieved(s, graph, t1, ['pindus', 'thrace']), true);
+  t1.oracleId = 'sea';
+  assert.equal(oracleAchieved(s, graph, t1, ['rhodes', 'cyclops']), true);
+  t1.oracleId = 'fortress';
+  assert.equal(computeFame(s, graph).t1.oracle, 1);
+});
+
+test('자리 배정 보너스: 5·6등 +1, 7등 +2, 한 번만', () => {
+  const s = setup();
+  const order = ['t3', 't1', 't2', 't4', 't5', 't6', 't7'];
+  applySeatBonus(s, order);
+  assert.equal(s.teams.t3.drachma, 8); assert.equal(s.teams.t5.drachma, 9); assert.equal(s.teams.t7.drachma, 10);
+  assert.throws(() => applySeatBonus(s, order), /이미/);
+});

@@ -186,7 +186,7 @@ export function expeditionAnswer(s, teamId, level, correct) {
 }
 
 // ───────── 명성 (게임 종료 시점) ─────────
-export function computeFame(s, graph, oracleCheck = () => false) {
+export function computeFame(s, graph, oracleCheck = (t, owned) => oracleAchieved(s, graph, t, owned)) {
   const F = RULES.fame, out = {};
   for (const t of Object.values(s.teams)) {
     const owned = Object.entries(s.regions).filter(([, r]) => r.owner === t.id).map(([id]) => id);
@@ -265,4 +265,61 @@ export function sendMessage(s, teamId, channelId, text) {
   const msg = { from: teamId, text: body, at: Date.now() };
   ch.messages.push(msg);
   return msg;
+}
+
+// ───────── 스핑크스의 수수께끼 (첩보) ─────────
+// 팀 전담 운영진이 정답 여부를 승인. 시도마다 비용, 라운드당 횟수 제한.
+// 맞히면 고른 팀의 정보(drachma: 현재 드라크마 / units: 이번 라운드에 산 부대)를 돌려준다.
+export function sphinxAttempt(s, teamId, { correct, target, info }) {
+  if (s.phase !== 'plan') throw new Error('작전·외교 단계에서만 도전할 수 있어요');
+  const S = RULES.sphinx, t = s.teams[teamId];
+  const used = t.sphinx?.round === s.round ? t.sphinx.used : 0;
+  if (used >= S.perRound) throw new Error('이번 라운드에는 이미 도전했어요');
+  if (correct && (!s.teams[target] || target === teamId)) throw new Error('엿볼 팀을 골라 주세요');
+  if (correct && !['drachma', 'units'].includes(info)) throw new Error('엿볼 정보를 골라 주세요');
+  if (t.drachma < S.cost) throw new Error(`도전하려면 드라크마 ${S.cost}개가 필요해요`);
+  t.drachma -= S.cost;
+  t.sphinx = { round: s.round, used: used + 1 };
+  if (!correct) return { correct: false };
+  const o = s.teams[target];
+  const value = info === 'drachma' ? o.drachma : o.units.map(u => u.type);
+  const intel = { round: s.round, target, info, value, at: Date.now() };
+  (t.intel ??= []).push(intel);
+  return { correct: true, intel };
+}
+
+// ───────── 비밀 신탁 ─────────
+export function dealOracles(s, cards, rand = Math.random) {
+  const deck = cards.map(c => c.id);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  Object.values(s.teams).forEach((t, i) => { t.oracleId = deck[i]; });
+}
+
+export function oracleAchieved(s, graph, t, owned) {
+  const terr = k => owned.filter(id => graph.node[id].terrain === k).length;
+  switch (t.oracleId) {
+    case 'sea': return terr('island') >= 2;
+    case 'plain': return terr('plain') >= 3;
+    case 'center': return owned.includes(graph.center);
+    case 'raider': return t.stats.raids >= 2;
+    case 'fortress': return t.stats.raided === 0;
+    case 'expand': {
+      const near = graph.adj[t.capitalId]?.filter(e => graph.node[e.to].type === 'border').map(e => e.to) ?? [];
+      return near.length > 0 && near.every(id => owned.includes(id));
+    }
+    case 'diplomat': return t.stats.channelsOpened >= 3;
+    case 'rich': return t.drachma >= 15;
+    default: return false;
+  }
+}
+
+// ───────── 자리 배정 보너스 ─────────
+// order: 자리 고른 순서대로 teamId 배열 (1등부터). 한 번만 지급.
+export function applySeatBonus(s, order) {
+  if (s.seatBonusApplied) throw new Error('자리 배정 보너스는 이미 지급했어요');
+  const ids = Object.keys(s.teams);
+  if (order.length !== ids.length || !ids.every(id => order.includes(id))) throw new Error('7팀 전체의 순서를 넣어 주세요');
+  order.forEach((id, i) => { s.teams[id].drachma += RULES.seatBonus[i + 1] ?? 0; });
+  s.seatOrder = order;
+  s.seatBonusApplied = true;
 }

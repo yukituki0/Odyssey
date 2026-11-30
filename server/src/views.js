@@ -1,6 +1,8 @@
 // 역할별로 볼 수 있는 정보만 잘라서 보낸다.
 // 숨긴 정보(다른 팀 드라크마·부대·명령·채팅)는 서버 밖으로 나가지 않는다.
 
+import { ORACLE_CARDS } from '../../shared/rules.js';
+
 const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
 
 const common = s => ({
@@ -25,7 +27,7 @@ export function viewFor(s, who) {
       return {
         ...common(s),
         role: 'team',
-        me: { ...me },
+        me: { ...me, oracle: ORACLE_CARDS.find(c => c.id === me.oracleId) ?? null },
         myOrders: s.orders[who.teamId] ?? [],
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };

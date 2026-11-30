@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import { Server } from 'socket.io';
 import { loadState, saveState, addLog, map } from './state.js';
 import { viewFor } from './views.js';
-import { RULES } from '../../shared/rules.js';
-import { requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
+import { sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -88,6 +88,15 @@ io.on('connection', socket => {
     state.paused = null;
     addLog(state, 'admin', 'phase', { round: state.round, phase: state.phase });
   });
+  on('admin:dealOracles', ['admin'], () => {
+    if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있어요');
+    dealOracles(state, ORACLE_CARDS);
+    addLog(state, 'admin', 'dealOracles', {});
+  });
+  on('admin:seatBonus', ['admin'], ({ order }) => {
+    applySeatBonus(state, order ?? []);
+    addLog(state, 'admin', 'seatBonus', { order });
+  });
   on('admin:pause', ['admin'], () => {
     if (state.paused === null && state.phaseEndsAt) { state.paused = state.phaseEndsAt - Date.now(); state.phaseEndsAt = null; }
     else if (state.paused !== null) { state.phaseEndsAt = Date.now() + state.paused; state.paused = null; }
@@ -125,6 +134,14 @@ io.on('connection', socket => {
   });
   on('team:message', ['team'], ({ channelId, text }) => {
     sendMessage(state, who.teamId, channelId, text);
+  });
+
+  // ── 스핑크스의 수수께끼: 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 승인 ──
+  on('staff:sphinx', ['team'], ({ staffPin, correct, target, info }) => {
+    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
+    const r = sphinxAttempt(state, who.teamId, { correct: !!correct, target, info });
+    addLog(state, `staff@${who.teamId}`, 'sphinx', { correct: !!correct, target, info });
+    return r;
   });
 
   // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──

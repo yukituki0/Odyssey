@@ -6,6 +6,9 @@ import { Server } from 'socket.io';
 import { loadState, saveState, addLog, map } from './state.js';
 import { viewFor } from './views.js';
 import { RULES } from '../../shared/rules.js';
+import { buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+
+const graph = buildGraph(map);
 
 const PORT = process.env.PORT || 3000;
 // 역할별 PIN. 실제 값은 server/pins.json (커밋하지 않음), 없으면 개발용 기본값.
@@ -65,13 +68,21 @@ io.on('connection', socket => {
   on('admin:nextPhase', ['admin'], () => {
     const ids = state.config.phases.map(p => p.id);
     if (state.phase === 'lobby' || state.phase === 'settle') {
-      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; return; }
+      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; state.fame = computeFame(state, graph); return; }
       state.round += 1; state.phase = ids[0];
       for (const t of Object.values(state.teams)) t.units = []; // 부대는 라운드마다 새로 구매
-      state.orders = {};
+      state.orders = {}; state.battles = [];
     } else if (state.phase !== 'ended') {
       state.phase = ids[ids.indexOf(state.phase) + 1];
     }
+    // 단계에 들어갈 때 자동 처리
+    if (state.phase === 'reveal') addLog(state, 'system', 'reveal', { battles: resolveReveal(state, graph).length });
+    if (state.phase === 'settle') {
+      const pending = (state.battles ?? []).filter(b => b.status !== 'done');
+      if (pending.length) { state.phase = 'battle'; throw new Error(`결과가 안 들어간 전투가 ${pending.length}개 있어요`); }
+      addLog(state, 'system', 'income', settleIncome(state, graph));
+    }
+    if (state.phase === 'ended') state.fame = computeFame(state, graph);
     const p = state.config.phases.find(p => p.id === state.phase);
     state.phaseEndsAt = p ? Date.now() + p.seconds * 1000 : null;
     state.paused = null;
@@ -97,6 +108,26 @@ io.on('connection', socket => {
     t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
     addLog(state, who.teamId, 'buy', { type });
   });
+  on('team:orders', ['team'], ({ orders }) => {
+    submitOrders(state, graph, who.teamId, orders ?? []);
+    addLog(state, who.teamId, 'orders', { count: orders?.length ?? 0 });
+  });
+
+  // ── 전장 (운영진도 가능) ──
+  on('battle:result', ['arena', 'admin'], ({ battleId, result }) => {
+    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    const b = recordResult(state, battleId, result);
+    addLog(state, who.role, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
+  });
+
+  // ── 원정 스테이션 ──
+  on('station:answer', ['station', 'admin'], ({ teamId, level, correct }) => {
+    if (state.phase !== 'battle') throw new Error('원정은 전투·원정 단계에서만 열려요');
+    const r = expeditionAnswer(state, teamId, level, !!correct);
+    addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, paid: r.paid });
+    return { expedition: r };
+  });
 });
 
-server.listen(PORT, () => console.log(`오디세이아 서버: http://localhost:${PORT}`));
+server.listen(
+PORT, () => console.log(`오디세이아 서버: http://localhost:${PORT}`));

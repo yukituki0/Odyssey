@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createState, map } from '../src/state.js';
+import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from '../src/game.js';
+
+const graph = buildGraph(map);
+const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'];
+
+function setup(round = 2) {
+  const s = createState();
+  CAPS.forEach((c, i) => { s.teams[`t${i + 1}`].capitalId = c; });
+  s.round = round; s.phase = 'orders'; s.battles = [];
+  return s;
+}
+const give = (s, teamId, type) => { const id = `${teamId}-${type}-${s.teams[teamId].units.length}`; s.teams[teamId].units.push({ id, type }); return id; };
+
+test('이동 범위: 병종별', () => {
+  assert.deepEqual([...reachable(graph, 'phthia', 'infantry')].sort(), ['pindus', 'thrace']);
+  assert.ok(reachable(graph, 'phthia', 'cavalry').has('delphi'));
+  assert.ok(reachable(graph, 'phthia', 'cavalry').has('troy'));
+  assert.deepEqual([...reachable(graph, 'knossos', 'infantry')], []); // 크노소스는 육로 없음
+  assert.ok(reachable(graph, 'knossos', 'ship').has('cyclops'));
+  assert.ok(reachable(graph, 'cyclops', 'ship').has('troy')); // 모험의 섬 → 아무 수도
+});
+
+test('명령 검사: 출발지·휴전·수도 침공 조건', () => {
+  const s = setup(1);
+  const cav = give(s, 't1', 'cavalry');
+  assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: cav, from: 'phthia', to: 'delphi' }]), /휴전/);
+  s.round = 2;
+  submitOrders(s, graph, 't1', [{ unitId: cav, from: 'phthia', to: 'delphi' }]);
+  const inf = give(s, 't1', 'infantry');
+  assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]), /수도나 우리 영토/);
+  s.regions.thrace.owner = 't1';
+  s.teams.t1.drachma = 3;
+  assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]), /드라크마 4개/);
+  s.teams.t1.drachma = 4;
+  submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]);
+});
+
+test('공개 → 전투 종류 판정', () => {
+  const s = setup();
+  s.regions.arcadia.owner = 't4'; // 미케네 팀 땅
+  s.regions.taygetus.owner = 't5';
+  // 아르카디아: t5 공격, t4 방어 → multi
+  submitOrders(s, graph, 't5', [{ unitId: give(s, 't5', 'infantry'), from: 'sparta', to: 'arcadia' }, { unitId: give(s, 't5', 'infantry'), from: 'sparta', to: 'taygetus' }]);
+  submitOrders(s, graph, 't4', [{ unitId: give(s, 't4', 'defense'), to: 'arcadia' }]);
+  // 타이게토스: t6 공격, 주인 t5는 자기 땅에 보병 보냄(방어로 취급) → multi
+  submitOrders(s, graph, 't6', [{ unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'taygetus' }, { unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'elis' }]);
+  // 엘리스: 주인 없음, t6 혼자 → staff
+  // 트라키아: 주인 없음, t1·t2 → multi
+  submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'thrace' }]);
+  submitOrders(s, graph, 't2', [{ unitId: give(s, 't2', 'infantry'), from: 'troy', to: 'thrace' }]);
+  const b = Object.fromEntries(resolveReveal(s, graph).map(x => [x.target, x]));
+  assert.equal(b.arcadia.kind, 'multi'); assert.deepEqual(b.arcadia.teams, ['t4', 't5']);
+  assert.equal(b.taygetus.kind, 'multi'); assert.deepEqual(b.taygetus.teams.sort(), ['t5', 't6']);
+  assert.equal(b.elis.kind, 'staff');
+  assert.equal(b.thrace.kind, 'multi'); assert.equal(b.thrace.arena, 'plain');
+});
+
+test('방어 안 한 땅은 자동 점령', () => {
+  const s = setup();
+  s.regions.pindus.owner = 't7';
+  submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'pindus' }]);
+  const [b] = resolveReveal(s, graph);
+  assert.equal(b.kind, 'auto'); assert.equal(s.regions.pindus.owner, 't1');
+});
+
+test('결과 입력: 다팀전 보상, 수도 약탈 성공/실패', () => {
+  const s = setup();
+  submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'thrace' }]);
+  submitOrders(s, graph, 't2', [{ unitId: give(s, 't2', 'infantry'), from: 'troy', to: 'thrace' }]);
+  s.regions.thrace.owner = null;
+  const before = { t1: s.teams.t1.drachma, t2: s.teams.t2.drachma };
+  const [b] = resolveReveal(s, graph);
+  recordResult(s, b.id, { ranking: ['t2', 't1'] });
+  assert.equal(s.regions.thrace.owner, 't2');
+  assert.equal(s.teams.t2.drachma, before.t2 + 3);
+  assert.equal(s.teams.t1.drachma, before.t1 + 1);
+  assert.throws(() => recordResult(s, b.id, { ranking: ['t1', 't2'] }), /이미/);
+
+  const r = setup();
+  r.regions.thrace.owner = 't1';
+  r.teams.t1.drachma = 10; r.teams.t3.drachma = 10; r.teams.t2.drachma = 5;
+  submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
+  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'knossos', to: 'cyclops' }]);
+  r.regions.cyclops.owner = 't3';
+  r.orders.t3 = [];
+  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'cyclops', to: 'troy' }]);
+  const [raid] = resolveReveal(r, graph);
+  assert.equal(raid.kind, 'raid'); assert.equal(raid.defender, 't2');
+  recordResult(r, raid.id, { success: { t1: true, t3: false } });
+  assert.equal(r.teams.t1.drachma, 13);
+  assert.equal(r.teams.t3.drachma, 6);
+  assert.equal(r.teams.t2.drachma, 5 - 3 + 4);
+  assert.equal(r.teams.t1.stats.raids, 1);
+});
+
+test('정산 수입, 원정 환전·상한, 명성', () => {
+  const s = setup();
+  s.regions.thrace.owner = 't1'; s.regions.rhodes.owner = 't1'; s.regions.delphi.owner = 't1';
+  const d = s.teams.t1.drachma;
+  assert.equal(settleIncome(s, graph).t1, 2 + 1 + 2 + 1);
+  assert.equal(s.teams.t1.drachma, d + 6);
+
+  const e = setup();
+  expeditionAnswer(e, 't1', 'easy', true); expeditionAnswer(e, 't1', 'easy', true);
+  assert.equal(expeditionAnswer(e, 't1', 'easy', true).paid, 1);
+  for (let i = 0; i < 3; i++) expeditionAnswer(e, 't1', 'hard', true);
+  assert.throws(() => expeditionAnswer(e, 't1', 'hard', true), /상한/);
+
+  s.teams.t1.stats.raids = 1;
+  const f = computeFame(s, graph).t1;
+  assert.deepEqual(f, { territory: 3, capital: 2, raid: 2, center: 2, oracle: 0, total: 9 });
+});

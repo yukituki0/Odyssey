@@ -11,6 +11,8 @@ const common = s => ({
   phaseEndsAt: s.phaseEndsAt,
   paused: s.paused,
   regions: s.regions, // 지도 소유 현황은 공개
+  battles: s.phase === 'plan' || s.phase === 'orders' ? [] : (s.battles ?? []), // 공개 단계부터 전투 공개
+  fame: s.phase === 'ended' ? s.fame : null,
   teams: Object.values(s.teams).map(publicTeam),
 });
 

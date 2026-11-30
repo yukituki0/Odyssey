@@ -1,0 +1,193 @@
+// 게임 규칙 로직 (소켓과 무관한 순수 함수). 테스트: server/test/game.test.js
+import { RULES } from '../../shared/rules.js';
+
+// ───────── 지도 그래프 ─────────
+export function buildGraph(map) {
+  const node = Object.fromEntries(map.nodes.map(n => [n.id, n]));
+  const adj = Object.fromEntries(map.nodes.map(n => [n.id, []]));
+  const link = (a, b, route) => { adj[a].push({ to: b, route }); adj[b].push({ to: a, route }); };
+  map.edges.forEach(e => link(e.a, e.b, e.route));
+  const caps = map.nodes.filter(n => n.type === 'capital');
+  const adv = map.nodes.filter(n => n.type === 'adventure');
+  if (map.rules?.adventureSeaFromAllCapitals) caps.forEach(c => adv.forEach(a => link(c.id, a.id, 'sea')));
+  if (map.rules?.adventureIslandsLinked) for (let i = 0; i < adv.length; i++) for (let j = i + 1; j < adv.length; j++) link(adv[i].id, adv[j].id, 'sea');
+  const center = map.nodes.find(n => n.type === 'center')?.id;
+  return { node, adj, center };
+}
+
+// 병종으로 from에서 갈 수 있는 곳 (from 제외)
+export function reachable(graph, from, unitType) {
+  const u = RULES.units[unitType];
+  const dist = { [from]: 0 }, q = [from];
+  while (q.length) {
+    const cur = q.shift();
+    if (dist[cur] >= u.range) continue;
+    for (const { to, route } of graph.adj[cur]) {
+      if (route !== u.route || dist[to] !== undefined) continue;
+      dist[to] = dist[cur] + 1; q.push(to);
+    }
+  }
+  delete dist[from];
+  return new Set(Object.keys(dist));
+}
+
+const capitalOwner = (s, nodeId) => Object.values(s.teams).find(t => t.capitalId === nodeId)?.id ?? null;
+const ownerOf = (s, nodeId) => s.regions[nodeId]?.owner ?? capitalOwner(s, nodeId);
+
+// ───────── 명령 검사 ─────────
+// order: { unitId, from, to }  (방어 부대는 from 없이 to만)
+export function validateOrder(s, graph, teamId, order) {
+  const t = s.teams[teamId];
+  const unit = t.units.find(u => u.id === order.unitId);
+  if (!unit) throw new Error('이번 라운드에 산 부대가 아니에요');
+  const to = order.to;
+  if (!graph.node[to]) throw new Error('없는 지역이에요');
+
+  if (unit.type === 'defense') {
+    if (s.regions[to]?.owner !== teamId) throw new Error('방어 부대는 우리 영토에만 보낼 수 있어요');
+    return;
+  }
+  const from = order.from;
+  if (!(from === t.capitalId || s.regions[from]?.owner === teamId)) throw new Error('수도나 우리 영토에서만 출발할 수 있어요');
+  if (!reachable(graph, from, unit.type).has(to)) throw new Error(`${RULES.units[unit.type].name}(으)로는 거기까지 갈 수 없어요`);
+  if (to === graph.center && s.round <= RULES.truceRound) throw new Error('신성 휴전: 이번 라운드에는 델포이에 들어갈 수 없어요');
+  if (to === t.capitalId) throw new Error('우리 수도로는 출전할 수 없어요');
+  if (graph.node[to].type === 'capital') {
+    if (!capitalOwner(s, to)) throw new Error('주인 없는 수도예요');
+    if (t.drachma < RULES.capitalRaid.minDrachma) throw new Error(`수도 침공은 드라크마 ${RULES.capitalRaid.minDrachma}개 이상 있어야 해요`);
+  }
+}
+
+// 팀이 명령 전체를 한 번에 제출 (다시 내면 덮어씀)
+export function submitOrders(s, graph, teamId, orders) {
+  if (s.phase !== 'orders' && s.phase !== 'plan') throw new Error('명령은 작전·명령 제출 단계에서만 낼 수 있어요');
+  const used = new Set();
+  for (const o of orders) {
+    if (used.has(o.unitId)) throw new Error('한 부대에 명령을 두 번 낼 수 없어요');
+    used.add(o.unitId);
+    validateOrder(s, graph, teamId, o);
+  }
+  s.orders[teamId] = orders.map(o => ({ unitId: o.unitId, from: o.from ?? null, to: o.to }));
+}
+
+// ───────── 공개: 명령 → 전투 목록 ─────────
+// 전투 종류
+//  multi : 2팀 이상 → 순위 입력, 1등이 차지
+//  staff : 주인 없는 땅에 1팀 → 운영진과 대결, 이기면 차지
+//  raid  : 남의 수도 침공 → 공격 팀마다 성공/실패
+//  auto  : 주인이 방어 안 한 땅에 1팀 → 자동 점령 (미니게임 없음)
+export function resolveReveal(s, graph) {
+  const at = {}; // 목표 지역 → { attackers:Set, defended:bool }
+  for (const [teamId, orders] of Object.entries(s.orders)) {
+    const t = s.teams[teamId];
+    for (const o of orders) {
+      const unit = t.units.find(u => u.id === o.unitId);
+      const slot = (at[o.to] ??= { attackers: new Set(), defended: false });
+      if (unit.type === 'defense' || s.regions[o.to]?.owner === teamId) slot.defended = true;
+      else slot.attackers.add(teamId);
+    }
+  }
+  const battles = [];
+  let n = 0;
+  for (const [target, { attackers, defended }] of Object.entries(at)) {
+    const node = graph.node[target];
+    const arena = node.type === 'capital' ? 'capital' : node.terrain;
+    const owner = ownerOf(s, target);
+    const atk = [...attackers];
+    if (!atk.length) continue; // 방어만 하고 아무도 안 옴
+    const base = { id: `b${s.round}-${++n}`, round: s.round, target, arena, status: 'pending' };
+    if (node.type === 'capital') battles.push({ ...base, kind: 'raid', defender: owner, teams: atk });
+    else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
+    else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
+    else if (owner) battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
+    else battles.push({ ...base, kind: 'staff', teams: atk });
+  }
+  s.battles = battles;
+  for (const b of battles) if (b.kind === 'auto') s.regions[b.target].owner = b.winner;
+  return battles;
+}
+
+// ───────── 전투 결과 입력 ─────────
+// multi: { ranking: [teamId...] } / staff: { win: bool } / raid: { success: { teamId: bool } }
+export function recordResult(s, battleId, result) {
+  const b = s.battles.find(x => x.id === battleId);
+  if (!b) throw new Error('없는 전투예요');
+  if (b.status === 'done') throw new Error('이미 결과가 들어간 전투예요');
+  const T = id => s.teams[id];
+
+  if (b.kind === 'multi') {
+    const r = result.ranking ?? [];
+    if (r.length !== b.teams.length || !b.teams.every(t => r.includes(t))) throw new Error('참가 팀 전체의 순위를 넣어 주세요');
+    s.regions[b.target].owner = r[0];
+    r.forEach((id, i) => { T(id).drachma += RULES.battleReward[i + 1] ?? 0; });
+    b.ranking = r; b.winner = r[0];
+  } else if (b.kind === 'staff') {
+    if (typeof result.win !== 'boolean') throw new Error('승패를 넣어 주세요');
+    if (result.win) s.regions[b.target].owner = b.teams[0];
+    b.winner = result.win ? b.teams[0] : null;
+  } else if (b.kind === 'raid') {
+    const R = RULES.capitalRaid, def = T(b.defender);
+    b.success = {};
+    for (const id of b.teams) {
+      const ok = result.success?.[id];
+      if (typeof ok !== 'boolean') throw new Error('공격 팀마다 성공/실패를 넣어 주세요');
+      b.success[id] = ok;
+      if (ok) {
+        const steal = Math.min(R.successSteal, Math.max(def.drachma, 0));
+        def.drachma -= steal; T(id).drachma += steal;
+        T(id).stats.raids += 1; def.stats.raided += 1;
+      } else {
+        T(id).drachma -= R.failPenalty; def.drachma += R.failPenalty;
+      }
+    }
+  }
+  b.status = 'done';
+  return b;
+}
+
+// ───────── 정산: 라운드 수입 ─────────
+export function settleIncome(s, graph) {
+  const report = {};
+  for (const t of Object.values(s.teams)) {
+    let gain = t.capitalId ? RULES.income.capital : 0;
+    for (const [id, r] of Object.entries(s.regions)) {
+      if (r.owner !== t.id) continue;
+      gain += graph.node[id].terrain === 'island' ? RULES.income.island : RULES.income.territory;
+    }
+    t.drachma += gain;
+    report[t.id] = gain;
+  }
+  return report;
+}
+
+// ───────── 원정 스테이션 ─────────
+export function expeditionAnswer(s, teamId, level, correct) {
+  const per = RULES.expedition[level];
+  if (!per) throw new Error('난이도는 easy/normal/hard 중 하나예요');
+  const t = s.teams[teamId];
+  const ex = (t.expedition ??= { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
+  if (ex.round !== s.round) Object.assign(ex, { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
+  if (!correct) return { paid: 0, ...ex };
+  if (ex.earned >= RULES.expedition.capPerRound) throw new Error(`이번 라운드 원정 상한(${RULES.expedition.capPerRound})에 도달했어요`);
+  ex.count[level] += 1;
+  let paid = 0;
+  if (ex.count[level] >= per) { ex.count[level] -= per; t.drachma += 1; ex.earned += 1; paid = 1; }
+  return { paid, ...ex };
+}
+
+// ───────── 명성 (게임 종료 시점) ─────────
+export function computeFame(s, graph, oracleCheck = () => false) {
+  const F = RULES.fame, out = {};
+  for (const t of Object.values(s.teams)) {
+    const owned = Object.entries(s.regions).filter(([, r]) => r.owner === t.id).map(([id]) => id);
+    const parts = {
+      territory: owned.length * F.territory,
+      capital: t.capitalId ? F.capital : 0,
+      raid: t.stats.raids * F.raid,
+      center: owned.includes(graph.center) ? F.centerBonus : 0,
+      oracle: oracleCheck(t, owned) ? F.oracle : 0,
+    };
+    out[t.id] = { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
+  }
+  return out;
+}

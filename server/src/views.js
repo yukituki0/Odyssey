@@ -6,6 +6,7 @@ import { ORACLE_CARDS } from '../../shared/rules.js';
 const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
 
 const common = s => ({
+  now: Date.now(), // 화면 시계 보정용
   round: s.round,
   rounds: s.config.rounds,
   phase: s.phase,

@@ -9,6 +9,7 @@ const map = JSON.parse(fs.readFileSync(new URL('shared/map.json', root)));
 const topo = JSON.parse(fs.readFileSync(new URL('node_modules/world-atlas/land-50m.json', import.meta.url)));
 const land = feature(topo, topo.objects.land);
 
+const BASE = process.argv.includes('--base'); // 화면용 배경: 경로·지점·제목·범례 없이
 const W = 1800, H = 1160;
 const FR = 46; // 액자(그리스 문양 테두리) 두께 + 여백
 const box = { type: 'MultiPoint', coordinates: [[14.2, 34.75], [28.9, 41.55]] };
@@ -155,10 +156,13 @@ add(seaLabel(25.1, 39.2, '에 게 해', 34) + seaLabel(19.1, 37.2, '이 오 니 
 
 // ───────── 경로 ─────────
 const curve = (x1, y1, x2, y2, k) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1; return `M${x1},${y1} Q${mx - dy * k},${my + dx * k} ${x2},${y2}`; };
+const layoutEdges = [];
 map.edges.forEach((e, i) => {
   const [x1, y1] = P(byId[e.a]), [x2, y2] = P(byId[e.b]);
   const k = (i % 2 ? 1 : -1) * .07;
   const d = curve(x1, y1, x2, y2, k);
+  layoutEdges.push({ a: e.a, b: e.b, route: e.route, d });
+  if (BASE) return;
   if (e.route === 'land') {
     add(`<path d="${d}" fill="none" stroke="${C.paper}" stroke-width="10" stroke-linecap="round" opacity=".85"/>`);
     add(`<path d="${d}" fill="none" stroke="${C.route}" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="16 6"/>`);
@@ -233,8 +237,11 @@ const omphalos = (x, y) => {
   return s;
 };
 
+const layoutNodes = {};
 for (const n of map.nodes) {
   const [x, y] = P(n), [dx, dy] = OFF[n.id] ?? [0, -30];
+  layoutNodes[n.id] = { x, y, lx: x + dx, ly: y + dy };
+  if (BASE) continue;
   if (n.type === 'capital') { add(`<g transform="translate(${x},${y}) scale(1.35) translate(${-x},${-y})">${city(x, y)}</g>`); add(banner(x + dx, y + dy, n.name, n.hero)); }
   else if (n.type === 'center') {
     add(omphalos(x, y));
@@ -257,14 +264,14 @@ add(`<rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" fill="no
 add(`<rect x="${m + 28}" y="${m + 28}" width="${W - 2 * m - 56}" height="${H - 2 * m - 56}" fill="none" stroke="${C.ink}" stroke-width="2"/>`);
 
 // ───────── 제목 카르투슈 ─────────
-{ const x = 560, y = FR + 34, w = 470, h = 128;
+if (!BASE) { const x = 560, y = FR + 34, w = 470, h = 128;
   add(`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${C.paper}" stroke="${C.ink}" stroke-width="2"/>
   <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="3" fill="none" stroke="${C.wine}" stroke-width="1.2"/>
   <text x="${x + w / 2}" y="${y + 70}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="58" fill="${C.ink}">오디세이아</text>
   <text x="${x + w / 2}" y="${y + 104}" text-anchor="middle" font-family="${FONT}" font-size="19" letter-spacing="3" fill="${C.wine}">에게해 일곱 왕국의 영토</text></g>`); }
 
 // ───────── 범례 ─────────
-{ const w = 300, h = 236, x = FR + 40, y = H - FR - 30 - h;
+if (!BASE) { const w = 300, h = 236, x = FR + 40, y = H - FR - 30 - h;
   let s = `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${C.paper}" fill-opacity=".94" stroke="${C.ink}" stroke-width="2"/>
   <text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="22" fill="${C.ink}">범 례</text>
   <line x1="${x + 24}" y1="${y + 46}" x2="${x + w - 24}" y2="${y + 46}" stroke="${C.wine}" stroke-width="1"/>`;
@@ -286,9 +293,11 @@ add(`</svg>`);
 const svg = out.join('\n');
 
 fs.mkdirSync(new URL('docs/', root), { recursive: true });
-fs.writeFileSync(new URL('docs/map.svg', root), svg);
+if (BASE) {
+  fs.writeFileSync(new URL('shared/map-layout.json', root), JSON.stringify({ width: W, height: H, nodes: layoutNodes, edges: layoutEdges }));
+} else fs.writeFileSync(new URL('docs/map.svg', root), svg);
 const f = p => new URL(`node_modules/@fontsource/${p}`, import.meta.url).pathname;
-fs.writeFileSync(new URL('render.html', import.meta.url), `<!doctype html><meta charset="utf-8"><style>
+fs.writeFileSync(new URL(BASE ? 'render-base.html' : 'render.html', import.meta.url), `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:'Song Myung';src:url(file://${f('song-myung/files/song-myung-korean-400-normal.woff2')})}
 @font-face{font-family:'Gowun Batang';font-weight:400;src:url(file://${f('gowun-batang/files/gowun-batang-korean-400-normal.woff2')})}
 @font-face{font-family:'Gowun Batang';font-weight:700;src:url(file://${f('gowun-batang/files/gowun-batang-korean-700-normal.woff2')})}

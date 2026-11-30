@@ -70,14 +70,56 @@ function Plate({ x, y, text, color, owner }) {
   )
 }
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { buildGraph } from '../../shared/graph.js'
+
+const graph = buildGraph(map)
+const KIND = { capital: '수도', border: '접경 지역', center: '중앙 성지', adventure: '모험의 섬' }
+const MAXZ = 3
 
 export default function GameMap({ regions = {}, teams = [], highlight, selected, onPick, arrows = [] }) {
   const [hover, setHover] = useState(null)
+  const [info, setInfo] = useState(null) // 정보 카드에 띄운 지점
+  const [view, setView] = useState({ s: 1, x: 0, y: 0 }) // 확대 배율, 이동(px)
+  const box = useRef(null)
+  const drag = useRef(null)
+
+  // 지도가 화면 밖으로 빠지지 않게
+  const clamp = v => {
+    const r = box.current?.getBoundingClientRect(); if (!r) return v
+    const s = Math.min(MAXZ, Math.max(1, v.s))
+    return { s, x: Math.min(0, Math.max(r.width - r.width * s, v.x)), y: Math.min(0, Math.max(r.height - r.height * s, v.y)) }
+  }
+  // (px, py) 화면 좌표를 기준으로 배율 변경
+  const zoomAt = (s, px, py) => setView(v => { const k = Math.min(MAXZ, Math.max(1, s)) / v.s; return clamp({ s: v.s * k, x: px - (px - v.x) * k, y: py - (py - v.y) * k }) })
+  const zoomBy = f => { const r = box.current.getBoundingClientRect(); zoomAt(view.s * f, r.width / 2, r.height / 2) }
+  // 지점을 화면 가운데로 확대
+  const focus = id => {
+    const r = box.current.getBoundingClientRect(), p = layout.nodes[id]
+    const s = Math.max(view.s, 2.2), px = p.x / layout.width * r.width, py = p.y / layout.height * r.height
+    setView(clamp({ s, x: r.width / 2 - px * s, y: r.height / 2 - py * s }))
+  }
+  useEffect(() => {
+    const el = box.current
+    const onWheel = e => { e.preventDefault(); const r = el.getBoundingClientRect(); setView(v => { const s = Math.min(MAXZ, Math.max(1, v.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); const k = s / v.s, px = e.clientX - r.left, py = e.clientY - r.top; return clamp({ s, x: px - (px - v.x) * k, y: py - (py - v.y) * k }) }) }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+  const onPointerDown = e => { drag.current = { x0: e.clientX, y0: e.clientY, v: view, moved: false } }
+  const onPointerMove = e => {
+    const d = drag.current; if (!d) return
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0
+    if (!d.moved && Math.hypot(dx, dy) < 6) return
+    d.moved = true
+    setView(clamp({ ...d.v, x: d.v.x + dx, y: d.v.y + dy }))
+  }
+  const onPointerUp = () => { setTimeout(() => { drag.current = null }, 0) }
+  const wasDrag = () => drag.current?.moved
   const capOwner = Object.fromEntries(teams.filter(t => t.capitalId).map(t => [t.capitalId, t]))
   const hl = highlight ?? new Set()
   return (
-    <div className="map">
+    <div className={`map ${view.s > 1 ? 'zoomed' : ''}`} ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp}>
+      <div className={`map-inner ${drag.current?.moved ? 'dragging' : ''}`} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
       <img src="/map-base.jpg" alt="" draggable="false" />
       <svg viewBox={`0 0 ${layout.width} ${layout.height}`}>
         <defs>
@@ -102,7 +144,7 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
           const p = layout.nodes[n.id]
           const owner = regions[n.id]?.owner ?? null
           const isHl = hl.has(n.id), isSel = selected === n.id
-          const pick = onPick ? () => onPick(n.id) : undefined
+          const pick = () => { if (wasDrag()) return; if (onPick) onPick(n.id); else { setInfo(n.id); focus(n.id) } }
           return (
             <g key={n.id} className={`node ${isHl ? 'hl' : ''} ${isSel ? 'sel' : ''} ${hover === n.id ? 'hover' : ''}`} onClick={pick}
               onMouseEnter={() => setHover(n.id)} onMouseLeave={() => setHover(h => (h === n.id ? null : h))}>
@@ -137,6 +179,41 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
           )
         })}
       </svg>
+      </div>
+      <div className="map-ctrl">
+        <button onClick={() => zoomBy(1.4)} title="확대">＋</button>
+        <button onClick={() => zoomBy(1 / 1.4)} title="축소">－</button>
+        <button onClick={() => { setView({ s: 1, x: 0, y: 0 }); setInfo(null) }} title="전체 보기">⤢</button>
+      </div>
+      {info && !onPick && <InfoCard id={info} regions={regions} teams={teams} onClose={() => setInfo(null)} />}
+    </div>
+  )
+}
+
+// 지점 정보 카드
+function InfoCard({ id, regions, teams, onClose }) {
+  const n = NODE[id]
+  const capTeam = teams.find(t => t.capitalId === id)
+  const ownerId = regions[id]?.owner ?? capTeam?.id
+  const owner = teams.find(t => t.id === ownerId)
+  const links = graph.adj[id] ?? []
+  const diff = { border: '하', adventure: '중', center: '상' }[n.type]
+  return (
+    <div className="info-card" onPointerDown={e => e.stopPropagation()}>
+      <button className="x" onClick={onClose}>×</button>
+      <div className="ic-kind">{KIND[n.type]}{n.terrain ? ` · ${TERRAIN[n.terrain].name}` : ''}</div>
+      <div className="ic-name">{n.name}</div>
+      {n.hero && <div className="ic-sub">{n.hero}의 고향</div>}
+      <div className="ic-owner">
+        <span className="dot" style={{ background: owner ? teamColor(owner.id) : 'transparent' }} />
+        {owner ? owner.name : '주인 없음'}
+      </div>
+      {diff && <div className="ic-row">운영진전 난이도 <b>{diff}</b></div>}
+      {n.type === 'center' && <div className="ic-row">명성 <b>+2</b> 추가 · 1라운드 진입 불가</div>}
+      {n.terrain === 'island' && <div className="ic-row">수입 <b>Δ2</b> / 라운드</div>}
+      <div className="ic-links">
+        {links.map((l, i) => <span key={i} className={l.route}>{l.route === 'land' ? '육로' : '뱃길'} · {NODE[l.to].name}</span>)}
+      </div>
     </div>
   )
 }

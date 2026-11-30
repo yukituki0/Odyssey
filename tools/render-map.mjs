@@ -26,8 +26,8 @@ const C = {
   plain: '#3f5f22', mountain: '#6e3f1c', island: '#1f5566', route: '#3a2a1a', sea2: '#1f5566',
 };
 const TERR = { plain: C.plain, mountain: C.mountain, island: C.island };
-const FONT_TITLE = "'Song Myung', serif";
-const FONT = "'Gowun Batang', serif";
+const FONT_TITLE = "'Hahmlet', serif"; // 굵기 900으로 사용
+const FONT = "'Hahmlet', serif";
 
 // 결정적 의사난수 (렌더링마다 같은 결과)
 let seed = 7;
@@ -182,11 +182,11 @@ const compass = (x, y, r) => {
   s += `<circle r="${r}" fill="${C.paper}" fill-opacity=".85"/><circle r="${r * .8}" fill="none" stroke-dasharray="2 3"/>`;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? r * .55 : r * 1.05, w = r * .12; const c = Math.cos(a), sn = Math.sin(a);
     s += `<path d="M0,0 L${-sn * w},${c * w} L${c * L},${sn * L} Z" fill="${i % 2 ? C.paperDark : C.wine}"/><path d="M0,0 L${sn * w},${-c * w} L${c * L},${sn * L} Z" fill="${i % 2 ? C.paper : C.paper}"/>`; }
-  s += `<circle r="${r * .1}" fill="${C.gold}"/><text y="${-r * 1.18}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="${r * .38}" fill="${C.ink}" stroke="none">北</text></g>`;
+  s += `<circle r="${r * .1}" fill="${C.gold}"/><text y="${-r * 1.18}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="${r * .38}" fill="${C.ink}" stroke="none">北</text></g>`;
   return s;
 };
 add(compass(gate[0], gate[1], 30));
-add(`<text x="${gate[0]}" y="${gate[1] + 58}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="20" fill="${C.island}" stroke="${C.paper}" stroke-width="4" paint-order="stroke">모험의 바다</text>`);
+add(`<text x="${gate[0]}" y="${gate[1] + 58}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="20" fill="${C.island}" stroke="${C.paper}" stroke-width="4" paint-order="stroke">모험의 바다</text>`);
 add(`<text x="${gate[0]}" y="${gate[1] + 80}" text-anchor="middle" font-family="${FONT}" font-size="14" fill="${C.inkSoft}" stroke="${C.paper}" stroke-width="4" paint-order="stroke">모든 수도에서 뱃길 한 칸</text>`);
 
 // ───────── 지점 ─────────
@@ -208,7 +208,7 @@ const banner = (x, y, text, sub) => {
   s += `<path d="M${R + 16},${T + 8} L${R},${T + 8} L${R},${B + 6} L${R + 16},${B + 6} L${R + 8},${(T + B) / 2 + 7} Z" fill="#5e211c"/>`;
   s += `<path d="M${L},${T} Q${x},${T - 7} ${R},${T} L${R},${B} Q${x},${B - 7} ${L},${B} Z" fill="${C.wine}"/>`;
   s += `</g>`;
-  s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="27" fill="${C.paper}">${esc(text)}</text>`;
+  s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="27" fill="${C.paper}">${esc(text)}</text>`;
   if (sub) s += halo(x, B + 20, sub, 15, C.ink, FONT, 700);
   return s;
 };
@@ -246,7 +246,7 @@ for (const n of map.nodes) {
   else if (n.type === 'center') {
     add(omphalos(x, y));
     add(`<rect x="${x + dx - 92}" y="${y + dy - 34}" width="184" height="72" rx="8" fill="#fbf4e2" fill-opacity=".95" stroke="${C.gold}" stroke-width="2.5"/>`);
-    add(`<text x="${x + dx}" y="${y + dy + 4}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="32" fill="#8a5f0c">${n.name}</text>`);
+    add(`<text x="${x + dx}" y="${y + dy + 4}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="32" fill="#8a5f0c">${n.name}</text>`);
     add(`<text x="${x + dx}" y="${y + dy + 27}" text-anchor="middle" font-family="${FONT}" font-weight="700" font-size="14" fill="${C.ink}">세계의 배꼽 · 명성 +2</text>`);
   } else {
     add(seal(x, y, TERR[n.terrain], n.terrain));
@@ -267,13 +267,13 @@ add(`<rect x="${m + 28}" y="${m + 28}" width="${W - 2 * m - 56}" height="${H - 2
 if (!BASE) { const x = 560, y = FR + 34, w = 470, h = 128;
   add(`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${C.paper}" stroke="${C.ink}" stroke-width="2"/>
   <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="3" fill="none" stroke="${C.wine}" stroke-width="1.2"/>
-  <text x="${x + w / 2}" y="${y + 70}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="58" fill="${C.ink}">오디세이아</text>
+  <text x="${x + w / 2}" y="${y + 70}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="58" fill="${C.ink}">오디세이아</text>
   <text x="${x + w / 2}" y="${y + 104}" text-anchor="middle" font-family="${FONT}" font-size="19" letter-spacing="3" fill="${C.wine}">에게해 일곱 왕국의 영토</text></g>`); }
 
 // ───────── 범례 ─────────
 if (!BASE) { const w = 300, h = 236, x = FR + 40, y = H - FR - 30 - h;
   let s = `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${C.paper}" fill-opacity=".94" stroke="${C.ink}" stroke-width="2"/>
-  <text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-family="${FONT_TITLE}" font-size="22" fill="${C.ink}">범 례</text>
+  <text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-family="${FONT_TITLE}" font-weight="900" font-size="22" fill="${C.ink}">범 례</text>
   <line x1="${x + 24}" y1="${y + 46}" x2="${x + w - 24}" y2="${y + 46}" stroke="${C.wine}" stroke-width="1"/>`;
   const rows = [
     [city(x + 40, y + 78), '수도 (7)'],
@@ -298,8 +298,8 @@ if (BASE) {
 } else fs.writeFileSync(new URL('docs/map.svg', root), svg);
 const f = p => new URL(`node_modules/@fontsource/${p}`, import.meta.url).pathname;
 fs.writeFileSync(new URL(BASE ? 'render-base.html' : 'render.html', import.meta.url), `<!doctype html><meta charset="utf-8"><style>
-@font-face{font-family:'Song Myung';src:url(file://${f('song-myung/files/song-myung-korean-400-normal.woff2')})}
-@font-face{font-family:'Gowun Batang';font-weight:400;src:url(file://${f('gowun-batang/files/gowun-batang-korean-400-normal.woff2')})}
-@font-face{font-family:'Gowun Batang';font-weight:700;src:url(file://${f('gowun-batang/files/gowun-batang-korean-700-normal.woff2')})}
+@font-face{font-family:'Hahmlet';font-weight:400;src:url(file://${f('hahmlet/files/hahmlet-korean-400-normal.woff2')})}
+@font-face{font-family:'Hahmlet';font-weight:700;src:url(file://${f('hahmlet/files/hahmlet-korean-700-normal.woff2')})}
+@font-face{font-family:'Hahmlet';font-weight:900;src:url(file://${f('hahmlet/files/hahmlet-korean-900-normal.woff2')})}
 body{margin:0}</style>${svg}`);
 console.log('ok');

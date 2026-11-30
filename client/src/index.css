@@ -117,3 +117,7 @@ pre { font-size: 12px; overflow: auto; }
 
 .map-tip .mini { background: transparent; color: var(--paper-light); border-color: var(--paper-light); }
 .unit-card:disabled .u-icon { filter: grayscale(1); }
+
+/* 지도 이름표: 평소 작게, 마우스·선택 가능·선택 시 크게 */
+.map .lbl { transform-box: fill-box; transform-origin: center; transform: scale(1.02); transition: transform .15s ease; }
+.map .node.hover .lbl, .map .node.hl .lbl, .map .node.sel .lbl { transform: scale(1.4); }

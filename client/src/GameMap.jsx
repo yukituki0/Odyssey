@@ -1,13 +1,22 @@
 // 게임 지도: 일러스트 배경(map-base.jpg) 위에 경로·지점·소유 현황을 SVG로 그린다.
 // highlight: 강조할 지점 id 집합, selected: 선택된 지점, onPick(id): 지점 클릭
-import layout from '../../shared/map-layout.json'
+import rawLayout from '../../shared/map-layout.json'
 import map from '../../shared/map.json'
 import { teamColor, TERRAIN } from './theme.js'
 
+// 몰려 있는 곳(펠로폰네소스)은 이름표를 바깥으로 빼고 지시선으로 잇는다
+const LABEL = {
+  elis: [760, 640], arcadia: [850, 722], pylos: [800, 845], taygetus: [985, 890],
+  sparta: [1145, 830], mycenae: [1185, 640], delphi: [1140, 515], ithaca: [690, 545],
+}
+
+const layout = { ...rawLayout, nodes: Object.fromEntries(Object.entries(rawLayout.nodes).map(([id, p]) => [id, LABEL_FIX(id, p)])) }
+function LABEL_FIX(id, p) { const o = LABEL[id]; return o ? { ...p, lx: o[0], ly: o[1], leader: true } : p }
 const NODE = Object.fromEntries(map.nodes.map(n => [n.id, n]))
 const INK = '#3d2f22', PAPER = '#fbf4e2'
-const K = 1.35 // 화면에서 잘 보이도록 지점·라벨 확대 배율
-const Zoom = ({ x, y, children }) => <g transform={`translate(${x},${y}) scale(${K}) translate(${-x},${-y})`}>{children}</g>
+// 이름표는 평소 작게, 마우스를 올리거나 고를 수 있을 때 크게 (CSS .lbl)
+const Zoom = ({ children }) => <g className="lbl">{children}</g>
+
 
 function City({ x, y, color }) {
   return (
@@ -61,7 +70,10 @@ function Plate({ x, y, text, color, owner }) {
   )
 }
 
+import { useState } from 'react'
+
 export default function GameMap({ regions = {}, teams = [], highlight, selected, onPick, arrows = [] }) {
+  const [hover, setHover] = useState(null)
   const capOwner = Object.fromEntries(teams.filter(t => t.capitalId).map(t => [t.capitalId, t]))
   const hl = highlight ?? new Set()
   return (
@@ -86,37 +98,41 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
           return <path key={i} d={`M${f.x},${f.y} Q${(f.x + t.x) / 2},${Math.min(f.y, t.y) - 50} ${t.x},${t.y}`} fill="none" stroke={a.color} strokeWidth="6" strokeDasharray="2 10" strokeLinecap="round" markerEnd="url(#arrow)" opacity=".9" />
         })}
 
-        {map.nodes.map(n => {
+        {[...map.nodes].sort((a, b) => (a.id === hover || a.id === selected) - (b.id === hover || b.id === selected)).map(n => {
           const p = layout.nodes[n.id]
           const owner = regions[n.id]?.owner ?? null
           const isHl = hl.has(n.id), isSel = selected === n.id
           const pick = onPick ? () => onPick(n.id) : undefined
           return (
-            <g key={n.id} className={`node ${isHl ? 'hl' : ''} ${onPick ? 'clickable' : ''}`} onClick={pick}>
+            <g key={n.id} className={`node ${isHl ? 'hl' : ''} ${isSel ? 'sel' : ''} ${hover === n.id ? 'hover' : ''}`} onClick={pick}
+              onMouseEnter={() => setHover(n.id)} onMouseLeave={() => setHover(h => (h === n.id ? null : h))}>
+              {p.leader && <path d={`M${p.x},${p.y} L${p.lx},${p.ly}`} stroke={INK} strokeWidth="1.5" strokeDasharray="3 3" opacity=".6" />}
               {(isHl || isSel) && <circle cx={p.x} cy={p.y} r="44" className={isSel ? 'ring-sel' : 'ring-hl'} />}
               {n.type === 'capital' && (() => {
                 const t = capOwner[n.id]
                 const color = t ? teamColor(t.id) : '#7b2d26'
-                return <><Zoom x={p.x} y={p.y}><City x={p.x} y={p.y} color={color} /></Zoom><Zoom x={p.lx} y={p.ly}><Banner x={p.lx} y={p.ly} text={t ? t.name : n.name} sub={t ? n.name : n.hero} color={color} /></Zoom></>
+                return <><Zoom><City x={p.x} y={p.y} color={color} /></Zoom><Zoom><Banner x={p.lx} y={p.ly} text={t ? t.name : n.name} sub={t ? n.name : n.hero} color={color} /></Zoom></>
               })()}
               {n.type === 'center' && (
                 <>
                   {owner && <circle cx={p.x} cy={p.y} r="34" fill="none" stroke={teamColor(owner)} strokeWidth="8" />}
                   <circle cx={p.x} cy={p.y} r="22" fill="#a8791f" stroke={INK} strokeWidth="1.5" />
                   <path d={`M${p.x - 12},${p.y + 8} Q${p.x - 12},${p.y - 14} ${p.x},${p.y - 14} Q${p.x + 12},${p.y - 14} ${p.x + 12},${p.y + 8} Z`} fill={PAPER} stroke={INK} strokeWidth="1.5" />
+                  <Zoom>
                   <rect x={p.lx - 92} y={p.ly - 34} width="184" height="72" rx="8" fill={owner ? teamColor(owner) : PAPER} fillOpacity=".95" stroke="#a8791f" strokeWidth="2.5" />
                   <text x={p.lx} y={p.ly + 4} textAnchor="middle" className="t-title" fontSize="32" fill={owner ? PAPER : '#8a5f0c'}>{n.name}</text>
                   <text x={p.lx} y={p.ly + 27} textAnchor="middle" className="t-label" fontSize="14" fill={owner ? PAPER : INK}>세계의 배꼽 · 명성 +2</text>
+                  </Zoom>
                 </>
               )}
               {(n.type === 'border' || n.type === 'adventure') && (
                 <>
-                  <Zoom x={p.x} y={p.y}><Seal x={p.x} y={p.y} terrain={n.terrain} owner={owner} /></Zoom>
-                  <Zoom x={p.lx} y={p.ly}><Plate x={p.lx} y={p.ly} text={n.name} color={TERRAIN[n.terrain].color} owner={owner} /></Zoom>
+                  <Zoom><Seal x={p.x} y={p.y} terrain={n.terrain} owner={owner} /></Zoom>
+                  <Zoom><Plate x={p.lx} y={p.ly} text={n.name} color={TERRAIN[n.terrain].color} owner={owner} /></Zoom>
                 </>
               )}
-              {/* 클릭 영역 넓히기 */}
-              {onPick && <circle cx={p.x} cy={p.y} r="38" fill="transparent" />}
+              {/* 클릭·마우스 영역 넓히기 */}
+              <circle cx={p.x} cy={p.y} r="34" fill="transparent" />
             </g>
           )
         })}

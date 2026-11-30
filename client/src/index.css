@@ -1,0 +1,13 @@
+:root {
+  --paper: #ecdcb8; --paper-light: #fbf4e2; --ink: #3d2f22; --wine: #7b2d26; --gold: #a8791f;
+  --plain: #3f5f22; --mountain: #6e3f1c; --island: #1f5566;
+  font-family: 'Gowun Batang', serif; color: var(--ink); background: var(--paper);
+}
+body { margin: 0; min-height: 100vh; }
+h1 { font-family: 'Song Myung', serif; font-weight: 400; color: var(--wine); }
+.card { max-width: 640px; margin: 40px auto; padding: 24px; background: var(--paper-light); border: 2px solid var(--ink); border-radius: 8px; }
+.login { display: grid; gap: 12px; }
+.login input, .login select, .login button { font: inherit; padding: 10px; border: 1.5px solid var(--ink); border-radius: 6px; }
+.login button { background: var(--wine); color: var(--paper-light); border: none; }
+.error { text-align: center; color: var(--wine); }
+pre { font-size: 12px; overflow: auto; }

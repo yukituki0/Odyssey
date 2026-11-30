@@ -1,0 +1,37 @@
+// 역할별로 볼 수 있는 정보만 잘라서 보낸다.
+// 숨긴 정보(다른 팀 드라크마·부대·명령·채팅)는 서버 밖으로 나가지 않는다.
+
+const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
+
+const common = s => ({
+  round: s.round,
+  rounds: s.config.rounds,
+  phase: s.phase,
+  phases: s.config.phases.map(({ id, name }) => ({ id, name })),
+  phaseEndsAt: s.phaseEndsAt,
+  paused: s.paused,
+  regions: s.regions, // 지도 소유 현황은 공개
+  teams: Object.values(s.teams).map(publicTeam),
+});
+
+export function viewFor(s, who) {
+  switch (who.role) {
+    case 'admin':
+      return { ...common(s), role: 'admin', full: s };
+    case 'team': {
+      const me = s.teams[who.teamId];
+      return {
+        ...common(s),
+        role: 'team',
+        me: { ...me },
+        myOrders: s.orders[who.teamId] ?? [],
+        channels: s.channels.filter(c => c.members.includes(who.teamId) || c.invited?.includes(who.teamId)),
+      };
+    }
+    case 'arena':
+    case 'station':
+    case 'screen':
+    default:
+      return { ...common(s), role: who.role };
+  }
+}

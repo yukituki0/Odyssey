@@ -1,2 +1,5 @@
 node_modules/
 tools/render.html
+server/data/
+server/pins.json
+client/dist/

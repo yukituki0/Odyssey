@@ -1,0 +1,102 @@
+// 오디세이아 게임 서버: Express(정적 파일) + Socket.IO(실시간)
+import express from 'express';
+import http from 'node:http';
+import fs from 'node:fs';
+import { Server } from 'socket.io';
+import { loadState, saveState, addLog, map } from './state.js';
+import { viewFor } from './views.js';
+import { RULES } from '../../shared/rules.js';
+
+const PORT = process.env.PORT || 3000;
+// 역할별 PIN. 실제 값은 server/pins.json (커밋하지 않음), 없으면 개발용 기본값.
+const PINS = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL('../pins.json', import.meta.url))); }
+  catch { return { admin: '0000', arena: '1111', station: '2222', screen: '3333', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
+})();
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+
+app.get('/api/map', (_, res) => res.json(map));
+app.get('/api/rules', (_, res) => res.json(RULES));
+app.use(express.static(new URL('../../client/dist', import.meta.url).pathname));
+app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(new URL('../../client/dist/index.html', import.meta.url).pathname));
+
+let state = loadState();
+
+// 상태가 바뀌면 저장하고, 접속한 모두에게 각자 볼 수 있는 화면만 보낸다.
+function commit() {
+  saveState(state);
+  for (const s of io.sockets.sockets.values()) if (s.data.who) s.emit('state', viewFor(state, s.data.who));
+}
+
+// 로그인: { role, pin, teamId? }
+io.use((socket, next) => {
+  const { role, pin, teamId } = socket.handshake.auth ?? {};
+  const ok = role === 'team' ? PINS.teams?.[teamId] === pin && state.teams[teamId] : PINS[role] === pin;
+  if (!ok) return next(new Error('PIN이 맞지 않아요'));
+  socket.data.who = { role, teamId: role === 'team' ? teamId : null };
+  next();
+});
+
+io.on('connection', socket => {
+  const who = socket.data.who;
+  socket.emit('state', viewFor(state, who));
+
+  // 요청 처리 공통: 실패하면 이유를 돌려준다.
+  const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
+    if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없어요' });
+    try { const r = fn(payload); commit(); ack({ ok: true, ...r }); }
+    catch (e) { ack({ ok: false, error: e.message }); }
+  });
+
+  // ── 운영진 ──
+  on('admin:setTeam', ['admin'], ({ teamId, name, capitalId }) => {
+    const t = state.teams[teamId]; if (!t) throw new Error('없는 팀');
+    if (name !== undefined) t.name = String(name).slice(0, 20);
+    if (capitalId !== undefined) t.capitalId = capitalId;
+    addLog(state, 'admin', 'setTeam', { teamId, name, capitalId });
+  });
+  on('admin:adjust', ['admin'], ({ teamId, drachma = 0, reason = '' }) => {
+    state.teams[teamId].drachma += Number(drachma);
+    addLog(state, 'admin', 'adjust', { teamId, drachma, reason });
+  });
+  on('admin:nextPhase', ['admin'], () => {
+    const ids = state.config.phases.map(p => p.id);
+    if (state.phase === 'lobby' || state.phase === 'settle') {
+      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; return; }
+      state.round += 1; state.phase = ids[0];
+      for (const t of Object.values(state.teams)) t.units = []; // 부대는 라운드마다 새로 구매
+      state.orders = {};
+    } else if (state.phase !== 'ended') {
+      state.phase = ids[ids.indexOf(state.phase) + 1];
+    }
+    const p = state.config.phases.find(p => p.id === state.phase);
+    state.phaseEndsAt = p ? Date.now() + p.seconds * 1000 : null;
+    state.paused = null;
+    addLog(state, 'admin', 'phase', { round: state.round, phase: state.phase });
+  });
+  on('admin:pause', ['admin'], () => {
+    if (state.paused === null && state.phaseEndsAt) { state.paused = state.phaseEndsAt - Date.now(); state.phaseEndsAt = null; }
+    else if (state.paused !== null) { state.phaseEndsAt = Date.now() + state.paused; state.paused = null; }
+  });
+  on('admin:config', ['admin'], ({ rounds, phases }) => {
+    if (rounds) state.config.rounds = Number(rounds);
+    if (phases) for (const p of state.config.phases) if (phases[p.id]) p.seconds = Number(phases[p.id]);
+    addLog(state, 'admin', 'config', { rounds, phases });
+  });
+
+  // ── 팀 ──
+  on('team:buy', ['team'], ({ type }) => {
+    if (state.phase !== 'plan') throw new Error('작전·외교 단계에서만 살 수 있어요');
+    const u = RULES.units[type]; if (!u) throw new Error('없는 병종');
+    const t = state.teams[who.teamId];
+    if (t.drachma < u.cost) throw new Error('드라크마가 부족해요');
+    t.drachma -= u.cost;
+    t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
+    addLog(state, who.teamId, 'buy', { type });
+  });
+});
+
+server.listen(PORT, () => console.log(`오디세이아 서버: http://localhost:${PORT}`));

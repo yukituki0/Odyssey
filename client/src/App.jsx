@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { Routes, Route, Link, useLocation } from 'react-router-dom'
+import { useGame } from './useGame.js'
+
+// 화면 5종. 지금은 뼈대만: 로그인 → 서버 상태 받기까지 확인용.
+const ROLES = {
+  team: '팀 화면', admin: '운영진 화면', arena: '전장 화면', station: '원정 스테이션', screen: '공개 화면',
+}
+
+function Login({ role, onLogin }) {
+  const [pin, setPin] = useState('')
+  const [teamId, setTeamId] = useState('t1')
+  return (
+    <form className="card login" onSubmit={e => { e.preventDefault(); onLogin({ role, pin, teamId }) }}>
+      <h1>{ROLES[role]}</h1>
+      {role === 'team' && (
+        <select value={teamId} onChange={e => setTeamId(e.target.value)}>
+          {[1, 2, 3, 4, 5, 6, 7].map(i => <option key={i} value={`t${i}`}>{i}팀</option>)}
+        </select>
+      )}
+      <input inputMode="numeric" placeholder="PIN" value={pin} onChange={e => setPin(e.target.value)} />
+      <button>입장</button>
+    </form>
+  )
+}
+
+function Screen({ role }) {
+  const [auth, setAuth] = useState(null)
+  const { state, error } = useGame(auth)
+  if (!auth || error) return (<>{error && <p className="error">{error}</p>}<Login role={role} onLogin={setAuth} /></>)
+  if (!state) return <p className="card">연결 중…</p>
+  return (
+    <div className="card">
+      <h1>{ROLES[role]}</h1>
+      <p>라운드 {state.round} / {state.rounds} · 단계 {state.phase}</p>
+      <pre>{JSON.stringify(state.me ?? state.teams, null, 2)}</pre>
+    </div>
+  )
+}
+
+function Home() {
+  return (
+    <div className="card">
+      <h1>오디세이아</h1>
+      <ul>{Object.entries(ROLES).map(([k, v]) => <li key={k}><Link to={`/${k}`}>{v}</Link></li>)}</ul>
+    </div>
+  )
+}
+
+export default function App() {
+  const loc = useLocation()
+  return (
+    <Routes location={loc}>
+      <Route path="/" element={<Home />} />
+      {Object.keys(ROLES).map(r => <Route key={r} path={`/${r}`} element={<Screen key={r} role={r} />} />)}
+    </Routes>
+  )
+}

@@ -108,7 +108,7 @@ export function resolveReveal(s, graph) {
 }
 
 // ───────── 전투 결과 입력 ─────────
-// multi: { ranking: [teamId...] } / staff: { win: bool } / raid: { success: { teamId: bool } }
+// multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / staff: { win: bool }
 export function recordResult(s, battleId, result) {
   const b = s.battles.find(x => x.id === battleId);
   if (!b) throw new Error('없는 전투예요');
@@ -126,20 +126,29 @@ export function recordResult(s, battleId, result) {
     if (result.win) s.regions[b.target].owner = b.teams[0];
     b.winner = result.win ? b.teams[0] : null;
   } else if (b.kind === 'raid') {
+    // 공격 팀이 여럿이어도 수비 팀과 한 판. 순위로 판정:
+    //  1등이 공격 팀 → 그 팀만 약탈 성공
+    //  수비 팀보다 아래인 공격 팀 → 실패 (벌금을 수비 팀에게)
+    //  수비 팀보다 위지만 1등이 아닌 공격 팀 → 아무 일 없음
     const R = RULES.capitalRaid, def = T(b.defender);
+    const all = [b.defender, ...b.teams];
+    const r = result.ranking ?? [];
+    if (r.length !== all.length || !all.every(t => r.includes(t))) throw new Error('수비 팀을 포함한 전체 순위를 넣어 주세요');
+    const defRank = r.indexOf(b.defender);
     b.success = {};
     for (const id of b.teams) {
-      const ok = result.success?.[id];
-      if (typeof ok !== 'boolean') throw new Error('공격 팀마다 성공/실패를 넣어 주세요');
-      b.success[id] = ok;
-      if (ok) {
-        const steal = Math.min(R.successSteal, Math.max(def.drachma, 0));
+      const rank = r.indexOf(id);
+      if (rank === 0) {
+        const steal = Math.min(R.successSteal, Math.max(def.drachma, 0)); // 있는 만큼만
         def.drachma -= steal; T(id).drachma += steal;
         T(id).stats.raids += 1; def.stats.raided += 1;
-      } else {
+        b.success[id] = true;
+      } else if (rank > defRank) {
         T(id).drachma -= R.failPenalty; def.drachma += R.failPenalty;
-      }
+        b.success[id] = false;
+      } else b.success[id] = null;
     }
+    b.ranking = r; b.winner = r[0];
   }
   b.status = 'done';
   return b;

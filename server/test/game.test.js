@@ -89,7 +89,8 @@ test('결과 입력: 다팀전 보상, 수도 약탈 성공/실패', () => {
   submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'cyclops', to: 'troy' }]);
   const [raid] = resolveReveal(r, graph);
   assert.equal(raid.kind, 'raid'); assert.equal(raid.defender, 't2');
-  recordResult(r, raid.id, { success: { t1: true, t3: false } });
+  assert.throws(() => recordResult(r, raid.id, { ranking: ['t1', 't3'] }), /수비 팀/);
+  recordResult(r, raid.id, { ranking: ['t1', 't2', 't3'] }); // t1 성공, t3는 수비보다 아래 → 실패
   assert.equal(r.teams.t1.drachma, 13);
   assert.equal(r.teams.t3.drachma, 6);
   assert.equal(r.teams.t2.drachma, 5 - 3 + 4);
@@ -112,4 +113,18 @@ test('정산 수입, 원정 환전·상한, 명성', () => {
   s.teams.t1.stats.raids = 1;
   const f = computeFame(s, graph).t1;
   assert.deepEqual(f, { territory: 3, capital: 2, raid: 2, center: 2, oracle: 0, total: 9 });
+});
+
+test('수도 침공 여러 팀: 1등 공격 팀만 성공, 수비보다 위인 팀은 무사', () => {
+  const r = setup();
+  r.regions.thrace.owner = 't1'; r.regions.rhodes.owner = 't3';
+  r.teams.t1.drachma = 10; r.teams.t3.drachma = 10; r.teams.t2.drachma = 2;
+  submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
+  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'rhodes', to: 'troy' }]);
+  const [raid] = resolveReveal(r, graph);
+  recordResult(r, raid.id, { ranking: ['t3', 't1', 't2'] });
+  assert.equal(r.teams.t3.drachma, 12); // 수비 팀에 2밖에 없어서 2만 약탈
+  assert.equal(r.teams.t1.drachma, 10); // 수비보다 위 → 변화 없음
+  assert.equal(r.teams.t2.drachma, 0);
+  assert.deepEqual(raid.success, { t1: null, t3: true });
 });

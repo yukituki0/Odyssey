@@ -27,7 +27,7 @@ export function viewFor(s, who) {
         role: 'team',
         me: { ...me },
         myOrders: s.orders[who.teamId] ?? [],
-        channels: s.channels.filter(c => c.members.includes(who.teamId) || c.invited?.includes(who.teamId)),
+        channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };
     }
     case 'arena':

@@ -140,3 +140,34 @@ test('수도 침공 실패 벌금도 있는 만큼만 (마이너스 없음)', ()
   assert.equal(r.teams.t1.drachma, 0);
   assert.equal(r.teams.t2.drachma, 6);
 });
+
+import { requestChannel, respondChannel, sendMessage } from '../src/game.js';
+
+test('외교: 1:1 수락, 거절 시 일부 환불, 동맹방', () => {
+  const s = setup(); s.phase = 'plan';
+  const d = id => s.teams[id].drachma;
+  const start = d('t1');
+  const a = requestChannel(s, 't1', ['t2']);
+  assert.equal(d('t1'), start - 2);
+  assert.throws(() => sendMessage(s, 't1', a.id, '안녕'), /참여 중/);
+  respondChannel(s, 't2', a.id, true);
+  assert.equal(d('t2'), start - 2);
+  sendMessage(s, 't2', a.id, '동맹하자');
+  assert.equal(a.messages.length, 1);
+  assert.throws(() => sendMessage(s, 't3', a.id, '엿보기'), /참여 중/);
+  assert.equal(s.teams.t1.stats.channelsOpened, 1);
+
+  const b = requestChannel(s, 't3', ['t4']);
+  respondChannel(s, 't4', b.id, false);
+  assert.equal(b.status, 'rejected');
+  assert.equal(d('t3'), start - 2 + 1);
+
+  const c = requestChannel(s, 't5', ['t6', 't7']);
+  respondChannel(s, 't6', c.id, false);
+  respondChannel(s, 't7', c.id, true);
+  assert.equal(c.status, 'open'); assert.deepEqual(c.members, ['t5', 't7']);
+  assert.equal(d('t5'), start - 2); // 한 팀이라도 수락하면 환불 없음
+
+  s.round += 1;
+  assert.throws(() => sendMessage(s, 't1', a.id, '다음 라운드'), /지난 라운드/);
+});

@@ -201,3 +201,68 @@ export function computeFame(s, graph, oracleCheck = () => false) {
   }
   return out;
 }
+
+// ───────── 비밀 외교 ─────────
+// 요청 팀이 비용을 내고 1팀 이상 초대 → 수락한 팀도 비용을 내고 참여.
+// 초대받은 팀이 모두 거절하면 요청 팀에 일부 환불. 채널은 그 라운드 동안만 쓸 수 있다.
+const D = () => RULES.diplomacy;
+const activeRound = s => {
+  if (s.phase === 'lobby' || s.phase === 'ended') throw new Error('라운드 중에만 외교할 수 있어요');
+};
+
+export function requestChannel(s, fromId, inviteIds) {
+  activeRound(s);
+  const invited = [...new Set(inviteIds)].filter(id => id !== fromId);
+  if (!invited.length) throw new Error('초대할 팀을 골라 주세요');
+  if (!invited.every(id => s.teams[id])) throw new Error('없는 팀이 있어요');
+  const t = s.teams[fromId];
+  if (t.drachma < D().cost) throw new Error(`외교 채널을 열려면 드라크마 ${D().cost}개가 필요해요`);
+  t.drachma -= D().cost;
+  const ch = {
+    id: `c${s.round}-${s.channels.length + 1}`, round: s.round, owner: fromId,
+    members: [fromId], invited, declined: [], status: 'pending', messages: [],
+  };
+  s.channels.push(ch);
+  return ch;
+}
+
+const findChannel = (s, id) => {
+  const ch = s.channels.find(c => c.id === id);
+  if (!ch) throw new Error('없는 채널이에요');
+  if (ch.round !== s.round) throw new Error('지난 라운드의 채널이에요');
+  return ch;
+};
+
+function settleInvites(s, ch) {
+  if (ch.invited.length) return; // 아직 답 안 한 팀이 있음
+  if (ch.members.length >= 2) return;
+  ch.status = 'rejected';
+  s.teams[ch.owner].drachma += D().refundOnReject;
+}
+
+export function respondChannel(s, teamId, channelId, accept) {
+  activeRound(s);
+  const ch = findChannel(s, channelId);
+  if (!ch.invited.includes(teamId)) throw new Error('초대받은 채널이 아니에요');
+  if (accept) {
+    const t = s.teams[teamId];
+    if (t.drachma < D().cost) throw new Error(`수락하려면 드라크마 ${D().cost}개가 필요해요`);
+    t.drachma -= D().cost;
+    ch.members.push(teamId);
+    if (ch.status === 'pending') { ch.status = 'open'; s.teams[ch.owner].stats.channelsOpened += 1; }
+  } else ch.declined.push(teamId);
+  ch.invited = ch.invited.filter(id => id !== teamId);
+  settleInvites(s, ch);
+  return ch;
+}
+
+export function sendMessage(s, teamId, channelId, text) {
+  activeRound(s);
+  const ch = findChannel(s, channelId);
+  if (ch.status !== 'open' || !ch.members.includes(teamId)) throw new Error('참여 중인 채널이 아니에요');
+  const body = String(text ?? '').trim().slice(0, 300);
+  if (!body) throw new Error('빈 메시지예요');
+  const msg = { from: teamId, text: body, at: Date.now() };
+  ch.messages.push(msg);
+  return msg;
+}

@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { loadState, saveState, addLog, map } from './state.js';
 import { viewFor } from './views.js';
 import { RULES } from '../../shared/rules.js';
-import { buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+import { requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -111,6 +111,20 @@ io.on('connection', socket => {
   on('team:orders', ['team'], ({ orders }) => {
     submitOrders(state, graph, who.teamId, orders ?? []);
     addLog(state, who.teamId, 'orders', { count: orders?.length ?? 0 });
+  });
+
+  // ── 비밀 외교 (라운드 내내 가능, 채널은 그 라운드 동안만) ──
+  on('team:channelRequest', ['team'], ({ invite }) => {
+    const ch = requestChannel(state, who.teamId, invite ?? []);
+    addLog(state, who.teamId, 'channelRequest', { channel: ch.id, invite });
+    return { channelId: ch.id };
+  });
+  on('team:channelRespond', ['team'], ({ channelId, accept }) => {
+    respondChannel(state, who.teamId, channelId, !!accept);
+    addLog(state, who.teamId, 'channelRespond', { channelId, accept: !!accept });
+  });
+  on('team:message', ['team'], ({ channelId, text }) => {
+    sendMessage(state, who.teamId, channelId, text);
   });
 
   // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──

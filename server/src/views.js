@@ -19,15 +19,16 @@ const common = s => ({
   teams: Object.values(s.teams).map(publicTeam),
 });
 
-export function viewFor(s, who) {
+export function viewFor(s, who, presence = {}) {
   switch (who.role) {
     case 'admin':
-      return { ...common(s), role: 'admin', full: s };
+      return { ...common(s), role: 'admin', full: s, presence };
     case 'team': {
       const me = s.teams[who.teamId];
       return {
         ...common(s),
         role: 'team',
+        devices: presence[who.teamId] ?? 0,
         me: { ...me, oracle: ORACLE_CARDS.find(c => c.id === me.oracleId) ?? null },
         myOrders: s.orders[who.teamId] ?? [],
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),

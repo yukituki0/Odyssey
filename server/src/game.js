@@ -43,6 +43,19 @@ export function submitOrders(s, graph, teamId, orders) {
   s.orders[teamId] = orders.map(o => ({ unitId: o.unitId, from: o.from ?? null, to: o.to }));
 }
 
+// 부대 하나씩 명령 저장/취소 (팀 기기 여러 대가 같은 명령을 함께 보도록 서버에 바로 저장)
+export function setOrder(s, graph, teamId, order) {
+  if (s.phase !== 'orders' && s.phase !== 'plan') throw new Error('명령은 작전·명령 제출 단계에서만 낼 수 있어요');
+  validateOrder(s, graph, teamId, order);
+  const list = (s.orders[teamId] ?? []).filter(o => o.unitId !== order.unitId);
+  list.push({ unitId: order.unitId, from: order.from ?? null, to: order.to });
+  s.orders[teamId] = list;
+}
+export function clearOrder(s, teamId, unitId) {
+  if (s.phase !== 'orders' && s.phase !== 'plan') throw new Error('명령은 작전·명령 제출 단계에서만 바꿀 수 있어요');
+  s.orders[teamId] = (s.orders[teamId] ?? []).filter(o => o.unitId !== unitId);
+}
+
 // ───────── 공개: 명령 → 전투 목록 ─────────
 // 전투 종류
 //  multi : 2팀 이상 → 순위 입력, 1등이 차지

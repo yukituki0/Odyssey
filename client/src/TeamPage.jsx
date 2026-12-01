@@ -32,7 +32,7 @@ function Header({ state }) {
         <span className="crest" />
         <div>
           <div className="hud-name">{me.name}</div>
-          <div className="hud-sub">{cap ? `${cap.name} · ${cap.hero}` : '수도 배정 전'}</div>
+          <div className="hud-sub">{cap ? `${cap.name} · ${cap.hero}` : '수도 배정 전'} · <span title="우리 팀 접속 기기">🖥 {state.devices}대 접속</span></div>
         </div>
       </div>
       <div className="hud-phase">
@@ -49,13 +49,11 @@ function Header({ state }) {
 }
 
 // ── 작전 탭: 부대 구매 + 명령 ──
-function OrdersTab({ state, send, draft, setDraft, picking, setPicking, flash }) {
+function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
   const me = state.me
   const canBuy = state.phase === 'plan'
   const canOrder = state.phase === 'plan' || state.phase === 'orders'
   const buy = async type => flash(await send('team:buy', { type }), `${RULES.units[type].name} 구매`)
-  const submit = async () => flash(await send('team:orders', { orders: Object.entries(draft).map(([unitId, o]) => ({ unitId, ...o })) }), '명령 제출 완료')
-  const submitted = state.myOrders ?? []
 
   return (
     <div className="tab-body">
@@ -86,16 +84,18 @@ function OrdersTab({ state, send, draft, setDraft, picking, setPicking, flash })
                 {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from || u.type === 'defense' ? '목적지를 지도에서 고르세요' : '출발지를 지도에서 고르세요') : '대기 중'}
               </span>
               {canOrder && (o
-                ? <button className="mini" onClick={() => setDraft(d => { const n = { ...d }; delete n[u.id]; return n })}>취소</button>
+                ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령 취소')}>취소</button>
                 : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '그만' : '명령'}</button>)}
             </li>
           )
         })}
       </ul>
-      {canOrder && me.units.length > 0 && (
-        <button className="primary" onClick={submit}>명령 제출 ({Object.keys(draft).length}/{me.units.length})</button>
+      {me.units.length > 0 && (
+        <p className={`note ${Object.keys(draft).length === me.units.length ? 'ok' : ''}`}>
+          명령 {Object.keys(draft).length}/{me.units.length}개 · 고르는 즉시 저장되고 우리 팀 모든 기기에 보여요.
+          {canOrder ? ' 명령 제출 단계가 끝나기 전까지 바꿀 수 있어요.' : ''}
+        </p>
       )}
-      {submitted.length > 0 && <p className="note ok">서버에 제출된 명령 {submitted.length}개 · 단계가 끝나기 전까지 다시 낼 수 있어요</p>}
     </div>
   )
 }
@@ -210,13 +210,13 @@ function OracleTab({ state, send, flash }) {
 
 export default function TeamPage({ state, send }) {
   const [tab, setTab] = useState('orders')
-  const [draft, setDraft] = useState({}) // unitId → { from, to }
   const [picking, setPicking] = useState(null) // { unitId, type, from }
   const [toast, setToast] = useState(null)
   const me = state.me
 
-  // 라운드가 바뀌면 임시 명령 초기화
-  useEffect(() => { setDraft({}); setPicking(null) }, [state.round])
+  // 명령은 서버에 저장된 것을 그대로 보여준다 (같은 팀 기기끼리 공유)
+  const draft = useMemo(() => Object.fromEntries((state.myOrders ?? []).map(o => [o.unitId, o])), [state.myOrders])
+  useEffect(() => { setPicking(null) }, [state.round])
 
   const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했어요' }); setTimeout(() => setToast(null), 2600) }
 
@@ -231,9 +231,10 @@ export default function TeamPage({ state, send }) {
 
   const onPick = id => {
     if (!picking || !highlight?.has(id)) return
-    if (picking.type === 'defense') { setDraft(d => ({ ...d, [picking.unitId]: { to: id } })); setPicking(null); return }
+    const save = async o => { const r = await send('team:setOrder', { unitId: picking.unitId, ...o }); if (!r.ok) flash(r); setPicking(null) }
+    if (picking.type === 'defense') return save({ to: id })
     if (!picking.from) { setPicking(p => ({ ...p, from: id })); return }
-    setDraft(d => ({ ...d, [picking.unitId]: { from: picking.from, to: id } })); setPicking(null)
+    save({ from: picking.from, to: id })
   }
 
   const arrows = Object.values(draft).filter(o => o.from).map(o => ({ from: o.from, to: o.to, color: teamColor(me.id) }))
@@ -260,7 +261,7 @@ export default function TeamPage({ state, send }) {
               return <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}{badge > 0 && <span className="badge">{badge}</span>}</button>
             })}
           </nav>
-          {tab === 'orders' && <OrdersTab {...{ state, send, draft, setDraft, picking, setPicking, flash }} />}
+          {tab === 'orders' && <OrdersTab {...{ state, send, draft, picking, setPicking, flash }} />}
           {tab === 'diplomacy' && <DiplomacyTab {...{ state, send, flash }} />}
           {tab === 'oracle' && <OracleTab {...{ state, send, flash }} />}
         </aside>

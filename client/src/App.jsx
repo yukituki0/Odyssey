@@ -19,14 +19,17 @@ function Login({ role, onLogin }) {
           {[1, 2, 3, 4, 5, 6, 7].map(i => <option key={i} value={`t${i}`}>{i}팀</option>)}
         </select>
       )}
-      <input inputMode="numeric" placeholder="PIN" value={pin} onChange={e => setPin(e.target.value)} />
+      <input type="password" placeholder={role === 'team' ? '팀 비밀번호' : '비밀번호'} value={pin} onChange={e => setPin(e.target.value)} autoComplete="off" />
       <button>입장</button>
     </form>
   )
 }
 
 function Screen({ role }) {
-  const [auth, setAuth] = useState(null)
+  // 새로고침해도 다시 로그인하지 않게 탭 단위로 기억 (탭을 닫으면 지워짐)
+  const KEY = `odyssey-auth-${role}`
+  const [auth, setAuthRaw] = useState(() => { try { return JSON.parse(sessionStorage.getItem(KEY)) } catch { return null } })
+  const setAuth = a => { try { a ? sessionStorage.setItem(KEY, JSON.stringify(a)) : sessionStorage.removeItem(KEY) } catch {} ; setAuthRaw(a) }
   const { state, error, send } = useGame(auth)
   if (!auth || error) return (<>{error && <p className="error">{error}</p>}<Login role={role} onLogin={setAuth} /></>)
   if (!state) return <p className="card">연결 중…</p>

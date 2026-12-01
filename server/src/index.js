@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { loadState, saveState, addLog, map } from './state.js';
 import { viewFor } from './views.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
-import { sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+import { setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -29,9 +29,19 @@ app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(new URL('../../cli
 let state = loadState();
 
 // 상태가 바뀌면 저장하고, 접속한 모두에게 각자 볼 수 있는 화면만 보낸다.
+// 접속 중인 기기 수 (팀별·역할별)
+function presence() {
+  const p = {};
+  for (const s of io.sockets.sockets.values()) { const w = s.data.who; if (!w) continue; const k = w.teamId ?? w.role; p[k] = (p[k] ?? 0) + 1; }
+  return p;
+}
+function broadcast() {
+  const p = presence();
+  for (const s of io.sockets.sockets.values()) if (s.data.who) s.emit('state', viewFor(state, s.data.who, p));
+}
 function commit() {
   saveState(state);
-  for (const s of io.sockets.sockets.values()) if (s.data.who) s.emit('state', viewFor(state, s.data.who));
+  broadcast();
 }
 
 // 로그인: { role, pin, teamId? }
@@ -45,7 +55,8 @@ io.use((socket, next) => {
 
 io.on('connection', socket => {
   const who = socket.data.who;
-  socket.emit('state', viewFor(state, who));
+  broadcast(); // 새 기기 접속을 같은 팀 기기·운영진에게도 알림
+  socket.on('disconnect', broadcast);
 
   // 요청 처리 공통: 실패하면 이유를 돌려준다.
   const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
@@ -116,6 +127,12 @@ io.on('connection', socket => {
     t.drachma -= u.cost;
     t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
     addLog(state, who.teamId, 'buy', { type });
+  });
+  on('team:setOrder', ['team'], ({ unitId, from, to }) => {
+    setOrder(state, graph, who.teamId, { unitId, from, to });
+  });
+  on('team:clearOrder', ['team'], ({ unitId }) => {
+    clearOrder(state, who.teamId, unitId);
   });
   on('team:orders', ['team'], ({ orders }) => {
     submitOrders(state, graph, who.teamId, orders ?? []);

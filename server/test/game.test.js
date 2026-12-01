@@ -208,3 +208,17 @@ test('자리 배정 보너스: 5·6등 +1, 7등 +2, 한 번만', () => {
   assert.equal(s.teams.t3.drachma, 8); assert.equal(s.teams.t5.drachma, 9); assert.equal(s.teams.t7.drachma, 10);
   assert.throws(() => applySeatBonus(s, order), /이미/);
 });
+
+import { setOrder, clearOrder } from '../src/game.js';
+
+test('부대별 명령 저장·덮어쓰기·취소', () => {
+  const s = setup();
+  const a = give(s, 't1', 'infantry'), b = give(s, 't1', 'cavalry');
+  setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'thrace' });
+  setOrder(s, graph, 't1', { unitId: b, from: 'phthia', to: 'delphi' });
+  setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'pindus' });
+  assert.deepEqual(s.orders.t1.map(o => o.to).sort(), ['delphi', 'pindus']);
+  clearOrder(s, 't1', b);
+  assert.deepEqual(s.orders.t1.map(o => o.to), ['pindus']);
+  assert.throws(() => setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'troy' }), /갈 수 없어요/);
+});

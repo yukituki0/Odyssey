@@ -222,10 +222,16 @@ io.on('connection', socket => {
   });
 
   // ── 원정 스테이션 ──
-  on('station:answer', ['station', 'admin'], ({ teamId, level, correct }) => {
+  on('station:answer', ['station', 'admin'], ({ teamId, level, correct, card }) => {
     if (state.phase !== 'battle') throw new Error('원정은 전투·원정 단계에서만 열려요');
+    if (!state.teams[teamId]) throw new Error('팀을 골라 주세요');
+    // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
+    const key = card ? `${level}-${String(card).trim()}` : null;
+    const used = (state.cardsUsed ??= {})[teamId] ??= [];
+    if (key && used.includes(key)) throw new Error(`이 팀은 ${card}번 카드를 이미 풀었어요`);
     const r = expeditionAnswer(state, teamId, level, !!correct);
-    addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, paid: r.paid });
+    if (key) used.push(key);
+    addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, card: card ?? null, paid: r.paid });
     return { expedition: r };
   });
 });

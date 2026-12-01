@@ -3,6 +3,7 @@ import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import { useGame } from './useGame.js'
 import TeamPage from './TeamPage.jsx'
 import ScreenPage from './ScreenPage.jsx'
+import AdminPage from './AdminPage.jsx'
 
 // 화면 5종. 지금은 뼈대만: 로그인 → 서버 상태 받기까지 확인용.
 const ROLES = {
@@ -36,6 +37,7 @@ function Screen({ role }) {
   if (!state) return <p className="card">연결 중…</p>
   if (role === 'team') return <TeamPage state={state} send={send} />
   if (role === 'screen') return <ScreenPage state={state} />
+  if (role === 'admin') return <AdminPage state={state} send={send} />
   return (
     <div className="card">
       <h1>{ROLES[role]}</h1>

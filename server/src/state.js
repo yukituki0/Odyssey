@@ -58,3 +58,33 @@ export function saveState(state) {
 export function addLog(state, actor, action, detail = {}) {
   state.log.push({ at: Date.now(), actor, action, detail });
 }
+
+// ───────── 백업(스냅샷) ─────────
+// 중요한 조작 직전마다 상태 전체를 파일로 남겨 두고, 운영진 화면에서 되돌릴 수 있게 한다.
+const SNAP = new URL('snapshots/', DATA);
+const KEEP = 120;
+
+export function snapshot(state, label) {
+  fs.mkdirSync(SNAP, { recursive: true });
+  const id = `${Date.now()}-${label.replace(/[^\w:-]/g, '')}`;
+  fs.writeFileSync(new URL(`${id}.json`, SNAP), JSON.stringify(state));
+  const files = fs.readdirSync(SNAP).filter(f => f.endsWith('.json')).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - KEEP))) fs.unlinkSync(new URL(f, SNAP));
+  return id;
+}
+
+export function listSnapshots() {
+  try {
+    return fs.readdirSync(SNAP).filter(f => f.endsWith('.json')).sort().reverse().slice(0, 40).map(f => {
+      const id = f.slice(0, -5), [at, ...rest] = id.split('-');
+      let info = {};
+      try { const s = JSON.parse(fs.readFileSync(new URL(f, SNAP))); info = { round: s.round, phase: s.phase }; } catch {}
+      return { id, at: Number(at), label: rest.join('-'), ...info };
+    });
+  } catch { return []; }
+}
+
+export function readSnapshot(id) {
+  if (!/^[\w:-]+$/.test(id)) throw new Error('잘못된 백업 이름');
+  return JSON.parse(fs.readFileSync(new URL(`${id}.json`, SNAP)));
+}

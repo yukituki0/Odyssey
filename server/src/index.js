@@ -3,7 +3,7 @@ import express from 'express';
 import http from 'node:http';
 import fs from 'node:fs';
 import { Server } from 'socket.io';
-import { loadState, saveState, addLog, map } from './state.js';
+import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
 import { viewFor } from './views.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
 import { setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
@@ -35,10 +35,17 @@ function presence() {
   for (const s of io.sockets.sockets.values()) { const w = s.data.who; if (!w) continue; const k = w.teamId ?? w.role; p[k] = (p[k] ?? 0) + 1; }
   return p;
 }
+let snaps = listSnapshots();
 function broadcast() {
   const p = presence();
-  for (const s of io.sockets.sockets.values()) if (s.data.who) s.emit('state', viewFor(state, s.data.who, p));
+  for (const s of io.sockets.sockets.values()) {
+    const w = s.data.who; if (!w) continue;
+    const v = viewFor(state, w, p);
+    if (w.role === 'admin') Object.assign(v, { pins: PINS, snapshots: snaps });
+    s.emit('state', v);
+  }
 }
+const savePins = () => fs.writeFileSync(new URL('../pins.json', import.meta.url), JSON.stringify(PINS, null, 2));
 function commit() {
   saveState(state);
   broadcast();
@@ -59,9 +66,15 @@ io.on('connection', socket => {
   socket.on('disconnect', broadcast);
 
   // 요청 처리 공통: 실패하면 이유를 돌려준다.
+  // 되돌릴 수 있게, 운영진·결과 입력 조작 직전에 백업을 남긴다
+  const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:raidResult)$/;
   const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
+    if (typeof ack !== 'function') ack = () => {};
     if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없어요' });
-    try { const r = fn(payload); commit(); ack({ ok: true, ...r }); }
+    try {
+      if (SNAP_EVENTS.test(event)) { snapshot(state, `${event.split(':')[1]}`); snaps = listSnapshots(); }
+      const r = fn(payload); commit(); ack({ ok: true, ...r });
+    }
     catch (e) { ack({ ok: false, error: e.message }); }
   });
 
@@ -111,6 +124,32 @@ io.on('connection', socket => {
   on('admin:notice', ['admin'], ({ text }) => {
     const t = String(text ?? '').trim().slice(0, 120);
     state.notice = t ? { text: t, at: Date.now() } : null;
+  });
+  on('admin:setTeamPin', ['admin'], ({ teamId, pin }) => {
+    if (!state.teams[teamId]) throw new Error('없는 팀');
+    const p = String(pin ?? '').trim();
+    if (p.length < 4) throw new Error('비밀번호는 4자 이상이어야 해요');
+    PINS.teams[teamId] = p; savePins();
+    for (const s of io.sockets.sockets.values()) if (s.data.who?.teamId === teamId) s.disconnect(true); // 기존 접속 끊기
+    addLog(state, 'admin', 'setTeamPin', { teamId });
+  });
+  on('admin:backup', ['admin'], () => ({ backup: state }));
+  on('admin:restore', ['admin'], ({ id }) => {
+    state = readSnapshot(id);
+    addLog(state, 'admin', 'restore', { id });
+  });
+  on('admin:restoreJson', ['admin'], ({ json }) => {
+    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    if (!s?.teams || !s?.regions) throw new Error('오디세이아 백업 파일이 아니에요');
+    state = s;
+    addLog(state, 'admin', 'restoreJson', {});
+  });
+  on('admin:reset', ['admin'], ({ confirm }) => {
+    if (confirm !== '초기화') throw new Error('확인 문구가 필요해요');
+    const names = Object.fromEntries(Object.values(state.teams).map(t => [t.id, { name: t.name, capitalId: t.capitalId }]));
+    state = createState();
+    for (const [id, v] of Object.entries(names)) Object.assign(state.teams[id], v); // 팀 이름·수도는 유지
+    addLog(state, 'admin', 'reset', {});
   });
   on('admin:pause', ['admin'], () => {
     if (state.paused === null && state.phaseEndsAt) { state.paused = state.phaseEndsAt - Date.now(); state.phaseEndsAt = null; }

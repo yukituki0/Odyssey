@@ -5,7 +5,7 @@ import { createState, map } from '../server/src/state.js';
 import { RULES } from '../shared/rules.js';
 import {
   buildGraph, reachable, setOrder, resolveReveal, recordResult, settleIncome,
-  expeditionAnswer, computeFame, dealOracles, applySeatBonus,
+  expeditionAnswer, computeFame, dealOracles, applySeatBonus, makeOffering,
 } from '../server/src/game.js';
 import { ORACLE_CARDS } from '../shared/rules.js';
 
@@ -15,7 +15,13 @@ RULES.startDrachma = Number(process.argv[4] ?? RULES.startDrachma);
 // 실험용: ISLAND=1 node tools/simulate.mjs → 섬 수입 바꿔 보기
 if (process.env.ISLAND) RULES.income.island = Number(process.env.ISLAND);
 if (process.env.CAPITAL) RULES.income.capital = Number(process.env.CAPITAL);
+if (process.env.OFFER) RULES.offering.cost = Number(process.env.OFFER);
+if (process.env.OFFER === '0') RULES.offering.perRound = 0;
+if (process.env.SHIP_RANGE) RULES.units.ship.range = Number(process.env.SHIP_RANGE);
+if (process.env.SHIP_COST) RULES.units.ship.cost = Number(process.env.SHIP_COST);
 
+// 실험용: EDGES="naxos-rhodes:sea,thrace-pindus:land" 처럼 길을 더해 보기
+if (process.env.EDGES) for (const e of process.env.EDGES.split(',')) { const [ab, route] = e.split(':'); const [a, b] = ab.split('-'); map.edges.push({ a, b, route }); }
 const graph = buildGraph(map);
 const CAPS = map.nodes.filter(n => n.type === 'capital').map(n => n.id);
 const STAFF_WIN = { border: .7, adventure: .5, center: .35 }; // 운영진전 승률 가정 (하·중·상)
@@ -43,26 +49,29 @@ function botTurn(s, t, style) {
   const attackN = { aggressive: 3, balanced: 2, defensive: 1 }[style];
   let tries = 0;
   while (plans.length < maxUnits && plans.filter(p => p.type !== 'defense').length < attackN && tries++ < 20) {
-    const type = pick(['infantry', 'infantry', 'cavalry', 'ship']);
-    const cost = RULES.units[type].cost;
-    if (t.drachma - plans.reduce((a, p) => a + RULES.units[p.type].cost, 0) < cost) break;
+    const spent = plans.reduce((a, p) => a + RULES.units[p.type].cost, 0);
     const opts = [];
-    for (const from of origins()) for (const to of reachable(graph, from, type)) {
-      const n = graph.node[to];
-      if (to === t.capitalId || s.regions[to]?.owner === t.id) continue;
-      if (to === graph.center && s.round <= RULES.truceRound) continue;
-      let w = 1;
-      if (n.type === 'capital') { if (t.drachma < RULES.capitalRaid.minDrachma + cost) continue; w = style === 'aggressive' ? .8 : .2; }
-      else if (!s.regions[to].owner) w = 3; // 빈 땅 선호
-      if (n.type === 'center') w *= 2.5;
-      opts.push({ from, to, w });
+    // 모든 병종 × 출발지 × 목적지 중에서 고른다 (병종을 먼저 정하지 않음)
+    for (const type of ['infantry', 'cavalry', 'ship']) {
+      const cost = RULES.units[type].cost;
+      if (t.drachma - spent < cost) continue;
+      for (const from of origins()) for (const to of reachable(graph, from, type)) {
+        const n = graph.node[to];
+        if (to === t.capitalId || s.regions[to]?.owner === t.id) continue;
+        if (to === graph.center && s.round <= RULES.truceRound) continue;
+        let w = 1;
+        if (n.type === 'capital') { if (t.drachma - spent < RULES.capitalRaid.minDrachma + cost) continue; w = style === 'aggressive' ? .8 : .2; }
+        else if (!s.regions[to].owner) w = 3; // 빈 땅 선호
+        if (n.type === 'center') w *= 2.5;
+        opts.push({ type, from, to, w: w / cost });
+      }
     }
     if (!opts.length) continue;
     const total = opts.reduce((a, o) => a + o.w, 0);
     let r = rnd() * total, o = opts[0];
     for (const x of opts) { r -= x.w; if (r <= 0) { o = x; break; } }
     if (plans.some(p => p.to === o.to)) continue;
-    plans.push({ type, from: o.from, to: o.to });
+    plans.push({ type: o.type, from: o.from, to: o.to });
   }
 
   // 구매 + 명령
@@ -74,6 +83,11 @@ function botTurn(s, t, style) {
     t.units.push({ id, type: p.type });
     try { setOrder(s, graph, t.id, { unitId: id, from: p.from, to: p.to }); } catch { /* 규칙상 불가하면 버림 */ }
   }
+}
+
+function botOffer(s, t) {
+  const reserve = t.style === 'aggressive' ? RULES.capitalRaid.minDrachma : 2;
+  if (t.drachma - RULES.offering.cost >= reserve) { try { makeOffering(s, t.id); } catch {} }
 }
 
 function resolveBattles(s) {
@@ -98,7 +112,7 @@ function playGame() {
   for (let r = 1; r <= ROUNDS; r++) {
     s.round = r; s.phase = 'plan'; s.orders = {}; s.battles = [];
     teams.forEach(t => { t.units = []; });
-    for (const t of shuffle([...teams])) botTurn(s, t, t.style);
+    for (const t of shuffle([...teams])) { botTurn(s, t, t.style); botOffer(s, t); }
     s.phase = 'reveal'; resolveReveal(s, graph);
     s.phase = 'battle'; resolveBattles(s);
     // 원정: 팀마다 원정대가 문제를 풀어 0~4 드라크마 (난이도 섞어서)
@@ -120,15 +134,16 @@ function playGame() {
 }
 
 // ───────── 실행 ─────────
-const agg = { winsByCap: {}, winsByStyle: {}, gamesByStyle: {}, fameTotals: [], margins: [], perRound: [], tie: 0, endDrachma: [], oracleRate: {}, oracleN: {}, centerOwned: 0, zero: 0 };
+const agg = { byCap: {}, winsByCap: {}, winsByStyle: {}, gamesByStyle: {}, fameTotals: [], margins: [], perRound: [], tie: 0, endDrachma: [], oracleRate: {}, oracleN: {}, centerOwned: 0, zero: 0 };
 for (let g = 0; g < GAMES; g++) {
   const { fame, perRound, teams, s } = playGame();
-  const sorted = [...teams].sort((a, b) => fame[b.id].total - fame[a.id].total);
+  const sorted = [...teams].sort((a, b) => fame[a.id].rank - fame[b.id].rank);
   const top = fame[sorted[0].id].total, second = fame[sorted[1].id].total;
-  if (top === second) agg.tie++;
-  const winners = sorted.filter(t => fame[t.id].total === top);
+  if (fame[sorted[1].id].rank === 1) agg.tie++;
+  const winners = sorted.filter(t => fame[t.id].rank === 1);
   for (const w of winners) { agg.winsByCap[w.capitalId] = (agg.winsByCap[w.capitalId] ?? 0) + 1 / winners.length; agg.winsByStyle[w.style] = (agg.winsByStyle[w.style] ?? 0) + 1 / winners.length; }
   for (const t of teams) {
+    const c = (agg.byCap[t.capitalId] ??= { terr: 0, raided: 0, raids: 0, n: 0 }); c.n++; c.terr += fame[t.id].territory; c.raided += t.stats.raided; c.raids += t.stats.raids;
     agg.gamesByStyle[t.style] = (agg.gamesByStyle[t.style] ?? 0) + 1;
     agg.fameTotals.push(fame[t.id].total); agg.endDrachma.push(t.drachma);
     agg.oracleN[t.oracleId] = (agg.oracleN[t.oracleId] ?? 0) + 1;
@@ -147,10 +162,10 @@ console.log(`\n=== ${GAMES}판 · ${ROUNDS}라운드 · 시작 드라크마 ${RU
 console.log('라운드별 평균 (팀 평균 드라크마 / 전투 수 / 주인 있는 지역 / 수도 침공)');
 agg.perRound.forEach((p, i) => console.log(`  ${i + 1}R  Δ${p.drachma.toFixed(1)}  전투 ${p.units.toFixed(1)}  점령 ${p.owned.toFixed(1)}/11  침공 ${p.raids.toFixed(2)}`));
 console.log('\n수도별 우승 확률 (공평하면 모두 14.3% 근처)');
-for (const c of CAPS) console.log(`  ${name(c).padEnd(5)} ${pct((agg.winsByCap[c] ?? 0) / GAMES)}`);
+for (const c of CAPS) { const b = agg.byCap[c]; console.log(`  ${name(c).padEnd(5)} ${pct((agg.winsByCap[c] ?? 0) / GAMES)}   (끝날 때 땅 ${(b.terr / b.n).toFixed(2)} · 약탈 ${(b.raids / b.n).toFixed(2)} · 약탈당함 ${(b.raided / b.n).toFixed(2)})`); }
 console.log('\n성향별 우승 확률 (한 팀이 그 성향일 때, 공평하면 14.3%)');
 for (const st of STYLES) console.log(`  ${({ aggressive: '공격형', balanced: '균형형', defensive: '수비형' })[st].padEnd(5)} ${pct((agg.winsByStyle[st] ?? 0) / agg.gamesByStyle[st])}`);
-console.log('\n명성: 평균', avg(agg.fameTotals).toFixed(1), '· 최고', Math.max(...agg.fameTotals), '· 1·2위 차이 평균', avg(agg.margins).toFixed(2), '· 공동 1위', pct(agg.tie / GAMES));
+console.log('\n명성: 평균', avg(agg.fameTotals).toFixed(1), '· 최고', Math.max(...agg.fameTotals), '· 1·2위 차이 평균', avg(agg.margins).toFixed(2), '· 동점 규칙 적용 후 공동 1위', pct(agg.tie / GAMES));
 console.log('종료 시 드라크마 평균', avg(agg.endDrachma).toFixed(1), '· 영토 0인 팀 비율', pct(agg.zero / (GAMES * 7)), '· 델포이 주인 있음', pct(agg.centerOwned / GAMES));
 console.log('\n비밀 신탁 달성률');
 for (const c of ORACLE_CARDS) console.log(`  ${c.text.padEnd(26)} ${pct((agg.oracleRate[c.id] ?? 0) / (agg.oracleN[c.id] || 1))}`);

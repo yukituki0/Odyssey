@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
 import { viewFor } from './views.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
-import { setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -188,6 +188,10 @@ io.on('connection', socket => {
   });
   on('team:clearOrder', ['team'], ({ unitId }) => {
     clearOrder(state, who.teamId, unitId);
+  });
+  on('team:offering', ['team'], () => {
+    makeOffering(state, who.teamId);
+    addLog(state, who.teamId, 'offering', {});
   });
   on('team:orders', ['team'], ({ orders }) => {
     submitOrders(state, graph, who.teamId, orders ?? []);

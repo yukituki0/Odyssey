@@ -152,6 +152,7 @@ export function settleIncome(s, graph) {
     }
     t.drachma += gain;
     report[t.id] = gain;
+    if (graph.center && s.regions[graph.center]?.owner === t.id) t.stats.centerRounds = (t.stats.centerRounds ?? 0) + 1;
   }
   return report;
 }
@@ -182,10 +183,28 @@ export function computeFame(s, graph, oracleCheck = (t, owned) => oracleAchieved
       raid: t.stats.raids * F.raid,
       center: owned.includes(graph.center) ? F.centerBonus : 0,
       oracle: oracleCheck(t, owned) ? F.oracle : 0,
+      offering: (t.stats.offerings ?? 0) * RULES.offering.fame,
     };
-    out[t.id] = { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
+    out[t.id] = { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0), lands: owned.length, drachma: t.drachma };
   }
+  // 순위: 명성 → 땅 개수 → 수도 약탈 횟수 → 남은 드라크마. 그래도 같으면 공동 순위
+  const key = id => [out[id].total, out[id].lands, s.teams[id].stats.raids, out[id].drachma];
+  const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; };
+  const order = Object.keys(out).sort(cmp);
+  order.forEach((id, i) => { out[id].rank = i > 0 && cmp(order[i - 1], id) === 0 ? out[order[i - 1]].rank : i + 1; });
   return out;
+}
+
+// ───────── 신전 봉헌: 돈 → 명성 ─────────
+export function makeOffering(s, teamId) {
+  if (s.phase !== 'plan') throw new Error('봉헌은 작전·외교 단계에서만 할 수 있어요');
+  const O = RULES.offering, t = s.teams[teamId];
+  const used = t.offeringRound === s.round ? t.offeringUsed : 0;
+  if (used >= O.perRound) throw new Error('이번 라운드에는 이미 봉헌했어요');
+  if (t.drachma < O.cost) throw new Error(`봉헌하려면 드라크마 ${O.cost}개가 필요해요`);
+  t.drachma -= O.cost;
+  t.offeringRound = s.round; t.offeringUsed = used + 1;
+  t.stats.offerings = (t.stats.offerings ?? 0) + 1;
 }
 
 // ───────── 비밀 외교 ─────────
@@ -283,18 +302,16 @@ export function dealOracles(s, cards, rand = Math.random) {
 
 export function oracleAchieved(s, graph, t, owned) {
   const terr = k => owned.filter(id => graph.node[id].terrain === k).length;
+  const st = t.stats;
   switch (t.oracleId) {
-    case 'sea': return terr('island') >= 2;
-    case 'plain': return terr('plain') >= 3;
-    case 'center': return owned.includes(graph.center);
-    case 'raider': return t.stats.raids >= 2;
-    case 'fortress': return t.stats.raided === 0;
-    case 'expand': {
-      const near = graph.adj[t.capitalId]?.filter(e => graph.node[e.to].type === 'border').map(e => e.to) ?? [];
-      return near.length > 0 && near.every(id => owned.includes(id));
-    }
-    case 'diplomat': return t.stats.channelsOpened >= 3;
-    case 'rich': return t.drachma >= 15;
+    case 'sea': return terr('island') >= 1;
+    case 'plain': return terr('plain') + terr('mountain') >= 2; // 땅(평야·산)으로만 2곳
+    case 'center': return (st.centerRounds ?? 0) >= 1; // 정산 때 델포이를 한 번이라도 가짐
+    case 'raider': return st.raids >= 1;
+    case 'fortress': return st.raided === 0 && owned.length >= 2;
+    case 'expand': { const near = graph.adj[t.capitalId]?.filter(e => graph.node[e.to].type === 'border').map(e => e.to) ?? []; return near.some(id => owned.includes(id)) && owned.length >= 2; }
+    case 'diplomat': return st.channelsOpened >= 2;
+    case 'rich': return (st.offerings ?? 0) >= 2;
     default: return false;
   }
 }

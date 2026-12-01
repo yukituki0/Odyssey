@@ -34,6 +34,7 @@
     { "a": "sparta",  "b": "arcadia",  "route": "land" },
     { "a": "sparta",  "b": "taygetus", "route": "land" },
     { "a": "pylos",   "b": "taygetus", "route": "land" },
+    { "a": "knossos", "b": "taygetus", "route": "sea", "note": "크레타–라코니아 뱃길(키테라 해협). 크노소스 쏠림 보정" },
     { "a": "pylos",   "b": "elis",     "route": "land" },
     { "a": "ithaca",  "b": "elis",     "route": "sea" },
     { "a": "ithaca",  "b": "pindus",   "route": "sea" },

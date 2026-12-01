@@ -119,13 +119,13 @@ export default function ScreenPage({ state }) {
         <div className="s-final">
           <h1>신들이 기억할 이름</h1>
           <ol>
-            {[...state.teams].sort((a, b) => state.fame[b.id].total - state.fame[a.id].total).map((t, i) => {
+            {[...state.teams].sort((a, b) => state.fame[a.id].rank - state.fame[b.id].rank).map((t, i) => {
               const f = state.fame[t.id]
               return (
-                <li key={t.id} className={`r${i + 1}`} style={{ '--c': teamColor(t.id) }}>
-                  <span className="f-rank">{i + 1}</span>
+                <li key={t.id} className={`r${f.rank}`} style={{ '--c': teamColor(t.id) }}>
+                  <span className="f-rank">{f.rank}</span>
                   <span className="f-name">{t.name}</span>
-                  <span className="f-parts">영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle}</span>
+                  <span className="f-parts">영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle} · 봉헌 {f.offering}<br />동점 비교: 땅 {f.lands}곳 · 남은 돈 {f.drachma}</span>
                   <span className="f-total">{f.total}</span>
                 </li>
               )

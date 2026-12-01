@@ -70,6 +70,16 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       </div>
       {!canBuy && <p className="note">부대는 작전·외교 단계에서만 살 수 있어요.</p>}
 
+      <h3>신전 봉헌 <small>남는 돈을 명성으로 · 라운드당 1번</small></h3>
+      <div className="offering">
+        <span className="of-icon">🏛️</span>
+        <div><b>드라크마 {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 봉헌</small></div>
+        <button className="mini ok" disabled={!canBuy || me.drachma < RULES.offering.cost || (me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound)}
+          onClick={async () => { if (confirm(`드라크마 ${RULES.offering.cost}개를 바치고 명성 +${RULES.offering.fame}을 얻을까요?`)) flash(await send('team:offering'), '신전에 봉헌했어요') }}>
+          {me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound ? '이번 라운드 완료' : '봉헌하기'}
+        </button>
+      </div>
+
       <h3>이번 라운드 부대 <small>{me.units.length}개</small></h3>
       {me.units.length === 0 && <p className="note">아직 산 부대가 없어요.</p>}
       <ul className="units">

@@ -14,6 +14,11 @@ function setup(round = 2) {
 }
 const give = (s, teamId, type) => { const id = `${teamId}-${type}-${s.teams[teamId].units.length}`; s.teams[teamId].units.push({ id, type }); return id; };
 
+test('함선 2칸·크노소스–타이게토스 뱃길', () => {
+  assert.ok(reachable(graph, 'knossos', 'ship').has('taygetus'));
+  assert.ok(reachable(graph, 'troy', 'ship').has('knossos')); // 로도스를 거쳐 2칸
+});
+
 test('이동 범위: 병종별', () => {
   assert.deepEqual([...reachable(graph, 'phthia', 'infantry')].sort(), ['pindus', 'thrace']);
   assert.ok(reachable(graph, 'phthia', 'cavalry').has('delphi'));
@@ -112,7 +117,7 @@ test('정산 수입, 원정 환전·상한, 명성', () => {
 
   s.teams.t1.stats.raids = 1;
   const f = computeFame(s, graph).t1;
-  assert.deepEqual(f, { territory: 3, capital: 2, raid: 2, center: 2, oracle: 0, total: 9 });
+  assert.deepEqual({ ...f, drachma: undefined }, { territory: 3, capital: 2, raid: 2, center: 2, oracle: 0, offering: 0, total: 9, lands: 3, drachma: undefined, rank: 1 });
 });
 
 test('수도 침공 여러 팀: 1등 공격 팀만 성공, 수비보다 위인 팀은 무사', () => {
@@ -198,7 +203,11 @@ test('비밀 신탁: 배분과 판정', () => {
   t1.oracleId = 'sea';
   assert.equal(oracleAchieved(s, graph, t1, ['rhodes', 'cyclops']), true);
   t1.oracleId = 'fortress';
+  assert.equal(computeFame(s, graph).t1.oracle, 0); // 땅 0곳
+  s.regions.thrace.owner = 't1'; s.regions.pindus.owner = 't1';
   assert.equal(computeFame(s, graph).t1.oracle, 1);
+  t1.stats.raided = 1;
+  assert.equal(computeFame(s, graph).t1.oracle, 0);
 });
 
 test('자리 배정 보너스: 5·6등 +1, 7등 +2, 한 번만', () => {
@@ -221,4 +230,27 @@ test('부대별 명령 저장·덮어쓰기·취소', () => {
   clearOrder(s, 't1', b);
   assert.deepEqual(s.orders.t1.map(o => o.to), ['pindus']);
   assert.throws(() => setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'troy' }), /갈 수 없어요/);
+});
+
+import { makeOffering } from '../src/game.js';
+
+test('신전 봉헌: 돈 → 명성, 라운드당 1번', () => {
+  const s = setup(); s.phase = 'plan'; s.teams.t1.drachma = 12;
+  makeOffering(s, 't1');
+  assert.equal(s.teams.t1.drachma, 7);
+  assert.throws(() => makeOffering(s, 't1'), /이미/);
+  s.round += 1; makeOffering(s, 't1');
+  assert.equal(computeFame(s, graph).t1.offering, 2);
+});
+
+test('동점 순위: 명성 → 땅 → 약탈 → 남은 돈', () => {
+  const s = setup();
+  s.regions.thrace.owner = 't1'; s.regions.pindus.owner = 't1';           // t1: 땅 2
+  s.regions.rhodes.owner = 't2'; s.teams.t2.stats.offerings = 1;          // t2: 땅 1 + 봉헌 1 → 명성 같음
+  const f = computeFame(s, graph);
+  assert.equal(f.t1.total, f.t2.total);
+  assert.equal(f.t1.rank, 1); assert.equal(f.t2.rank, 2);                 // 땅이 많은 t1이 위
+  s.teams.t3.drachma = 9; s.teams.t4.drachma = 9;
+  const g = computeFame(s, graph);
+  assert.equal(g.t3.rank, g.t4.rank);                                     // 다 같으면 공동
 });

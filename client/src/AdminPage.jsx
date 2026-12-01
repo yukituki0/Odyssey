@@ -76,7 +76,7 @@ function TeamsTab({ state, send, flash }) {
               </td>
               <td><small>{owned.join(', ') || '—'}</small></td>
               <td><small>{ORACLE_CARDS.find(c => c.id === t.oracleId)?.text ?? '—'}</small></td>
-              <td><small>약탈 {t.stats.raids} · 피약탈 {t.stats.raided} · 외교 {t.stats.channelsOpened}{t.expedition?.round === F.round ? ` · 원정 ${t.expedition.earned}` : ''}</small></td>
+              <td><small>약탈 {t.stats.raids} · 피약탈 {t.stats.raided} · 외교 {t.stats.channelsOpened} · 봉헌 {t.stats.offerings ?? 0}{t.expedition?.round === F.round ? ` · 원정 ${t.expedition.earned}` : ''}</small></td>
             </tr>
           )
         })}

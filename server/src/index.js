@@ -1,0 +1,262 @@
+// 오디세이아 게임 서버: Express(정적 파일) + Socket.IO(실시간)
+import express from 'express';
+import http from 'node:http';
+import fs from 'node:fs';
+import { Server } from 'socket.io';
+import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
+import { viewFor } from './views.js';
+import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
+import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+
+const graph = buildGraph(map);
+
+const PORT = process.env.PORT || 3000;
+// 역할별 PIN. 실제 값은 server/pins.json (커밋하지 않음), 없으면 개발용 기본값.
+const PINS = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL('../pins.json', import.meta.url))); }
+  catch { return { admin: '0000', arena: '1111', station: '2222', screen: '3333', staff: '5555', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
+})();
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+
+app.get('/api/map', (_, res) => res.json(map));
+app.get('/api/rules', (_, res) => res.json(RULES));
+// 외부 접속 주소(Cloudflare 터널)를 실행 스크립트가 알려준다. 이 노트북 안에서 온 요청만 받는다.
+let publicUrl = process.env.PUBLIC_URL ?? null;
+app.post('/api/public-url', express.json(), (req, res) => {
+  const ip = req.socket.remoteAddress ?? '';
+  // 터널을 거친 요청도 localhost로 보이므로, Cloudflare 헤더가 있거나 실행 스크립트의 토큰이 다르면 거부
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && !req.headers['cf-connecting-ip'];
+  if (!local || !process.env.LOCAL_TOKEN || req.headers['x-local-token'] !== process.env.LOCAL_TOKEN) return res.status(403).end();
+  publicUrl = String(req.body?.url ?? '') || null;
+  broadcast();
+  res.json({ ok: true });
+});
+app.use(express.static(new URL('../../client/dist', import.meta.url).pathname));
+app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(new URL('../../client/dist/index.html', import.meta.url).pathname));
+
+let state = loadState();
+
+// 상태가 바뀌면 저장하고, 접속한 모두에게 각자 볼 수 있는 화면만 보낸다.
+// 접속 중인 기기 수 (팀별·역할별)
+function presence() {
+  const p = {};
+  for (const s of io.sockets.sockets.values()) { const w = s.data.who; if (!w) continue; const k = w.teamId ?? w.role; p[k] = (p[k] ?? 0) + 1; }
+  return p;
+}
+let snaps = listSnapshots();
+function broadcast() {
+  const p = presence();
+  for (const s of io.sockets.sockets.values()) {
+    const w = s.data.who; if (!w) continue;
+    const v = viewFor(state, w, p);
+    v.publicUrl = publicUrl;
+    if (w.role === 'admin') Object.assign(v, { pins: PINS, snapshots: snaps });
+    s.emit('state', v);
+  }
+}
+const savePins = () => fs.writeFileSync(new URL('../pins.json', import.meta.url), JSON.stringify(PINS, null, 2));
+function commit() {
+  saveState(state);
+  broadcast();
+}
+
+// 로그인: { role, pin, teamId? }
+io.use((socket, next) => {
+  const { role, pin, teamId } = socket.handshake.auth ?? {};
+  const ok = role === 'team' ? PINS.teams?.[teamId] === pin && state.teams[teamId] : PINS[role] === pin;
+  if (!ok) return next(new Error('PIN이 맞지 않아요'));
+  socket.data.who = { role, teamId: role === 'team' ? teamId : null };
+  next();
+});
+
+io.on('connection', socket => {
+  const who = socket.data.who;
+  broadcast(); // 새 기기 접속을 같은 팀 기기·운영진에게도 알림
+  socket.on('disconnect', broadcast);
+
+  // 요청 처리 공통: 실패하면 이유를 돌려준다.
+  // 되돌릴 수 있게, 운영진·결과 입력 조작 직전에 백업을 남긴다
+  const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:raidResult)$/;
+  const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
+    if (typeof ack !== 'function') ack = () => {};
+    if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없어요' });
+    try {
+      if (SNAP_EVENTS.test(event)) { snapshot(state, `${event.split(':')[1]}`); snaps = listSnapshots(); }
+      const r = fn(payload); commit(); ack({ ok: true, ...r });
+    }
+    catch (e) { ack({ ok: false, error: e.message }); }
+  });
+
+  // ── 운영진 ──
+  on('admin:setTeam', ['admin'], ({ teamId, name, capitalId }) => {
+    const t = state.teams[teamId]; if (!t) throw new Error('없는 팀');
+    if (name !== undefined) t.name = String(name).slice(0, 20);
+    if (capitalId !== undefined) t.capitalId = capitalId;
+    addLog(state, 'admin', 'setTeam', { teamId, name, capitalId });
+  });
+  on('admin:adjust', ['admin'], ({ teamId, drachma = 0, reason = '' }) => {
+    state.teams[teamId].drachma += Number(drachma);
+    addLog(state, 'admin', 'adjust', { teamId, drachma, reason });
+  });
+  on('admin:nextPhase', ['admin'], () => {
+    const ids = state.config.phases.map(p => p.id);
+    if (state.phase === 'lobby' || state.phase === 'settle') {
+      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; state.fame = computeFame(state, graph); return; }
+      state.round += 1; state.phase = ids[0];
+      for (const t of Object.values(state.teams)) t.units = []; // 부대는 라운드마다 새로 구매
+      state.orders = {}; state.battles = [];
+    } else if (state.phase !== 'ended') {
+      state.phase = ids[ids.indexOf(state.phase) + 1];
+    }
+    // 단계에 들어갈 때 자동 처리
+    if (state.phase === 'reveal') addLog(state, 'system', 'reveal', { battles: resolveReveal(state, graph).length });
+    if (state.phase === 'settle') {
+      const pending = (state.battles ?? []).filter(b => b.status !== 'done');
+      if (pending.length) { state.phase = 'battle'; throw new Error(`결과가 안 들어간 전투가 ${pending.length}개 있어요`); }
+      addLog(state, 'system', 'income', settleIncome(state, graph));
+    }
+    if (state.phase === 'ended') state.fame = computeFame(state, graph);
+    const p = state.config.phases.find(p => p.id === state.phase);
+    state.phaseEndsAt = p ? Date.now() + p.seconds * 1000 : null;
+    state.paused = null;
+    addLog(state, 'admin', 'phase', { round: state.round, phase: state.phase });
+  });
+  on('admin:dealOracles', ['admin'], () => {
+    if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있어요');
+    dealOracles(state, ORACLE_CARDS);
+    addLog(state, 'admin', 'dealOracles', {});
+  });
+  on('admin:seatBonus', ['admin'], ({ order }) => {
+    applySeatBonus(state, order ?? []);
+    addLog(state, 'admin', 'seatBonus', { order });
+  });
+  on('admin:notice', ['admin'], ({ text }) => {
+    const t = String(text ?? '').trim().slice(0, 120);
+    state.notice = t ? { text: t, at: Date.now() } : null;
+  });
+  on('admin:setTeamPin', ['admin'], ({ teamId, pin }) => {
+    if (!state.teams[teamId]) throw new Error('없는 팀');
+    const p = String(pin ?? '').trim();
+    if (p.length < 4) throw new Error('비밀번호는 4자 이상이어야 해요');
+    PINS.teams[teamId] = p; savePins();
+    for (const s of io.sockets.sockets.values()) if (s.data.who?.teamId === teamId) s.disconnect(true); // 기존 접속 끊기
+    addLog(state, 'admin', 'setTeamPin', { teamId });
+  });
+  on('admin:backup', ['admin'], () => ({ backup: state }));
+  on('admin:restore', ['admin'], ({ id }) => {
+    state = readSnapshot(id);
+    addLog(state, 'admin', 'restore', { id });
+  });
+  on('admin:restoreJson', ['admin'], ({ json }) => {
+    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    if (!s?.teams || !s?.regions) throw new Error('오디세이아 백업 파일이 아니에요');
+    state = s;
+    addLog(state, 'admin', 'restoreJson', {});
+  });
+  on('admin:reset', ['admin'], ({ confirm }) => {
+    if (confirm !== '초기화') throw new Error('확인 문구가 필요해요');
+    const names = Object.fromEntries(Object.values(state.teams).map(t => [t.id, { name: t.name, capitalId: t.capitalId }]));
+    state = createState();
+    for (const [id, v] of Object.entries(names)) Object.assign(state.teams[id], v); // 팀 이름·수도는 유지
+    addLog(state, 'admin', 'reset', {});
+  });
+  on('admin:pause', ['admin'], () => {
+    if (state.paused === null && state.phaseEndsAt) { state.paused = state.phaseEndsAt - Date.now(); state.phaseEndsAt = null; }
+    else if (state.paused !== null) { state.phaseEndsAt = Date.now() + state.paused; state.paused = null; }
+  });
+  on('admin:config', ['admin'], ({ rounds, phases }) => {
+    if (rounds) state.config.rounds = Number(rounds);
+    if (phases) for (const p of state.config.phases) if (phases[p.id]) p.seconds = Number(phases[p.id]);
+    addLog(state, 'admin', 'config', { rounds, phases });
+  });
+
+  // ── 팀 ──
+  on('team:buy', ['team'], ({ type }) => {
+    if (state.phase !== 'plan') throw new Error('작전·외교 단계에서만 살 수 있어요');
+    const u = RULES.units[type]; if (!u) throw new Error('없는 병종');
+    const t = state.teams[who.teamId];
+    if (t.drachma < u.cost) throw new Error('드라크마가 부족해요');
+    // 방어 부대는 무료라서, 지킬 땅 수보다 많이 받을 수 없게 막는다
+    if (type === 'defense') {
+      const lands = Object.values(state.regions).filter(r => r.owner === who.teamId).length;
+      const have = t.units.filter(x => x.type === 'defense').length;
+      if (have >= lands) throw new Error(lands ? `방어 부대는 우리 땅 수(${lands}곳)만큼만 받을 수 있어요` : '지킬 땅이 아직 없어요');
+    }
+    t.drachma -= u.cost;
+    t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
+    addLog(state, who.teamId, 'buy', { type });
+  });
+  on('team:setOrder', ['team'], ({ unitId, from, to }) => {
+    setOrder(state, graph, who.teamId, { unitId, from, to });
+  });
+  on('team:clearOrder', ['team'], ({ unitId }) => {
+    clearOrder(state, who.teamId, unitId);
+  });
+  on('team:offering', ['team'], () => {
+    makeOffering(state, who.teamId);
+    addLog(state, who.teamId, 'offering', {});
+  });
+  on('team:orders', ['team'], ({ orders }) => {
+    submitOrders(state, graph, who.teamId, orders ?? []);
+    addLog(state, who.teamId, 'orders', { count: orders?.length ?? 0 });
+  });
+
+  // ── 비밀 외교 (라운드 내내 가능, 채널은 그 라운드 동안만) ──
+  on('team:channelRequest', ['team'], ({ invite }) => {
+    const ch = requestChannel(state, who.teamId, invite ?? []);
+    addLog(state, who.teamId, 'channelRequest', { channel: ch.id, invite });
+    return { channelId: ch.id };
+  });
+  on('team:channelRespond', ['team'], ({ channelId, accept }) => {
+    respondChannel(state, who.teamId, channelId, !!accept);
+    addLog(state, who.teamId, 'channelRespond', { channelId, accept: !!accept });
+  });
+  on('team:message', ['team'], ({ channelId, text }) => {
+    sendMessage(state, who.teamId, channelId, text);
+  });
+
+  // ── 스핑크스의 수수께끼: 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 승인 ──
+  on('staff:sphinx', ['team'], ({ staffPin, correct, target, info }) => {
+    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
+    const r = sphinxAttempt(state, who.teamId, { correct: !!correct, target, info });
+    addLog(state, `staff@${who.teamId}`, 'sphinx', { correct: !!correct, target, info });
+    return r;
+  });
+
+  // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──
+  on('staff:raidResult', ['team'], ({ staffPin, battleId, ranking }) => {
+    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
+    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    const b = (state.battles ?? []).find(x => x.id === battleId);
+    if (!b || b.kind !== 'raid' || b.defender !== who.teamId) throw new Error('우리 수도 침공 전투가 아니에요');
+    recordResult(state, battleId, { ranking });
+    addLog(state, `staff@${who.teamId}`, 'raidResult', { battleId, ranking });
+  });
+
+  // ── 전장 (운영진도 가능) ──
+  on('battle:result', ['arena', 'admin'], ({ battleId, result }) => {
+    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    const b = recordResult(state, battleId, result);
+    addLog(state, who.role, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
+  });
+
+  // ── 원정 스테이션 ──
+  on('station:answer', ['station', 'admin'], ({ teamId, level, correct, card }) => {
+    if (state.phase !== 'battle') throw new Error('원정은 전투·원정 단계에서만 열려요');
+    if (!state.teams[teamId]) throw new Error('팀을 골라 주세요');
+    // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
+    const key = card ? `${level}-${String(card).trim()}` : null;
+    const used = (state.cardsUsed ??= {})[teamId] ??= [];
+    if (key && used.includes(key)) throw new Error(`이 팀은 ${card}번 카드를 이미 풀었어요`);
+    const r = expeditionAnswer(state, teamId, level, !!correct);
+    if (key) used.push(key);
+    addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, card: card ?? null, paid: r.paid });
+    return { expedition: r };
+  });
+});
+
+server.listen(
+PORT, () => console.log(`오디세이아 서버: http://localhost:${PORT}`));

@@ -1,0 +1,70 @@
+// 게임 규칙 수치. 노션 규칙서와 맞춰서 관리한다.
+// 리허설 후 숫자만 여기서 바꾸면 서버·화면에 함께 반영되도록 한다.
+
+export const RULES = {
+  startDrachma: 8,
+  seatBonus: { 5: 1, 6: 1, 7: 2 }, // 자리 배정 순위별 추가 지급
+
+  units: {
+    infantry: { name: '보병', cost: 2, route: 'land', range: 1 },
+    cavalry: { name: '기병', cost: 3, route: 'land', range: 2 },
+    ship: { name: '함선', cost: 3, route: 'sea', range: 2 }, // 기병과 대칭: 뱃길 2칸 (섬 수도 쏠림 보정)
+    defense: { name: '방어 부대', cost: 0, route: 'any', range: Infinity }, // 무료, 자기 영토 어디든. 대신 출전 인원(2명)이 필요
+  },
+  maxPerUnit: 2, // 부대당 최대 인원
+
+  income: {
+    capital: 2, // 수도 기본 수입 / 라운드
+    territory: 1, // 영토 1곳 / 라운드
+    island: 2, // 섬 1곳 / 라운드 (영토 +1 대신)
+  },
+  battleReward: { 1: 3, 2: 1 }, // 다팀전 순위 보상
+
+  expedition: { // 원정: 정답 n개당 드라크마 1
+    easy: 3, normal: 2, hard: 1,
+    capPerRound: 4,
+  },
+
+  capitalRaid: {
+    minDrachma: 4, // 침공하려면 이만큼 보유
+    successSteal: 3, successFame: 2,
+    failPenalty: 4, // 실패 시 방어 팀에게 지급
+  },
+
+  diplomacy: {
+    cost: 2, // 요청 팀·수락 팀 각각
+    refundOnReject: 1,
+  },
+
+  sphinx: { cost: 1, perRound: 1 },
+
+  // 신전 봉헌: 남는 돈을 명성으로 바꾸는 곳 (작전·외교 단계, 라운드당 횟수 제한)
+  offering: { cost: 5, fame: 1, perRound: 1 },
+
+  fame: {
+    territory: 1, capital: 2, raid: 2, oracle: 1, centerBonus: 2,
+  },
+
+  truceRound: 1, // 이 라운드까지 중앙(델포이) 진입 불가
+
+  // 라운드 단계. 시간(초)은 운영진 화면에서 당일 조정 가능.
+  phases: [
+    { id: 'plan', name: '작전·외교', seconds: 8 * 60 },
+    { id: 'orders', name: '명령 제출', seconds: 2 * 60 },
+    { id: 'reveal', name: '공개', seconds: 2 * 60 },
+    { id: 'battle', name: '전투·원정', seconds: 13 * 60 },
+    { id: 'settle', name: '정산', seconds: 5 * 60 },
+  ],
+  rounds: 5,
+};
+
+export const ORACLE_CARDS = [
+  { id: 'sea', text: '끝날 때 섬을 1곳 이상 가지고 있기' },
+  { id: 'plain', text: '끝날 때 평야·산(섬 제외)을 2곳 이상 가지고 있기' },
+  { id: 'center', text: '라운드가 끝날 때 델포이를 한 번이라도 가지고 있기' },
+  { id: 'raider', text: '다른 팀 수도를 1번 이상 털기' },
+  { id: 'fortress', text: '수도를 한 번도 털리지 않고, 끝날 때 땅 2곳 이상' },
+  { id: 'expand', text: '끝날 때 우리 수도 옆 땅을 포함해 땅 2곳 이상' },
+  { id: 'diplomat', text: '내가 요청한 비밀 회담을 2번 이상 성사시키기' },
+  { id: 'rich', text: '신전에 2번 이상 봉헌하기' },
+];

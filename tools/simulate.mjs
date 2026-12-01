@@ -17,6 +17,7 @@ if (process.env.ISLAND) RULES.income.island = Number(process.env.ISLAND);
 if (process.env.CAPITAL) RULES.income.capital = Number(process.env.CAPITAL);
 if (process.env.OFFER) RULES.offering.cost = Number(process.env.OFFER);
 if (process.env.OFFER === '0') RULES.offering.perRound = 0;
+if (process.env.DEF_COST) RULES.units.defense.cost = Number(process.env.DEF_COST);
 if (process.env.SHIP_RANGE) RULES.units.ship.range = Number(process.env.SHIP_RANGE);
 if (process.env.SHIP_COST) RULES.units.ship.cost = Number(process.env.SHIP_COST);
 

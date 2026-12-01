@@ -63,8 +63,8 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
           <button key={k} className="unit-card" disabled={!canBuy || me.drachma < u.cost} onClick={() => buy(k)}>
             <span className="u-icon">{UNIT_ICON[k]}</span>
             <span className="u-name">{u.name}</span>
-            <span className="u-desc">{k === 'defense' ? '우리 영토 어디든' : `${u.route === 'land' ? '육로' : '뱃길'} ${u.range}칸`}</span>
-            <span className="u-cost">Δ {u.cost}</span>
+            <span className="u-desc">{k === 'defense' ? '우리 땅 어디든 · 땅 수만큼' : `${u.route === 'land' ? '육로' : '뱃길'} ${u.range}칸`}</span>
+            <span className="u-cost">{u.cost ? `Δ ${u.cost}` : '무료'}</span>
           </button>
         ))}
       </div>

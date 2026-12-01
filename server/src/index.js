@@ -179,6 +179,12 @@ io.on('connection', socket => {
     const u = RULES.units[type]; if (!u) throw new Error('없는 병종');
     const t = state.teams[who.teamId];
     if (t.drachma < u.cost) throw new Error('드라크마가 부족해요');
+    // 방어 부대는 무료라서, 지킬 땅 수보다 많이 받을 수 없게 막는다
+    if (type === 'defense') {
+      const lands = Object.values(state.regions).filter(r => r.owner === who.teamId).length;
+      const have = t.units.filter(x => x.type === 'defense').length;
+      if (have >= lands) throw new Error(lands ? `방어 부대는 우리 땅 수(${lands}곳)만큼만 받을 수 있어요` : '지킬 땅이 아직 없어요');
+    }
     t.drachma -= u.cost;
     t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
     addLog(state, who.teamId, 'buy', { type });

@@ -9,7 +9,7 @@ export const RULES = {
     infantry: { name: '보병', cost: 2, route: 'land', range: 1 },
     cavalry: { name: '기병', cost: 3, route: 'land', range: 2 },
     ship: { name: '함선', cost: 3, route: 'sea', range: 2 }, // 기병과 대칭: 뱃길 2칸 (섬 수도 쏠림 보정)
-    defense: { name: '방어 부대', cost: 2, route: 'any', range: Infinity }, // 자기 영토 어디든
+    defense: { name: '방어 부대', cost: 0, route: 'any', range: Infinity }, // 무료, 자기 영토 어디든. 대신 출전 인원(2명)이 필요
   },
   maxPerUnit: 2, // 부대당 최대 인원
 

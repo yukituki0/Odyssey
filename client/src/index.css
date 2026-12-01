@@ -286,3 +286,15 @@ pre { font-size: 12px; overflow: auto; }
 .st-answer .ok { background: var(--ok); } .st-answer .no { background: var(--err); }
 .st-answer button:disabled { opacity: .35; }
 .mobile .toast { bottom: 110px; }
+
+/* 운영진 패드(태블릿) 대응: 넓은 화면에서 칸을 늘린다 */
+@media (min-width: 700px) {
+  .mobile { max-width: 1100px; }
+  .m-top b { font-size: 28px; } .m-timer { font-size: 40px; }
+  .mobile .m-body { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .mobile .m-body > .m-note, .mobile .m-body > .m-empty, .mobile .m-body > .m-h, .mobile .m-body > .st-teams, .mobile .m-body > .st-levels, .mobile .m-body > .st-progress, .mobile .m-body > .st-card { grid-column: 1 / -1; }
+  .st-teams { grid-template-columns: repeat(4, 1fr); }
+  .st-teams button { padding: 20px 14px; font-size: 18px; }
+  .st-levels button b { font-size: 34px; } .st-levels button small { font-size: 13px; }
+  .st-answer { max-width: 1100px; } .st-answer button { padding: 26px 0; font-size: 28px; }
+}

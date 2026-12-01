@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
+import JoinQR from './JoinQR.jsx'
 
 const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방' }
 const KIND = { multi: '다팀전', staff: '운영진전', raid: '수도 침공', auto: '무혈 점령' }
@@ -95,6 +96,8 @@ export default function ScreenPage({ state }) {
                 ))}
               </ul>
               <p className="s-note">명성은 게임이 끝날 때 공개됩니다</p>
+              {state.phase === 'lobby' ? <JoinQR url={state.publicUrl} size={260} label="팀 화면 접속 (팀 비밀번호 필요)" />
+                : state.publicUrl && <p className="s-url">접속 주소 · {state.publicUrl.replace(/^https:\/\//, '')}/team</p>}
             </section>
           )}
         </aside>

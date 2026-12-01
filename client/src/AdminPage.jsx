@@ -3,6 +3,7 @@ import { useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
+import JoinQR from './JoinQR.jsx'
 import { teamColor } from './theme.js'
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js'
 import map from '../../shared/map.json'
@@ -25,7 +26,7 @@ function Controls({ state, send, flash }) {
   }
   return (
     <header className="a-top">
-      <div className="a-title">오디세이아 <small>운영 본부</small></div>
+      <div className="a-title">오디세이아 <small>운영 본부</small>{state.publicUrl ? <a className="a-url" href={state.publicUrl} target="_blank" rel="noreferrer">🌐 {state.publicUrl.replace(/^https:\/\//, '')}</a> : <span className="a-url off">🌐 외부 주소 없음</span>}</div>
       <div className="a-phase">
         <b>{state.round ? `${state.round} / ${state.rounds} 라운드` : '시작 전'}</b>
         <div className="hud-steps">{state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}</div>
@@ -124,6 +125,15 @@ function SetupTab({ state, send, flash }) {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section>
+        <h3>접속 주소 {!state.publicUrl && <small>터널이 켜지지 않았어요 · 같은 와이파이에서만 접속 가능</small>}</h3>
+        {state.publicUrl && (
+          <div className="qr-row">
+            {[['/team', '팀 화면'], ['/screen', '공개 화면'], ['/arena', '전장 (패드)'], ['/station', '원정 (패드)']].map(([p, l]) => <JoinQR key={p} url={state.publicUrl} path={p} size={120} label={l} />)}
+          </div>
+        )}
       </section>
 
       <section>

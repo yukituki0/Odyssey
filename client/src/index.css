@@ -298,3 +298,12 @@ pre { font-size: 12px; overflow: auto; }
   .st-levels button b { font-size: 34px; } .st-levels button small { font-size: 13px; }
   .st-answer { max-width: 1100px; } .st-answer button { padding: 26px 0; font-size: 28px; }
 }
+
+/* 접속 QR */
+.join-qr { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper-light); }
+.join-qr img { image-rendering: pixelated; border-radius: 4px; }
+.jq-label { font-weight: 900; } .jq-url { font-size: 12px; color: var(--ink-soft); word-break: break-all; }
+.s-side .join-qr { margin-top: 2vh; } .s-side .join-qr img { width: 13vw; height: 13vw; } .s-side .jq-label { font-size: 1.1vw; } .s-side .jq-url { font-size: .8vw; }
+.s-url { margin-top: 1vh; text-align: center; font-size: .9vw; color: var(--ink-soft); }
+.qr-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.a-url { display: block; font-size: 12px; font-weight: 400; color: #9fd8b3; text-decoration: none; } .a-url.off { color: #f0a49b; }

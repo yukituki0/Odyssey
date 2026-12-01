@@ -23,6 +23,17 @@ const io = new Server(server, { cors: { origin: '*' } });
 
 app.get('/api/map', (_, res) => res.json(map));
 app.get('/api/rules', (_, res) => res.json(RULES));
+// 외부 접속 주소(Cloudflare 터널)를 실행 스크립트가 알려준다. 이 노트북 안에서 온 요청만 받는다.
+let publicUrl = process.env.PUBLIC_URL ?? null;
+app.post('/api/public-url', express.json(), (req, res) => {
+  const ip = req.socket.remoteAddress ?? '';
+  // 터널을 거친 요청도 localhost로 보이므로, Cloudflare 헤더가 있거나 실행 스크립트의 토큰이 다르면 거부
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && !req.headers['cf-connecting-ip'];
+  if (!local || !process.env.LOCAL_TOKEN || req.headers['x-local-token'] !== process.env.LOCAL_TOKEN) return res.status(403).end();
+  publicUrl = String(req.body?.url ?? '') || null;
+  broadcast();
+  res.json({ ok: true });
+});
 app.use(express.static(new URL('../../client/dist', import.meta.url).pathname));
 app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(new URL('../../client/dist/index.html', import.meta.url).pathname));
 
@@ -41,6 +52,7 @@ function broadcast() {
   for (const s of io.sockets.sockets.values()) {
     const w = s.data.who; if (!w) continue;
     const v = viewFor(state, w, p);
+    v.publicUrl = publicUrl;
     if (w.role === 'admin') Object.assign(v, { pins: PINS, snapshots: snaps });
     s.emit('state', v);
   }

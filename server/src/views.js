@@ -17,6 +17,7 @@ const common = s => ({
   battles: s.phase === 'plan' || s.phase === 'orders' ? [] : (s.battles ?? []), // 공개 단계부터 전투 공개
   fame: s.phase === 'ended' ? s.fame : null,
   teams: Object.values(s.teams).map(publicTeam),
+  notice: s.notice ?? null, // 운영진 공지 (공개 화면·팀 화면 상단)
 });
 
 export function viewFor(s, who, presence = {}) {

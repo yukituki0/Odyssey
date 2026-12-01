@@ -10,7 +10,7 @@ const graph = buildGraph(map)
 const UNIT_ICON = { infantry: '🛡️', cavalry: '🐎', ship: '⛵', defense: '🏛️' }
 
 // 서버 시계 기준 남은 시간
-function useCountdown(state) {
+export function useCountdown(state) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
   if (!state) return null

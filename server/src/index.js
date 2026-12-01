@@ -108,6 +108,10 @@ io.on('connection', socket => {
     applySeatBonus(state, order ?? []);
     addLog(state, 'admin', 'seatBonus', { order });
   });
+  on('admin:notice', ['admin'], ({ text }) => {
+    const t = String(text ?? '').trim().slice(0, 120);
+    state.notice = t ? { text: t, at: Date.now() } : null;
+  });
   on('admin:pause', ['admin'], () => {
     if (state.paused === null && state.phaseEndsAt) { state.paused = state.phaseEndsAt - Date.now(); state.phaseEndsAt = null; }
     else if (state.paused !== null) { state.phaseEndsAt = Date.now() + state.paused; state.paused = null; }

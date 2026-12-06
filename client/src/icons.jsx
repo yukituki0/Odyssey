@@ -116,3 +116,47 @@ export function Eye({ size = 32 }) {
 
 export const UNIT_ICON = { infantry: Helmet, cavalry: Horse, ship: Galley, defense: Shield }
 export function UnitIcon({ type, size }) { const C = UNIT_ICON[type] ?? Helmet; return <C size={size} /> }
+
+// 실제 드라크마 은화 사진 (아테네 테트라드라크마, 기원전 454~415년. CC0, Wikimedia Commons "Athens owl coin.jpg")
+export function Drachma({ size = 20, side = 'owl', style }) {
+  return <img src={side === 'owl' ? '/drachma.png' : '/drachma-athena.png'} width={size} height={size} alt="드라크마" style={{ verticalAlign: 'middle', filter: 'drop-shadow(0 1px 1px #0007)', ...style }} />
+}
+
+// ───────── 나라 깃발: 팀 색 바탕 + 수도의 문장 ─────────
+const L = '#fbf4e2' // 문장 색 (상아색)
+const EMBLEM = {
+  // 프티아 — 아킬레우스의 미르미돈(개미 전사)
+  phthia: <g fill={L} stroke={INK} strokeWidth="1.2"><ellipse cx="30" cy="22" rx="4" ry="4" /><ellipse cx="30" cy="31" rx="3.4" ry="4.4" /><ellipse cx="30" cy="43" rx="5.5" ry="7" /><path d="M27 20 L22 13 M33 20 L38 13 M27 30 L18 26 M33 30 L42 26 M27 33 L18 38 M33 33 L42 38 M27 36 L20 46 M33 36 L40 46" fill="none" stroke={L} strokeWidth="2.2" strokeLinecap="round" /></g>,
+  // 트로이 — 목마
+  troy: <g fill={L} stroke={INK} strokeWidth="1.2"><path d="M16 42 L16 30 L36 30 L38 20 L44 16 L47 19 L44 24 L44 32 L44 42Z" /><rect x="14" y="42" width="32" height="4" /><circle cx="19" cy="49" r="3.5" /><circle cx="41" cy="49" r="3.5" /><path d="M20 30 V42 M26 30 V42 M32 30 V42" stroke={INK} strokeWidth="1" /></g>,
+  // 크노소스 — 라브리스(양날 도끼)
+  knossos: <g fill={L} stroke={INK} strokeWidth="1.2"><rect x="28.5" y="12" width="3" height="42" rx="1" /><path d="M30 20 C22 14 14 18 14 26 C14 34 22 38 30 32Z" /><path d="M30 20 C38 14 46 18 46 26 C46 34 38 38 30 32Z" /></g>,
+  // 미케네 — 사자문
+  mycenae: <g fill={L} stroke={INK} strokeWidth="1.2"><path d="M12 50 L30 14 L48 50Z" /><path d="M27 22 H33 L32 48 H28Z" fill="#00000030" /><path d="M16 46 C18 36 22 32 26 30 L26 46Z M44 46 C42 36 38 32 34 30 L34 46Z" fill="#00000040" /></g>,
+  // 스파르타 — 람다(Λ)
+  sparta: <g><path d="M17 50 L30 16 L43 50" fill="none" stroke={INK} strokeWidth="9" strokeLinejoin="miter" /><path d="M17 50 L30 16 L43 50" fill="none" stroke={L} strokeWidth="6" strokeLinejoin="miter" /></g>,
+  // 필로스 — 포세이돈의 삼지창
+  pylos: <g fill={L} stroke={INK} strokeWidth="1.2"><rect x="28.5" y="20" width="3" height="36" /><path d="M18 14 L20 30 C24 34 36 34 40 30 L42 14 L38 24 C36 28 32 28 31.5 24 L30 10 L28.5 24 C28 28 24 28 22 24Z" /></g>,
+  // 이타카 — 오디세우스의 활
+  ithaca: <g><path d="M22 12 C38 22 38 46 22 56" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" /><path d="M22 12 C38 22 38 46 22 56" fill="none" stroke={L} strokeWidth="3.6" strokeLinecap="round" /><path d="M22 12 L22 56" stroke={L} strokeWidth="1.4" /><path d="M14 34 L46 34" stroke={INK} strokeWidth="3.6" /><path d="M14 34 L46 34" stroke={L} strokeWidth="1.8" /><path d="M46 34 L40 30 L40 38Z" fill={L} stroke={INK} strokeWidth="1" /></g>,
+}
+
+export function Flag({ capital, color = '#7b2d26', size = 48 }) {
+  const id = `fl-${capital}-${color.slice(1)}`
+  return (
+    <svg viewBox="0 0 60 84" width={size * 60 / 84} height={size} aria-hidden style={{ overflow: 'visible' }}>
+      <defs>
+        <linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor={color} /><stop offset=".55" stopColor={color} /><stop offset="1" stopColor="#000" stopOpacity=".25" /></linearGradient>
+        <linearGradient id={`${id}-shade`} x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".18" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".2" /></linearGradient>
+      </defs>
+      {/* 가로대 */}
+      <rect x="2" y="2" width="56" height="5" rx="2" fill="#c99a32" stroke={INK} strokeWidth="1.5" />
+      <circle cx="3" cy="4.5" r="3.5" fill="#e9c46a" stroke={INK} strokeWidth="1.2" /><circle cx="57" cy="4.5" r="3.5" fill="#e9c46a" stroke={INK} strokeWidth="1.2" />
+      {/* 깃발 천 */}
+      <path d="M6 7 H54 V78 L30 66 L6 78Z" fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M6 7 H54 V78 L30 66 L6 78Z" fill={`url(#${id}-shade)`} />
+      <path d="M10 10 H50 V72 L30 62 L10 72Z" fill="none" stroke="#e9c46a" strokeWidth="1.6" />
+      <g transform="translate(0 4)">{EMBLEM[capital] ?? <circle cx="30" cy="34" r="10" fill={L} stroke={INK} />}</g>
+    </svg>
+  )
+}

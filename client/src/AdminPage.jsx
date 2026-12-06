@@ -4,6 +4,7 @@ import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import JoinQR from './JoinQR.jsx'
+import { Flag } from './icons.jsx'
 import { teamColor } from './theme.js'
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js'
 import map from '../../shared/map.json'
@@ -59,7 +60,7 @@ function TeamsTab({ state, send, flash }) {
           const v = adj[t.id] ?? ''
           return (
             <tr key={t.id}>
-              <td><span className="dot" style={{ background: teamColor(t.id) }} /> <b>{t.name}</b><br /><small>{t.capitalId ? NODE[t.capitalId].name : '수도 없음'}</small></td>
+              <td><span className="a-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={34} /></span><b>{t.name}</b><br /><small>{t.capitalId ? NODE[t.capitalId].name : '수도 없음'}</small></td>
               <td className={state.presence?.[t.id] ? 'on' : 'off'}>{state.presence?.[t.id] ?? 0}대</td>
               <td className="num">{t.drachma}</td>
               <td>

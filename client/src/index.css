@@ -160,8 +160,8 @@ pre { font-size: 12px; overflow: auto; }
 .s-side { background: var(--paper-light); border-left: .4vh solid var(--ink); padding: 2vh 1.4vw; overflow: hidden; }
 .s-side h2 { font-weight: 900; font-size: 1.8vw; margin: 0 0 1.4vh; color: var(--wine); border-bottom: 2px solid var(--paper-2); padding-bottom: .6vh; }
 .s-board { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.2vh; }
-.s-board li { display: grid; grid-template-columns: 1.4vw 9vw 1fr 2.4vw; gap: .6vw; align-items: center; font-size: 1.2vw; }
-.s-flag { width: 1.4vw; height: 1.8vw; background: var(--c); border: 2px solid var(--ink); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.s-board li { display: grid; grid-template-columns: 2.4vw 9vw 1fr 2.4vw; gap: .6vw; align-items: center; font-size: 1.2vw; }
+.s-flag svg { width: 2.2vw; height: auto; display: block; }
 .s-name { font-weight: 900; line-height: 1.1; } .s-name small { display: block; font-weight: 400; font-size: .8vw; color: var(--ink-soft); }
 .s-bar { height: 1.4vh; background: var(--paper-2); border-radius: 999px; overflow: hidden; }
 .s-bar span { display: block; height: 100%; background: var(--c); transition: width .6s; }
@@ -190,7 +190,7 @@ pre { font-size: 12px; overflow: auto; }
 .s-final { position: absolute; inset: 0; background: rgba(34, 24, 15, .97); display: grid; place-content: center; color: var(--paper-light); }
 .s-final h1 { text-align: center; font-size: 4vw; color: var(--gold); margin: 0 0 3vh; }
 .s-final ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.2vh; width: 60vw; }
-.s-final li { display: grid; grid-template-columns: 4vw 1fr auto 6vw; align-items: center; gap: 1vw; padding: 1.2vh 1.4vw; background: #fbf4e215; border-left: .8vw solid var(--c); border-radius: 8px; font-size: 1.6vw; }
+.s-final li { display: grid; grid-template-columns: 4vw 3vw 1fr auto 6vw; align-items: center; gap: 1vw; padding: 1.2vh 1.4vw; background: #fbf4e215; border-left: .8vw solid var(--c); border-radius: 8px; font-size: 1.6vw; }
 .s-final li.r1 { background: #a8791f55; font-size: 2.2vw; }
 .f-rank { font-weight: 900; font-size: 2.4vw; } .f-name { font-weight: 900; } .f-parts { font-size: 1vw; opacity: .75; } .f-total { font-weight: 900; font-size: 2.6vw; text-align: right; color: var(--gold); }
 
@@ -355,3 +355,8 @@ pre { font-size: 12px; overflow: auto; }
 .team-page .tab-body h3::after { order: 2; }
 .team-page .tab-body h3 small { order: 3; flex-basis: 100%; white-space: normal; margin-top: -2px; }
 .team-page .map-tip .mini { background: transparent; color: var(--gold-text); border-color: var(--bronze); box-shadow: none; }
+
+.hud-flag { display: inline-flex; margin: -6px 0 -14px; filter: drop-shadow(0 3px 3px #000a); }
+.f-flag svg { width: 3vw; height: auto; display: block; }
+.a-flag { display: inline-flex; vertical-align: middle; margin-right: 6px; }
+.unit-card .u-cost { display: inline-flex; align-items: center; gap: 4px; }

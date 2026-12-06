@@ -7,7 +7,7 @@ import map from '../../shared/map.json'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 
 const graph = buildGraph(map)
-import { UnitIcon, Coin, Temple, Scroll, Eye } from './icons.jsx'
+import { UnitIcon, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
 
 // 서버 시계 기준 남은 시간
 export function useCountdown(state) {
@@ -30,7 +30,7 @@ function Header({ state }) {
   return (
     <header className="hud" style={{ '--team': teamColor(me.id) }}>
       <div className="hud-team">
-        <span className="crest" />
+        <span className="hud-flag"><Flag capital={me.capitalId} color={teamColor(me.id)} size={64} /></span>
         <div>
           <div className="hud-name">{me.name}</div>
           <div className="hud-sub">{cap ? `${cap.name} · ${cap.hero}의 나라` : '수도 미정'} · <span title="우리 나라 접속 기기">접속 {state.devices}</span></div>
@@ -44,7 +44,7 @@ function Header({ state }) {
         <div className="hud-hint">{PHASE_HINT[state.phase]}</div>
       </div>
       <div className={`hud-timer ${state.paused !== null ? 'paused' : ''}`}>{time ?? '—'}<small>{state.paused !== null ? '일시정지' : phase?.name ?? ''}</small></div>
-      <div className="hud-coin"><span className="coin-icon"><Coin size={40} /></span>{me.drachma}<small>드라크마</small></div>
+      <div className="hud-coin"><span className="coin-icon"><Drachma size={42} /></span>{me.drachma}<small>드라크마</small></div>
     </header>
   )
 }
@@ -65,7 +65,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
             <span className="u-icon"><UnitIcon type={k} size={38} /></span>
             <span className="u-name">{u.name}</span>
             <span className="u-desc">{k === 'defense' ? '우리 땅 · 땅 수만큼' : `${u.route === 'land' ? '육로' : '뱃길'} ${u.range}칸`}</span>
-            <span className="u-cost">{u.cost ? `Δ ${u.cost}` : '무료'}</span>
+            <span className="u-cost">{u.cost ? <><Drachma size={18} /> {u.cost}</> : '무료'}</span>
           </button>
         ))}
       </div>
@@ -74,7 +74,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       <h3>신전 봉헌 <small>남는 드라크마를 명성으로 바꾸시오 · 라운드당 한 번</small></h3>
       <div className="offering">
         <span className="of-icon"><Temple size={40} /></span>
-        <div><b>드라크마 {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 바쳤소</small></div>
+        <div><b><Drachma size={18} /> {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 바쳤소</small></div>
         <button className="mini ok" disabled={!canBuy || me.drachma < RULES.offering.cost || (me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound)}
           onClick={async () => { if (confirm(`드라크마 ${RULES.offering.cost}개를 바쳐 명성 +${RULES.offering.fame}을 얻겠소?`)) flash(await send('team:offering'), '신전에 봉헌했소. 신들이 기뻐하오') }}>
           {me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound ? '이번 라운드 봉헌 끝' : '봉헌하기'}

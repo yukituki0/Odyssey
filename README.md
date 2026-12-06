@@ -43,3 +43,8 @@ node tools/festival.mjs
 - 이 주소는 공개 화면(시작 전)과 운영진 화면 「준비·설정」에 **QR로 자동 표시**된다.
 - 터널이 끊기면 5초 뒤 다시 연결한다. 주소가 바뀌면 화면의 QR도 바뀐다.
 - 노트북 절전·화면 잠금을 꺼 둘 것. 게임 상태는 `server/data/`에 계속 저장된다.
+
+## 이미지 출처
+
+- 드라크마 동전(`client/public/drachma*.png`): 아테네 테트라드라크마 은화(기원전 454~415년) 사진, 犬飼裕一(yuichi), CC0 — [Wikimedia Commons: Athens owl coin.jpg](https://commons.wikimedia.org/wiki/File:Athens_owl_coin.jpg)
+- 해안선: Natural Earth (퍼블릭 도메인)

@@ -4,6 +4,7 @@ import GameMap, { NODE } from './GameMap.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 import JoinQR from './JoinQR.jsx'
+import { Flag } from './icons.jsx'
 
 const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방' }
 const KIND = { multi: '다팀전', staff: '운영진전', raid: '수도 침공', auto: '무혈 점령' }
@@ -88,7 +89,7 @@ export default function ScreenPage({ state }) {
               <ul className="s-board">
                 {board.map(t => (
                   <li key={t.id} style={{ '--c': teamColor(t.id) }}>
-                    <span className="s-flag" />
+                    <span className="s-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={48} /></span>
                     <span className="s-name">{t.name}<small>{t.capitalId ? NODE[t.capitalId].name : ''}</small></span>
                     <span className="s-bar"><span style={{ width: `${counts[t.id] / max * 100}%` }} /></span>
                     <span className="s-num">{counts[t.id]}</span>
@@ -123,7 +124,7 @@ export default function ScreenPage({ state }) {
               const f = state.fame[t.id]
               return (
                 <li key={t.id} className={`r${f.rank}`} style={{ '--c': teamColor(t.id) }}>
-                  <span className="f-rank">{f.rank}</span>
+                  <span className="f-rank">{f.rank}</span><span className="f-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={56} /></span>
                   <span className="f-name">{t.name}</span>
                   <span className="f-parts">영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle} · 봉헌 {f.offering}<br />동점 비교: 땅 {f.lands}곳 · 남은 돈 {f.drachma}</span>
                   <span className="f-total">{f.total}</span>

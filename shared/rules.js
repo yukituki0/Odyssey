@@ -48,12 +48,12 @@ export const RULES = {
   truceRound: 1, // 이 라운드까지 중앙(델포이) 진입 불가
 
   // 라운드 단계. 시간(초)은 운영진 화면에서 당일 조정 가능.
-  phases: [
-    { id: 'plan', name: '작전·외교', seconds: 8 * 60 },
+  phases: [ // 라운드 25분 (확정 시간표 A안)
+    { id: 'plan', name: '작전·외교', seconds: 7 * 60 },
     { id: 'orders', name: '명령 제출', seconds: 2 * 60 },
     { id: 'reveal', name: '공개', seconds: 2 * 60 },
-    { id: 'battle', name: '전투·원정', seconds: 13 * 60 },
-    { id: 'settle', name: '정산', seconds: 5 * 60 },
+    { id: 'battle', name: '전투·원정', seconds: 10 * 60 },
+    { id: 'settle', name: '정산', seconds: 4 * 60 },
   ],
   rounds: 5,
 };

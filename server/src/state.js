@@ -48,10 +48,15 @@ let timer = null;
 export function saveState(state) {
   clearTimeout(timer);
   timer = setTimeout(() => {
-    fs.mkdirSync(DATA, { recursive: true });
-    const tmp = new URL('state.json.tmp', DATA);
-    fs.writeFileSync(tmp, JSON.stringify(state));
-    fs.renameSync(tmp, FILE); // 쓰는 도중 꺼져도 파일이 깨지지 않게
+    try {
+      fs.mkdirSync(DATA, { recursive: true });
+      const tmp = new URL('state.json.tmp', DATA);
+      fs.writeFileSync(tmp, JSON.stringify(state));
+      fs.renameSync(tmp, FILE); // 쓰는 도중 꺼져도 파일이 깨지지 않게
+    } catch (e) {
+      // OneDrive 동기화·백신 등이 파일을 잡고 있으면 이름 바꾸기가 실패할 수 있음 → 바로 쓰기로 대신하고 게임은 계속
+      try { fs.writeFileSync(FILE, JSON.stringify(state)); } catch (e2) { console.error('[저장 실패]', e2.message); }
+    }
   }, 200);
 }
 
@@ -65,6 +70,9 @@ const SNAP = new URL('snapshots/', DATA);
 const KEEP = 120;
 
 export function snapshot(state, label) {
+  try { return writeSnapshot(state, label); } catch (e) { console.error('[백업 실패]', e.message); return null; }
+}
+function writeSnapshot(state, label) {
   fs.mkdirSync(SNAP, { recursive: true });
   const id = `${Date.now()}-${label.replace(/[^\w:-]/g, '')}`;
   fs.writeFileSync(new URL(`${id}.json`, SNAP), JSON.stringify(state));

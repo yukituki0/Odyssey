@@ -2,7 +2,9 @@
 import express from 'express';
 import http from 'node:http';
 import fs from 'node:fs';
+import path from 'node:path';
 import { Server } from 'socket.io';
+import { fileURLToPath } from 'node:url';
 import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
 import { viewFor } from './views.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
@@ -34,8 +36,10 @@ app.post('/api/public-url', express.json(), (req, res) => {
   broadcast();
   res.json({ ok: true });
 });
-app.use(express.static(new URL('../../client/dist', import.meta.url).pathname));
-app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(new URL('../../client/dist/index.html', import.meta.url).pathname));
+// 윈도우에서도 맞는 경로가 되도록 fileURLToPath 사용 (URL.pathname은 /C:/... 가 됨)
+const DIST = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+app.use(express.static(DIST));
+app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(path.join(DIST, 'index.html')));
 
 let state = loadState();
 

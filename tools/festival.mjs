@@ -5,18 +5,21 @@
 import { spawn, execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../', import.meta.url).pathname;
+// 윈도우에서 URL.pathname은 /C:/... 가 되어 경로가 깨지므로 fileURLToPath 사용
+const root = fileURLToPath(new URL('../', import.meta.url));
 const PORT = process.env.PORT || 3000;
 const TOKEN = randomBytes(16).toString('hex');
 
 // 화면 파일이 없으면 먼저 빌드
-if (!fs.existsSync(`${root}client/dist/index.html`)) {
+if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) {
   console.log('화면 빌드 중...');
-  execSync('npm run build', { cwd: `${root}client`, stdio: 'inherit' });
+  execSync('npm run build', { cwd: path.join(root, 'client'), stdio: 'inherit' });
 }
 
-const server = spawn(process.execPath, ['src/index.js'], { cwd: `${root}server`, env: { ...process.env, PORT, LOCAL_TOKEN: TOKEN }, stdio: 'inherit' });
+const server = spawn(process.execPath, ['src/index.js'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT, LOCAL_TOKEN: TOKEN }, stdio: 'inherit' });
 
 let tunnel = null, url = null;
 let stopping = false, missing = false;

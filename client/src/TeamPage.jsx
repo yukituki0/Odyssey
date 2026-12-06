@@ -14,7 +14,8 @@ export function useCountdown(state) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
   if (!state) return null
-  const skew = state.now ? Date.now() - state.now : 0
+  // 서버 시계와의 차이는 상태를 받은 순간에 한 번만 잰다 (매번 재면 시간이 멈춰 보임)
+  const skew = state.now && state._recvAt ? state._recvAt - state.now : 0
   const ms = state.paused ?? (state.phaseEndsAt ? state.phaseEndsAt - (now - skew) : null)
   if (ms === null) return null
   const s = Math.max(0, Math.ceil(ms / 1000))

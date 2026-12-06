@@ -11,7 +11,7 @@ export function useGame(auth) {
     if (!auth) return
     const s = io({ auth })
     sock.current = s
-    s.on('state', setState)
+    s.on('state', st => setState({ ...st, _recvAt: Date.now() }))
     s.on('connect_error', e => setError(e.message))
     s.on('connect', () => setError(null))
     return () => s.close()

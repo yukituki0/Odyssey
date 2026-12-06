@@ -210,7 +210,7 @@ function InfoCard({ id, regions, teams, onClose }) {
       </div>
       {diff && <div className="ic-row">운영진전 난이도 <b>{diff}</b></div>}
       {n.type === 'center' && <div className="ic-row">명성 <b>+2</b> 추가 · 1라운드 진입 불가</div>}
-      {n.terrain === 'island' && <div className="ic-row">수입 <b>Δ2</b> / 라운드</div>}
+      {n.terrain === 'island' && <div className="ic-row">수입 <b>드라크마 2</b> / 라운드</div>}
       <div className="ic-links">
         {links.map((l, i) => <span key={i} className={l.route}>{l.route === 'land' ? '육로' : '뱃길'} · {NODE[l.to].name}</span>)}
       </div>

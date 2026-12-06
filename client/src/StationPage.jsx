@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useCountdown } from './TeamPage.jsx'
 import { teamColor } from './theme.js'
 import { RULES } from '../../shared/rules.js'
+import { Drachma } from './icons.jsx'
 
 const LEVELS = [['easy', '하', '로토스의 해안'], ['normal', '중', '스킬라의 해협'], ['hard', '상', '세이렌의 바다']]
 
@@ -20,7 +21,7 @@ export default function StationPage({ state, send }) {
   const answer = async correct => {
     const r = await send('station:answer', { teamId: team, level, correct, card: card || undefined })
     const paid = r.expedition?.paid
-    setToast(r.ok ? { ok: true, text: correct ? (paid ? `정답! ${name(team)} 드라크마 +1` : '정답') : '오답 처리' } : { ok: false, text: r.error })
+    setToast(r.ok ? { ok: true, text: correct ? (paid ? `정답이오! ${name(team)}에 드라크마 +1` : '정답이오') : '오답이오' } : { ok: false, text: r.error })
     setTimeout(() => setToast(null), 2200)
     if (r.ok) setCard('')
   }
@@ -32,7 +33,7 @@ export default function StationPage({ state, send }) {
         <div className="m-timer">{time ?? '—'}</div>
       </header>
       <main className="m-body">
-        {!open && <p className="m-note">원정은 <b>전투·원정</b> 단계에서만 열려요.</p>}
+        {!open && <p className="m-note">원정은 <b>전투·원정</b> 때만 열리오.</p>}
         <h4 className="m-h">팀</h4>
         <div className="st-teams">
           {state.teams.map(t => {
@@ -49,14 +50,14 @@ export default function StationPage({ state, send }) {
         <div className="st-levels">
           {LEVELS.map(([k, v, place]) => (
             <button key={k} className={level === k ? 'on' : ''} onClick={() => setLevel(k)}>
-              <b>{v}</b><small>{place}<br />{E[k]}문제 = Δ1</small>
+              <b>{v}</b><small>{place}<br />{E[k]}문제 = <Drachma size={16} /> 1</small>
             </button>
           ))}
         </div>
 
         {ex && (
           <div className="st-progress">
-            <b style={{ color: teamColor(team) }}>{name(team)}</b> 이번 라운드 Δ{ex.earned}/{E.capPerRound}
+            <b style={{ color: teamColor(team) }}>{name(team)}</b> 이번 라운드 <Drachma size={18} /> {ex.earned}/{E.capPerRound}
             <div className="st-dots">{Array.from({ length: E[level] }, (_, i) => <span key={i} className={i < (ex.count?.[level] ?? 0) ? 'on' : ''} />)}</div>
             <small>{LEVELS.find(l => l[0] === level)[1]} 문제 {ex.count?.[level] ?? 0}/{E[level]} 맞힘</small>
           </div>

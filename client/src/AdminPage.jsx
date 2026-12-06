@@ -23,7 +23,7 @@ function Controls({ state, send, flash }) {
     : `${state.phases[phaseIdx + 1]?.name}(으)로`
   const next = async () => {
     if (state.phase === 'settle' && state.round >= state.rounds && !confirm('게임을 끝내고 명성을 공개할까요?')) return
-    flash(await send('admin:nextPhase'), '다음 단계')
+    flash(await send('admin:nextPhase'), '다음 단계로 넘어갔소')
   }
   return (
     <header className="a-top">
@@ -88,11 +88,11 @@ function TeamsTab({ state, send, flash }) {
 
 function BattlesTab({ state, send, flash }) {
   const battles = state.full.battles ?? []
-  if (!battles.length) return <p className="note">전투는 ③ 공개 단계에서 자동으로 만들어져요.</p>
+  if (!battles.length) return <p className="note">전투는 ③ 공개 때 자동으로 정해지오.</p>
   const left = battles.filter(b => b.status !== 'done').length
   return (
     <>
-      <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어갈 수 있어요` : '모든 전투 결과가 들어갔어요'}{state.phase !== 'battle' ? ' · 결과 입력은 전투·원정 단계에서만 돼요' : ''}</p>
+      <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투·원정 때만 넣을 수 있소' : ''}</p>
       <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}</div>
     </>
   )
@@ -129,7 +129,7 @@ function SetupTab({ state, send, flash }) {
       </section>
 
       <section>
-        <h3>접속 주소 {!state.publicUrl && <small>터널이 켜지지 않았어요 · 같은 와이파이에서만 접속 가능</small>}</h3>
+        <h3>접속 주소 {!state.publicUrl && <small>터널이 꺼져 있소 · 같은 와이파이에서만 접속 가능</small>}</h3>
         {state.publicUrl && (
           <div className="qr-row">
             {[['/team', '팀 화면'], ['/screen', '공개 화면'], ['/arena', '전장 (패드)'], ['/station', '원정 (패드)']].map(([p, l]) => <JoinQR key={p} url={state.publicUrl} path={p} size={120} label={l} />)}
@@ -139,7 +139,7 @@ function SetupTab({ state, send, flash }) {
 
       <section>
         <h3>자리 배정 보너스 {F.seatBonusApplied && <small>지급 완료</small>}</h3>
-        <p className="note">자리를 고른 순서대로 팀을 누르세요. 5·6등 +1, 7등 +2</p>
+        <p className="note">자리를 고른 순서대로 팀을 누르시오. 5·6등 +1, 7등 +2</p>
         <div className="br-teams">
           {Object.values(F.teams).map(t => { const i = seat.indexOf(t.id); return (
             <button key={t.id} className={`br-chip pick ${i >= 0 ? 'on' : ''}`} style={{ '--c': teamColor(t.id) }} onClick={() => setSeat(s => s.includes(t.id) ? s.filter(x => x !== t.id) : [...s, t.id])}>{i >= 0 && <i>{i + 1}</i>}{t.name}</button>) })}
@@ -150,7 +150,7 @@ function SetupTab({ state, send, flash }) {
       <section>
         <h3>비밀 신탁</h3>
         <button className="mini" disabled={state.phase !== 'lobby'} onClick={async () => flash(await send('admin:dealOracles'), '신탁 카드 배분')}>무작위로 나눠주기</button>
-        <small> 게임 시작 전에만 · 다시 누르면 새로 섞어요</small>
+        <small> 게임 시작 전에만 · 다시 누르면 새로 섞이오</small>
       </section>
 
       <section>
@@ -211,7 +211,7 @@ function BackupTab({ state, send, flash }) {
           <tbody>
             {(state.snapshots ?? []).map(s => (
               <tr key={s.id}><td>{fmt(s.at)}</td><td>{LABEL[s.label] ?? s.label}</td><td>{s.round}R · {state.phases.find(p => p.id === s.phase)?.name ?? s.phase}</td>
-                <td><button className="mini" onClick={async () => { if (confirm(`${fmt(s.at)} 상태로 되돌릴까요? (지금 상태도 백업돼요)`)) flash(await send('admin:restore', { id: s.id }), '되돌리기 완료') }}>이 시점으로 되돌리기</button></td></tr>
+                <td><button className="mini" onClick={async () => { if (confirm(`${fmt(s.at)} 상태로 되돌리겠소? (지금 상태도 백업되오)`)) flash(await send('admin:restore', { id: s.id }), '되돌렸소') }}>이 시점으로 되돌리기</button></td></tr>
             ))}
           </tbody>
         </table>
@@ -222,7 +222,7 @@ function BackupTab({ state, send, flash }) {
       </section>
       <section>
         <h3>게임 초기화</h3>
-        <p className="note">팀 이름·수도만 남기고 모두 처음으로 돌아가요. 입력: <b>초기화</b></p>
+        <p className="note">팀 이름·수도만 남기고 모두 처음으로 돌아가오. 입력: <b>초기화</b></p>
         <div className="row-btns"><input value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="초기화" /><button className="mini" onClick={async () => flash(await send('admin:reset', { confirm: confirmText }), '초기화 완료')}>초기화</button></div>
       </section>
     </div>
@@ -232,7 +232,7 @@ function BackupTab({ state, send, flash }) {
 export default function AdminPage({ state, send }) {
   const [tab, setTab] = useState('teams')
   const [toast, setToast] = useState(null)
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했어요' }); setTimeout(() => setToast(null), 2600) }
+  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
   const pending = (state.full.battles ?? []).filter(b => b.status !== 'done').length
   const TABS = [['teams', '팀 현황'], ['battles', `전투${pending ? ` (${pending})` : ''}`], ['setup', '준비·설정'], ['talk', '외교·기록'], ['backup', '백업']]
   const P = { state, send, flash }

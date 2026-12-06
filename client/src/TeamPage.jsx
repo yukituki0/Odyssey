@@ -124,7 +124,7 @@ function DiplomacyTab({ state, send, flash }) {
 
   return (
     <div className="tab-body">
-      <h3><span className="h-icon"><Scroll size={24} /></span>밀사 보내기 <small>Δ {RULES.diplomacy.cost} · 수락한 팀도 Δ {RULES.diplomacy.cost}</small></h3>
+      <h3><span className="h-icon"><Scroll size={24} /></span>밀사 보내기 <small><Drachma size={15} /> {RULES.diplomacy.cost} · 받아들인 나라도 <Drachma size={15} /> {RULES.diplomacy.cost}</small></h3>
       <div className="chips">
         {others.map(t => (
           <button key={t.id} className={`chip ${invite.includes(t.id) ? 'on' : ''}`} style={{ '--c': teamColor(t.id) }}
@@ -146,10 +146,10 @@ function DiplomacyTab({ state, send, flash }) {
               <div className="ch-status">
                 {invitedMe ? (
                   <>
-                    <button className="mini ok" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: true }), '회담을 받아들였소') }}>수락 Δ{RULES.diplomacy.cost}</button>
+                    <button className="mini ok" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: true }), '회담을 받아들였소') }}>수락 <Drachma size={14} /> {RULES.diplomacy.cost}</button>
                     <button className="mini" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: false }), '회담을 거절했소') }}>거절</button>
                   </>
-                ) : c.status === 'pending' ? '답을 기다리는 중' : c.status === 'rejected' ? '거절당했소 (Δ1 돌려받음)' : `${c.messages.length}개의 전언`}
+                ) : c.status === 'pending' ? '답을 기다리는 중' : c.status === 'rejected' ? '거절당했소 (드라크마 1 돌려받음)' : `${c.messages.length}개의 전언`}
               </div>
             </li>
           )
@@ -197,7 +197,7 @@ function OracleTab({ state, send, flash }) {
         <div className="oc-foot">전쟁이 끝날 때 이루면 명성 +1 · 다른 나라는 모르오</div>
       </div>
 
-      <h3><span className="h-icon"><Eye size={24} /></span>스핑크스의 수수께끼 <small>Δ {RULES.sphinx.cost} · 라운드당 1번</small></h3>
+      <h3><span className="h-icon"><Eye size={24} /></span>스핑크스의 수수께끼 <small><Drachma size={15} /> {RULES.sphinx.cost} · 라운드당 한 번</small></h3>
       {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했소.</p> : (
         <div className="sphinx">
           <p className="note">담당 운영진에게 수수께끼를 받으시오. 정답 여부는 운영진이 넣소.</p>

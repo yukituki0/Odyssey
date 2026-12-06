@@ -25,6 +25,8 @@ const io = new Server(server, { cors: { origin: '*' } });
 
 app.get('/api/map', (_, res) => res.json(map));
 app.get('/api/rules', (_, res) => res.json(RULES));
+// 로그인 화면용: 팀 이름만 공개
+app.get('/api/teams', (_, res) => res.json(Object.values(state.teams).map(t => ({ id: t.id, name: t.name }))));
 // 외부 접속 주소(Cloudflare 터널)를 실행 스크립트가 알려준다. 이 노트북 안에서 온 요청만 받는다.
 let publicUrl = process.env.PUBLIC_URL ?? null;
 app.post('/api/public-url', express.json(), (req, res) => {

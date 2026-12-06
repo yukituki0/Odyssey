@@ -40,7 +40,7 @@ export default function BattleResult({ battle: b, teams, send, flash, event = 'b
         </div>
       ) : (
         <>
-          <div className="br-hint">{b.kind === 'raid' ? '수비 팀 포함, ' : ''}1등부터 차례로 누르세요</div>
+          <div className="br-hint">{b.kind === 'raid' ? '수비 팀 포함, ' : ''}1등부터 차례로 누르시오</div>
           <div className="br-teams">
             {all.map(id => {
               const i = rank.indexOf(id)

@@ -7,7 +7,7 @@ import map from '../../shared/map.json'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 
 const graph = buildGraph(map)
-const UNIT_ICON = { infantry: '🛡️', cavalry: '🐎', ship: '⛵', defense: '🏛️' }
+import { UnitIcon, Coin, Temple, Scroll, Eye } from './icons.jsx'
 
 // 서버 시계 기준 남은 시간
 export function useCountdown(state) {
@@ -33,18 +33,18 @@ function Header({ state }) {
         <span className="crest" />
         <div>
           <div className="hud-name">{me.name}</div>
-          <div className="hud-sub">{cap ? `${cap.name} · ${cap.hero}` : '수도 배정 전'} · <span title="우리 팀 접속 기기">🖥 {state.devices}대 접속</span></div>
+          <div className="hud-sub">{cap ? `${cap.name} · ${cap.hero}의 나라` : '수도 미정'} · <span title="우리 나라 접속 기기">접속 {state.devices}</span></div>
         </div>
       </div>
       <div className="hud-phase">
-        <div className="hud-round">{state.round ? `제 ${state.round} 라운드` : '시작 전'} <small>/ {state.rounds}</small></div>
+        <div className="hud-round">{state.round ? `제 ${state.round} 라운드` : '출항 전'} <small>/ {state.rounds}</small></div>
         <div className="hud-steps">
           {state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}
         </div>
         <div className="hud-hint">{PHASE_HINT[state.phase]}</div>
       </div>
       <div className={`hud-timer ${state.paused !== null ? 'paused' : ''}`}>{time ?? '—'}<small>{state.paused !== null ? '일시정지' : phase?.name ?? ''}</small></div>
-      <div className="hud-coin"><span className="coin">Δ</span>{me.drachma}<small>드라크마</small></div>
+      <div className="hud-coin"><span className="coin-icon"><Coin size={40} /></span>{me.drachma}<small>드라크마</small></div>
     </header>
   )
 }
@@ -54,7 +54,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
   const me = state.me
   const canBuy = state.phase === 'plan'
   const canOrder = state.phase === 'plan' || state.phase === 'orders'
-  const buy = async type => flash(await send('team:buy', { type }), `${RULES.units[type].name} 구매`)
+  const buy = async type => flash(await send('team:buy', { type }), `${RULES.units[type].name}을(를) 모집했소`)
 
   return (
     <div className="tab-body">
@@ -62,49 +62,49 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       <div className="shop">
         {Object.entries(RULES.units).map(([k, u]) => (
           <button key={k} className="unit-card" disabled={!canBuy || me.drachma < u.cost} onClick={() => buy(k)}>
-            <span className="u-icon">{UNIT_ICON[k]}</span>
+            <span className="u-icon"><UnitIcon type={k} size={38} /></span>
             <span className="u-name">{u.name}</span>
-            <span className="u-desc">{k === 'defense' ? '우리 땅 어디든 · 땅 수만큼' : `${u.route === 'land' ? '육로' : '뱃길'} ${u.range}칸`}</span>
+            <span className="u-desc">{k === 'defense' ? '우리 땅 · 땅 수만큼' : `${u.route === 'land' ? '육로' : '뱃길'} ${u.range}칸`}</span>
             <span className="u-cost">{u.cost ? `Δ ${u.cost}` : '무료'}</span>
           </button>
         ))}
       </div>
-      {!canBuy && <p className="note">부대는 작전·외교 단계에서만 살 수 있어요.</p>}
+      {!canBuy && <p className="note">부대는 작전·외교 때만 모집할 수 있소.</p>}
 
-      <h3>신전 봉헌 <small>남는 돈을 명성으로 · 라운드당 1번</small></h3>
+      <h3>신전 봉헌 <small>남는 드라크마를 명성으로 바꾸시오 · 라운드당 한 번</small></h3>
       <div className="offering">
-        <span className="of-icon">🏛️</span>
-        <div><b>드라크마 {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 봉헌</small></div>
+        <span className="of-icon"><Temple size={40} /></span>
+        <div><b>드라크마 {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 바쳤소</small></div>
         <button className="mini ok" disabled={!canBuy || me.drachma < RULES.offering.cost || (me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound)}
-          onClick={async () => { if (confirm(`드라크마 ${RULES.offering.cost}개를 바치고 명성 +${RULES.offering.fame}을 얻을까요?`)) flash(await send('team:offering'), '신전에 봉헌했어요') }}>
-          {me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound ? '이번 라운드 완료' : '봉헌하기'}
+          onClick={async () => { if (confirm(`드라크마 ${RULES.offering.cost}개를 바쳐 명성 +${RULES.offering.fame}을 얻겠소?`)) flash(await send('team:offering'), '신전에 봉헌했소. 신들이 기뻐하오') }}>
+          {me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound ? '이번 라운드 봉헌 끝' : '봉헌하기'}
         </button>
       </div>
 
-      <h3>이번 라운드 부대 <small>{me.units.length}개</small></h3>
-      {me.units.length === 0 && <p className="note">아직 산 부대가 없어요.</p>}
+      <h3>출정 부대 <small>{me.units.length}개</small></h3>
+      {me.units.length === 0 && <p className="note">모집한 부대가 없소. 병영에서 부대를 모으시오.</p>}
       <ul className="units">
         {me.units.map(u => {
           const o = draft[u.id]
           const active = picking?.unitId === u.id
           return (
             <li key={u.id} className={active ? 'active' : ''}>
-              <span className="u-icon">{UNIT_ICON[u.type]}</span>
+              <span className="u-icon"><UnitIcon type={u.type} size={26} /></span>
               <span className="u-name">{RULES.units[u.type].name}</span>
               <span className="u-route">
-                {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from || u.type === 'defense' ? '목적지를 지도에서 고르세요' : '출발지를 지도에서 고르세요') : '대기 중'}
+                {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from || u.type === 'defense' ? '지도에서 목적지를 고르시오' : '지도에서 출발지를 고르시오') : '명령 대기'}
               </span>
               {canOrder && (o
-                ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령 취소')}>취소</button>
-                : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '그만' : '명령'}</button>)}
+                ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령을 거두었소')}>취소</button>
+                : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '취소' : '명령'}</button>)}
             </li>
           )
         })}
       </ul>
       {me.units.length > 0 && (
         <p className={`note ${Object.keys(draft).length === me.units.length ? 'ok' : ''}`}>
-          명령 {Object.keys(draft).length}/{me.units.length}개 · 고르는 즉시 저장되고 우리 팀 모든 기기에 보여요.
-          {canOrder ? ' 명령 제출 단계가 끝나기 전까지 바꿀 수 있어요.' : ''}
+          명령 {Object.keys(draft).length}/{me.units.length}개 · 고르는 즉시 우리 나라 모든 기기에 전해지오.
+          {canOrder ? ' 명령 제출이 끝나기 전까지 바꿀 수 있소.' : ''}
         </p>
       )}
     </div>
@@ -124,19 +124,19 @@ function DiplomacyTab({ state, send, flash }) {
 
   return (
     <div className="tab-body">
-      <h3>밀사 보내기 <small>Δ {RULES.diplomacy.cost} · 수락한 팀도 Δ {RULES.diplomacy.cost}</small></h3>
+      <h3><span className="h-icon"><Scroll size={24} /></span>밀사 보내기 <small>Δ {RULES.diplomacy.cost} · 수락한 팀도 Δ {RULES.diplomacy.cost}</small></h3>
       <div className="chips">
         {others.map(t => (
           <button key={t.id} className={`chip ${invite.includes(t.id) ? 'on' : ''}`} style={{ '--c': teamColor(t.id) }}
             onClick={() => setInvite(v => v.includes(t.id) ? v.filter(x => x !== t.id) : [...v, t.id])}>{t.name}</button>
         ))}
       </div>
-      <button className="primary" disabled={!invite.length} onClick={async () => { const r = await send('team:channelRequest', { invite }); flash(r, '밀사를 보냈어요'); if (r.ok) setInvite([]) }}>
-        {invite.length >= 2 ? '동맹방 열기' : '비밀 회담 요청'}
+      <button className="primary" disabled={!invite.length} onClick={async () => { const r = await send('team:channelRequest', { invite }); flash(r, '밀사를 보냈소'); if (r.ok) setInvite([]) }}>
+        {invite.length >= 2 ? '동맹 회의 소집' : '밀사 보내기'}
       </button>
 
       <h3>회담</h3>
-      {chs.length === 0 && <p className="note">이번 라운드에 열린 회담이 없어요.</p>}
+      {chs.length === 0 && <p className="note">이번 라운드에 열린 회담이 없소.</p>}
       <ul className="channels">
         {chs.map(c => {
           const invitedMe = c.invited.includes(me.id)
@@ -146,10 +146,10 @@ function DiplomacyTab({ state, send, flash }) {
               <div className="ch-status">
                 {invitedMe ? (
                   <>
-                    <button className="mini ok" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: true }), '회담 수락') }}>수락 Δ{RULES.diplomacy.cost}</button>
-                    <button className="mini" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: false }), '거절했어요') }}>거절</button>
+                    <button className="mini ok" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: true }), '회담을 받아들였소') }}>수락 Δ{RULES.diplomacy.cost}</button>
+                    <button className="mini" onClick={async e => { e.stopPropagation(); flash(await send('team:channelRespond', { channelId: c.id, accept: false }), '회담을 거절했소') }}>거절</button>
                   </>
-                ) : c.status === 'pending' ? '답을 기다리는 중' : c.status === 'rejected' ? '거절당함 (Δ1 환불)' : `${c.messages.length}개의 전언`}
+                ) : c.status === 'pending' ? '답을 기다리는 중' : c.status === 'rejected' ? '거절당했소 (Δ1 돌려받음)' : `${c.messages.length}개의 전언`}
               </div>
             </li>
           )
@@ -165,8 +165,8 @@ function DiplomacyTab({ state, send, flash }) {
             ))}
           </div>
           <form onSubmit={async e => { e.preventDefault(); if (!text.trim()) return; const r = await send('team:message', { channelId: cur.id, text }); if (r.ok) setText(''); else flash(r) }}>
-            <input value={text} onChange={e => setText(e.target.value)} placeholder="전언을 적으세요" maxLength={300} />
-            <button>보내기</button>
+            <input value={text} onChange={e => setText(e.target.value)} placeholder="전할 말을 적으시오" maxLength={300} />
+            <button>전하기</button>
           </form>
         </div>
       )}
@@ -185,7 +185,7 @@ function OracleTab({ state, send, flash }) {
   const usedThisRound = me.sphinx?.round === state.round
   const go = async correct => {
     const r = await send('staff:sphinx', { staffPin: pin, correct, target, info })
-    flash(r, correct ? '스핑크스가 비밀을 알려줬어요' : '수수께끼를 풀지 못했어요')
+    flash(r, correct ? '스핑크스가 비밀을 알려 주었소' : '수수께끼를 풀지 못했소')
     if (r.ok) setPin('')
   }
   return (
@@ -193,26 +193,26 @@ function OracleTab({ state, send, flash }) {
       <h3>비밀 신탁</h3>
       <div className="oracle-card">
         <div className="oc-title">델포이의 신탁</div>
-        <div className="oc-text">{me.oracle ? me.oracle.text : '아직 신탁을 받지 않았어요'}</div>
-        <div className="oc-foot">게임이 끝날 때 이루면 명성 +1 · 다른 팀은 몰라요</div>
+        <div className="oc-text">{me.oracle ? me.oracle.text : '아직 신탁이 내려오지 않았소'}</div>
+        <div className="oc-foot">전쟁이 끝날 때 이루면 명성 +1 · 다른 나라는 모르오</div>
       </div>
 
-      <h3>스핑크스의 수수께끼 <small>Δ {RULES.sphinx.cost} · 라운드당 1번</small></h3>
-      {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했어요.</p> : (
+      <h3><span className="h-icon"><Eye size={24} /></span>스핑크스의 수수께끼 <small>Δ {RULES.sphinx.cost} · 라운드당 1번</small></h3>
+      {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했소.</p> : (
         <div className="sphinx">
-          <p className="note">담당 운영진에게 수수께끼를 받고, 결과는 운영진이 입력해요.</p>
+          <p className="note">담당 운영진에게 수수께끼를 받으시오. 정답 여부는 운영진이 넣소.</p>
           <label>엿볼 나라 <select value={target} onChange={e => setTarget(e.target.value)}>{others.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label>알아낼 것 <select value={info} onChange={e => setInfo(e.target.value)}><option value="drachma">보유 드라크마</option><option value="units">이번 라운드에 산 부대</option></select></label>
-          <input type="password" inputMode="numeric" placeholder="운영진 PIN" value={pin} onChange={e => setPin(e.target.value)} />
+          <input type="password" inputMode="numeric" placeholder="운영진 비밀번호" value={pin} onChange={e => setPin(e.target.value)} />
           <div className="row"><button className="primary" onClick={() => go(true)}>정답</button><button onClick={() => go(false)}>오답</button></div>
         </div>
       )}
 
       <h3>첩보 기록</h3>
-      {!(me.intel ?? []).length && <p className="note">아직 알아낸 것이 없어요.</p>}
+      {!(me.intel ?? []).length && <p className="note">아직 알아낸 것이 없소.</p>}
       <ul className="intel">
         {(me.intel ?? []).slice().reverse().map((x, i) => (
-          <li key={i}><b style={{ color: teamColor(x.target) }}>{name(x.target)}</b> · {x.round}R · {x.info === 'drachma' ? `드라크마 ${x.value}개` : x.value.length ? x.value.map(v => RULES.units[v].name).join(', ') : '산 부대 없음'}</li>
+          <li key={i}><b style={{ color: teamColor(x.target) }}>{name(x.target)}</b> · {x.round}R · {x.info === 'drachma' ? `드라크마 ${x.value}개` : x.value.length ? x.value.map(v => RULES.units[v].name).join(', ') : '모집한 부대 없음'}</li>
         ))}
       </ul>
     </div>
@@ -229,7 +229,7 @@ export default function TeamPage({ state, send }) {
   const draft = useMemo(() => Object.fromEntries((state.myOrders ?? []).map(o => [o.unitId, o])), [state.myOrders])
   useEffect(() => { setPicking(null) }, [state.round])
 
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했어요' }); setTimeout(() => setToast(null), 2600) }
+  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
 
   // 지도에서 고를 수 있는 곳
   const origins = useMemo(() => new Set([me.capitalId, ...Object.entries(state.regions).filter(([, r]) => r.owner === me.id).map(([id]) => id)].filter(Boolean)), [me, state.regions])
@@ -257,7 +257,7 @@ export default function TeamPage({ state, send }) {
       <main>
         <section className="map-wrap">
           <GameMap regions={state.regions} teams={state.teams} highlight={highlight} selected={picking?.from} onPick={picking ? onPick : undefined} arrows={arrows} />
-          {picking && <div className="map-tip">{picking.type === 'defense' ? '지킬 우리 영토를 고르세요' : picking.from ? `${NODE[picking.from].name}에서 갈 곳을 고르세요` : '출발할 곳(수도·우리 영토)을 고르세요'}<button className="mini" onClick={() => setPicking(null)}>취소</button></div>}
+          {picking && <div className="map-tip">{picking.type === 'defense' ? '지킬 우리 땅을 고르시오' : picking.from ? `${NODE[picking.from].name}에서 진군할 곳을 고르시오` : '출발할 곳(수도·우리 땅)을 고르시오'}<button className="mini" onClick={() => setPicking(null)}>취소</button></div>}
           {myBattles.length > 0 && (
             <div className="battle-list">
               <h4>이번 라운드 전투</h4>

@@ -17,11 +17,11 @@ export const TERRAIN = {
 }
 
 export const PHASE_HINT = {
-  lobby: '게임 시작 전이에요',
-  plan: '부대를 사고, 외교하고, 작전을 세우세요',
-  orders: '이동 명령을 제출하세요',
-  reveal: '모든 팀의 배치가 공개됩니다',
-  battle: '전장에서 미니게임이 진행됩니다',
-  settle: '영토와 수입을 정산합니다',
-  ended: '게임이 끝났어요',
+  lobby: '출항을 기다리시오',
+  plan: '부대를 모집하고 동맹을 맺으시오',
+  orders: '진군할 곳을 정하시오',
+  reveal: '모든 나라의 진군이 드러났소',
+  battle: '전장으로 나가 싸우시오',
+  settle: '전리품을 거두시오',
+  ended: '전쟁이 끝났소. 신들의 판결을 들으시오',
 }

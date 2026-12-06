@@ -35,7 +35,7 @@ test('명령 검사: 출발지·휴전·수도 침공 조건', () => {
   s.round = 2;
   submitOrders(s, graph, 't1', [{ unitId: cav, from: 'phthia', to: 'delphi' }]);
   const inf = give(s, 't1', 'infantry');
-  assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]), /수도나 우리 영토/);
+  assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]), /수도나 우리 땅/);
   s.regions.thrace.owner = 't1';
   s.teams.t1.drachma = 3;
   assert.throws(() => submitOrders(s, graph, 't1', [{ unitId: inf, from: 'thrace', to: 'troy' }]), /드라크마 4개/);
@@ -229,7 +229,7 @@ test('부대별 명령 저장·덮어쓰기·취소', () => {
   assert.deepEqual(s.orders.t1.map(o => o.to).sort(), ['delphi', 'pindus']);
   clearOrder(s, 't1', b);
   assert.deepEqual(s.orders.t1.map(o => o.to), ['pindus']);
-  assert.throws(() => setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'troy' }), /갈 수 없어요/);
+  assert.throws(() => setOrder(s, graph, 't1', { unitId: a, from: 'phthia', to: 'troy' }), /갈 수 없소/);
 });
 
 import { makeOffering } from '../src/game.js';

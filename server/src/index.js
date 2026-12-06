@@ -71,7 +71,7 @@ function commit() {
 io.use((socket, next) => {
   const { role, pin, teamId } = socket.handshake.auth ?? {};
   const ok = role === 'team' ? PINS.teams?.[teamId] === pin && state.teams[teamId] : PINS[role] === pin;
-  if (!ok) return next(new Error('PIN이 맞지 않아요'));
+  if (!ok) return next(new Error('비밀번호가 틀렸소'));
   socket.data.who = { role, teamId: role === 'team' ? teamId : null };
   next();
 });
@@ -86,7 +86,7 @@ io.on('connection', socket => {
   const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:raidResult)$/;
   const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
     if (typeof ack !== 'function') ack = () => {};
-    if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없어요' });
+    if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없소' });
     try {
       if (SNAP_EVENTS.test(event)) { snapshot(state, `${event.split(':')[1]}`); snaps = listSnapshots(); }
       const r = fn(payload); commit(); ack({ ok: true, ...r });
@@ -96,7 +96,7 @@ io.on('connection', socket => {
 
   // ── 운영진 ──
   on('admin:setTeam', ['admin'], ({ teamId, name, capitalId }) => {
-    const t = state.teams[teamId]; if (!t) throw new Error('없는 팀');
+    const t = state.teams[teamId]; if (!t) throw new Error('없는 팀이오');
     if (name !== undefined) t.name = String(name).slice(0, 20);
     if (capitalId !== undefined) t.capitalId = capitalId;
     addLog(state, 'admin', 'setTeam', { teamId, name, capitalId });
@@ -119,7 +119,7 @@ io.on('connection', socket => {
     if (state.phase === 'reveal') addLog(state, 'system', 'reveal', { battles: resolveReveal(state, graph).length });
     if (state.phase === 'settle') {
       const pending = (state.battles ?? []).filter(b => b.status !== 'done');
-      if (pending.length) { state.phase = 'battle'; throw new Error(`결과가 안 들어간 전투가 ${pending.length}개 있어요`); }
+      if (pending.length) { state.phase = 'battle'; throw new Error(`결과가 안 들어간 전투가 ${pending.length}개 남았소`); }
       addLog(state, 'system', 'income', settleIncome(state, graph));
     }
     if (state.phase === 'ended') state.fame = computeFame(state, graph);
@@ -129,7 +129,7 @@ io.on('connection', socket => {
     addLog(state, 'admin', 'phase', { round: state.round, phase: state.phase });
   });
   on('admin:dealOracles', ['admin'], () => {
-    if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있어요');
+    if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있소');
     dealOracles(state, ORACLE_CARDS);
     addLog(state, 'admin', 'dealOracles', {});
   });
@@ -142,9 +142,9 @@ io.on('connection', socket => {
     state.notice = t ? { text: t, at: Date.now() } : null;
   });
   on('admin:setTeamPin', ['admin'], ({ teamId, pin }) => {
-    if (!state.teams[teamId]) throw new Error('없는 팀');
+    if (!state.teams[teamId]) throw new Error('없는 팀이오');
     const p = String(pin ?? '').trim();
-    if (p.length < 4) throw new Error('비밀번호는 4자 이상이어야 해요');
+    if (p.length < 4) throw new Error('비밀번호는 4자 이상이어야 하오');
     PINS.teams[teamId] = p; savePins();
     for (const s of io.sockets.sockets.values()) if (s.data.who?.teamId === teamId) s.disconnect(true); // 기존 접속 끊기
     addLog(state, 'admin', 'setTeamPin', { teamId });
@@ -156,12 +156,12 @@ io.on('connection', socket => {
   });
   on('admin:restoreJson', ['admin'], ({ json }) => {
     const s = typeof json === 'string' ? JSON.parse(json) : json;
-    if (!s?.teams || !s?.regions) throw new Error('오디세이아 백업 파일이 아니에요');
+    if (!s?.teams || !s?.regions) throw new Error('오디세이아 백업 파일이 아니오');
     state = s;
     addLog(state, 'admin', 'restoreJson', {});
   });
   on('admin:reset', ['admin'], ({ confirm }) => {
-    if (confirm !== '초기화') throw new Error('확인 문구가 필요해요');
+    if (confirm !== '초기화') throw new Error('확인 문구를 넣으시오');
     const names = Object.fromEntries(Object.values(state.teams).map(t => [t.id, { name: t.name, capitalId: t.capitalId }]));
     state = createState();
     for (const [id, v] of Object.entries(names)) Object.assign(state.teams[id], v); // 팀 이름·수도는 유지
@@ -179,15 +179,15 @@ io.on('connection', socket => {
 
   // ── 팀 ──
   on('team:buy', ['team'], ({ type }) => {
-    if (state.phase !== 'plan') throw new Error('작전·외교 단계에서만 살 수 있어요');
-    const u = RULES.units[type]; if (!u) throw new Error('없는 병종');
+    if (state.phase !== 'plan') throw new Error('부대는 작전·외교 때만 모집할 수 있소');
+    const u = RULES.units[type]; if (!u) throw new Error('없는 병종이오');
     const t = state.teams[who.teamId];
-    if (t.drachma < u.cost) throw new Error('드라크마가 부족해요');
+    if (t.drachma < u.cost) throw new Error('드라크마가 모자라오');
     // 방어 부대는 무료라서, 지킬 땅 수보다 많이 받을 수 없게 막는다
     if (type === 'defense') {
       const lands = Object.values(state.regions).filter(r => r.owner === who.teamId).length;
       const have = t.units.filter(x => x.type === 'defense').length;
-      if (have >= lands) throw new Error(lands ? `방어 부대는 우리 땅 수(${lands}곳)만큼만 받을 수 있어요` : '지킬 땅이 아직 없어요');
+      if (have >= lands) throw new Error(lands ? `방어 부대는 우리 땅 수(${lands}곳)만큼만 모을 수 있소` : '지킬 땅이 아직 없소');
     }
     t.drachma -= u.cost;
     t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
@@ -224,7 +224,7 @@ io.on('connection', socket => {
 
   // ── 스핑크스의 수수께끼: 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 승인 ──
   on('staff:sphinx', ['team'], ({ staffPin, correct, target, info }) => {
-    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
+    if (staffPin !== PINS.staff) throw new Error('운영진 비밀번호가 틀렸소');
     const r = sphinxAttempt(state, who.teamId, { correct: !!correct, target, info });
     addLog(state, `staff@${who.teamId}`, 'sphinx', { correct: !!correct, target, info });
     return r;
@@ -232,29 +232,29 @@ io.on('connection', socket => {
 
   // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──
   on('staff:raidResult', ['team'], ({ staffPin, battleId, ranking }) => {
-    if (staffPin !== PINS.staff) throw new Error('운영진 PIN이 맞지 않아요');
-    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    if (staffPin !== PINS.staff) throw new Error('운영진 비밀번호가 틀렸소');
+    if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = (state.battles ?? []).find(x => x.id === battleId);
-    if (!b || b.kind !== 'raid' || b.defender !== who.teamId) throw new Error('우리 수도 침공 전투가 아니에요');
+    if (!b || b.kind !== 'raid' || b.defender !== who.teamId) throw new Error('우리 수도를 노린 전투가 아니오');
     recordResult(state, battleId, { ranking });
     addLog(state, `staff@${who.teamId}`, 'raidResult', { battleId, ranking });
   });
 
   // ── 전장 (운영진도 가능) ──
   on('battle:result', ['arena', 'admin'], ({ battleId, result }) => {
-    if (state.phase !== 'battle') throw new Error('전투 단계에서만 결과를 넣을 수 있어요');
+    if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = recordResult(state, battleId, result);
     addLog(state, who.role, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
   });
 
   // ── 원정 스테이션 ──
   on('station:answer', ['station', 'admin'], ({ teamId, level, correct, card }) => {
-    if (state.phase !== 'battle') throw new Error('원정은 전투·원정 단계에서만 열려요');
-    if (!state.teams[teamId]) throw new Error('팀을 골라 주세요');
+    if (state.phase !== 'battle') throw new Error('원정은 전투·원정 때만 열리오');
+    if (!state.teams[teamId]) throw new Error('팀을 고르시오');
     // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
     const key = card ? `${level}-${String(card).trim()}` : null;
     const used = (state.cardsUsed ??= {})[teamId] ??= [];
-    if (key && used.includes(key)) throw new Error(`이 팀은 ${card}번 카드를 이미 풀었어요`);
+    if (key && used.includes(key)) throw new Error(`이 팀은 ${card}번 카드를 이미 풀었소`);
     const r = expeditionAnswer(state, teamId, level, !!correct);
     if (key) used.push(key);
     addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, card: card ?? null, paid: r.paid });

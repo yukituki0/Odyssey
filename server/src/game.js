@@ -91,6 +91,21 @@ export function resolveReveal(s, graph) {
 
 // ───────── 전투 결과 입력 ─────────
 // multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / quiz: { win: bool }
+// 미니게임 배정: 지형별 목록에서 아직 안 한 것부터 차례로. 다 쓰면 처음부터 다시
+export function assignGames(s) {
+  const lists = s.config.minigames ?? {};
+  const used = (s.gameUsed ??= {});
+  for (const b of s.battles ?? []) {
+    if (b.kind !== 'multi' && b.kind !== 'raid') continue;
+    const list = lists[b.arena] ?? [];
+    if (!list.length) continue;
+    const u = (used[b.arena] ??= []);
+    let avail = list.filter(g => !u.includes(g));
+    if (!avail.length) { u.length = 0; avail = list; }
+    b.game = avail[0]; u.push(b.game);
+  }
+}
+
 export function recordResult(s, battleId, result) {
   const b = s.battles.find(x => x.id === battleId);
   if (!b) throw new Error('없는 전투요');
@@ -102,6 +117,11 @@ export function recordResult(s, battleId, result) {
     if (r.length !== b.teams.length || !b.teams.every(t => r.includes(t))) throw new Error('참가 팀 전체의 순위를 넣으시오');
     s.regions[b.target].owner = r[0];
     r.forEach((id, i) => { T(id).drachma += RULES.battleReward[i + 1] ?? 0; });
+    b.indemnity = {};
+    r.slice(1).forEach((id, i) => { // 배상금: 진 팀이 1등에게
+      const pay = Math.min(RULES.indemnity[i + 2] ?? 0, Math.max(T(id).drachma, 0));
+      if (pay) { T(id).drachma -= pay; T(r[0]).drachma += pay; b.indemnity[id] = pay; }
+    });
     b.ranking = r; b.winner = r[0];
   } else if (b.kind === 'quiz') {
     if (typeof result.win !== 'boolean') throw new Error('정답 여부를 넣으시오');

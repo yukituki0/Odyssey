@@ -93,8 +93,33 @@ function BattlesTab({ state, send, flash }) {
   return (
     <>
       <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투 때만 넣을 수 있소' : ''}</p>
-      <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}</div>
+      <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash}
+        games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.arena] ?? []) : undefined}
+        onGame={async (battleId, game) => flash(await send('admin:setGame', { battleId, game }), '미니게임을 바꿨소')} />)}</div>
     </>
+  )
+}
+
+// 미니게임 목록: 지형별로 한 줄에 하나. 공개 때 전투마다 아직 안 한 것부터 위에서 차례로 배정
+const ARENA_GAMES = [['plain', '평야 (몸쓰기)'], ['mountain', '산 (두뇌)'], ['island', '섬 (과학)'], ['capital', '수도 약탈전']]
+function MinigameSetup({ state, send, flash }) {
+  const M = state.full.config.minigames ?? {}
+  const used = state.full.gameUsed ?? {}
+  const [text, setText] = useState(() => Object.fromEntries(ARENA_GAMES.map(([k]) => [k, (M[k] ?? []).join('\n')])))
+  const save = async k => flash(await send('admin:setMinigames', { arena: k, list: text[k].split('\n') }), '저장했소')
+  return (
+    <section>
+      <h3>미니게임 목록 <small>한 줄에 하나 · 위에서부터 겹치지 않게 차례로 배정 · 다 쓰면 처음부터</small></h3>
+      <div className="mg-grid">
+        {ARENA_GAMES.map(([k, v]) => (
+          <div key={k} className="mg">
+            <b>{v}</b>
+            <textarea rows={6} value={text[k]} onChange={e => setText(t => ({ ...t, [k]: e.target.value }))} />
+            <div className="row"><small>{(M[k] ?? []).length}개 · 쓴 것 {(used[k] ?? []).length}개</small><button className="mini" onClick={() => save(k)}>저장</button></div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -152,6 +177,8 @@ function SetupTab({ state, send, flash }) {
         <button className="mini" disabled={state.phase !== 'lobby'} onClick={async () => flash(await send('admin:dealOracles'), '신탁 카드 배분')}>무작위로 나눠주기</button>
         <small> 게임 시작 전에만 · 다시 누르면 새로 섞이오</small>
       </section>
+
+      <MinigameSetup {...{ state, send, flash }} />
 
       <section>
         <h3>라운드·시간 (분)</h3>
@@ -242,7 +269,7 @@ export default function AdminPage({ state, send }) {
       <main className="a-main">
         <aside className="a-map">
           <GameMap regions={state.regions} teams={state.teams} highlight={new Set((state.full.battles ?? []).filter(b => b.status !== 'done').map(b => b.target))} />
-          <div className="a-online">{['screen', 'arena'].map(r => <span key={r} className={state.presence?.[r] ? 'on' : ''}>{{ screen: '공개 화면', arena: '전장' }[r]} {state.presence?.[r] ?? 0}</span>)}</div>
+          <div className="a-online">{['screen', 'arena', 'staff'].map(r => <span key={r} className={state.presence?.[r] ? 'on' : ''}>{{ screen: '공개 화면', arena: '전장', staff: '수도 전담' }[r]} {state.presence?.[r] ?? 0}</span>)}</div>
         </aside>
         <section className="a-panel">
           <nav className="a-tabs">{TABS.map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}</nav>

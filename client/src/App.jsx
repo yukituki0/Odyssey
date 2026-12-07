@@ -6,27 +6,28 @@ import ScreenPage from './ScreenPage.jsx'
 import AdminPage from './AdminPage.jsx'
 import GuideArt from './GuideArt.jsx'
 import ArenaPage from './ArenaPage.jsx'
+import StaffPage from './StaffPage.jsx'
 
 // 화면 5종. 지금은 뼈대만: 로그인 → 서버 상태 받기까지 확인용.
 const ROLES = {
-  team: '나라 지휘소', admin: '올림포스 운영 본부', arena: '전장', screen: '공개 화면',
+  team: '나라 지휘소', admin: '올림포스 운영 본부', arena: '전장', staff: '수도 전담 운영진', screen: '공개 화면',
 }
 
 function Login({ role, onLogin }) {
   const [pin, setPin] = useState('')
   const [teamId, setTeamId] = useState('t1')
   const [teams, setTeams] = useState(null)
-  useEffect(() => { if (role === 'team') fetch('/api/teams').then(r => r.json()).then(setTeams).catch(() => {}) }, [role])
+  useEffect(() => { if (role === 'team' || role === 'staff') fetch('/api/teams').then(r => r.json()).then(setTeams).catch(() => {}) }, [role])
   return (
     <form className="card login" onSubmit={e => { e.preventDefault(); onLogin({ role, pin, teamId }) }}>
       <div className="login-title">오디세이아</div>
       <h1>{ROLES[role]}</h1>
-      {role === 'team' && (
+      {(role === 'team' || role === 'staff') && (
         <select value={teamId} onChange={e => setTeamId(e.target.value)}>
           {(teams ?? [1, 2, 3, 4, 5, 6, 7].map(i => ({ id: `t${i}`, name: `${i}팀` }))).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       )}
-      <input type="password" placeholder={role === 'team' ? '나라 비밀번호' : '비밀번호'} value={pin} onChange={e => setPin(e.target.value)} autoComplete="off" />
+      <input type="password" placeholder={role === 'team' ? '나라 비밀번호' : role === 'staff' ? '운영진 비밀번호' : '비밀번호'} value={pin} onChange={e => setPin(e.target.value)} autoComplete="off" />
       <button>입장하시오</button>
     </form>
   )
@@ -44,6 +45,7 @@ function Screen({ role }) {
   if (role === 'screen') return <ScreenPage state={state} />
   if (role === 'admin') return <AdminPage state={state} send={send} />
   if (role === 'arena') return <ArenaPage state={state} send={send} />
+  if (role === 'staff') return <StaffPage state={state} send={send} />
   return (
     <div className="card">
       <h1>{ROLES[role]}</h1>

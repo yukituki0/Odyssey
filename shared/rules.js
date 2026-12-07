@@ -20,6 +20,7 @@ export const RULES = {
     island: 2, // 섬 1곳 / 라운드 (영토 +1 대신)
   },
   battleReward: { 1: 3, 2: 1 }, // 다팀전 순위 보상
+  indemnity: {}, // 다팀전 배상금: 순위별로 1등에게 내는 드라크마 (있는 만큼만)
 
   study: { // 문제 풀이: 주둔 인원이 팀 자리에서 팀 전담 운영진의 문제를 풀어 드라크마 벌기. 정답 n개당 1
     easy: 3, normal: 2, hard: 1,

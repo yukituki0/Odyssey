@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, map } from '../src/state.js';
-import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, computeFame } from '../src/game.js';
+import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, assignGames, studyAnswer, computeFame } from '../src/game.js';
 
 const graph = buildGraph(map);
 const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'];
@@ -253,4 +253,29 @@ test('동점 순위: 명성 → 땅 → 약탈 → 남은 돈', () => {
   s.teams.t3.drachma = 9; s.teams.t4.drachma = 9;
   const g = computeFame(s, graph);
   assert.equal(g.t3.rank, g.t4.rank);                                     // 다 같으면 공동
+});
+
+test('미니게임: 지형별로 겹치지 않게 차례로, 다 쓰면 처음부터', () => {
+  const s = setup();
+  s.config.minigames = { plain: ['가', '나'], island: ['섬1'] };
+  const B = (id, arena, kind = 'multi') => ({ id, arena, kind, teams: [], status: 'pending' });
+  s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz')];
+  assignGames(s);
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '나', '섬1', null, null]);
+  s.battles = [B('f', 'plain')]; assignGames(s);
+  assert.equal(s.battles[0].game, '가');
+});
+
+test('다팀전 배상금: 진 팀이 1등에게, 가진 만큼만', async () => {
+  const { RULES } = await import('../../shared/rules.js');
+  const keep = RULES.indemnity; RULES.indemnity = { 2: 2, 3: 3 };
+  try {
+    const s = setup();
+    s.teams.t1.drachma = 0; s.teams.t2.drachma = 5; s.teams.t3.drachma = 1;
+    s.battles = [{ id: 'x', kind: 'multi', target: 'thrace', teams: ['t1', 't2', 't3'], status: 'pending' }];
+    const b = recordResult(s, 'x', { ranking: ['t1', 't2', 't3'] });
+    assert.deepEqual(b.indemnity, { t2: 2, t3: 1 });
+    assert.equal(s.teams.t1.drachma, 0 + RULES.battleReward[1] + 3);
+    assert.equal(s.teams.t3.drachma, 0);
+  } finally { RULES.indemnity = keep; }
 });

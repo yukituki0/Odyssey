@@ -1,5 +1,4 @@
 // 팀 화면: 팀 노트북 1대에서 쓰는 메인 화면 (가로 1366px 이상 기준)
-import BattleResult from './BattleResult.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import { RULES } from '../../shared/rules.js'
@@ -222,44 +221,6 @@ function OracleTab({ state, send, flash }) {
   )
 }
 
-// ── 운영진 탭: 팀 전담 운영진이 운영진 비밀번호로 입력 (문제 풀이 채점, 단독 진입 문제, 수도 약탈전) ──
-function StaffTab({ state, send, flash }) {
-  const me = state.me
-  const [pin, setPin] = useState('')
-  const [card, setCard] = useState('')
-  const S = RULES.study
-  const st = me.study?.round === state.round ? me.study : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }
-  const study = async (level, correct) => {
-    const r = await send('staff:study', { staffPin: pin, level, correct, card: card || undefined })
-    flash(r, correct ? (r.study?.paid ? '정답! 드라크마 1개를 벌었소' : '정답이오') : '오답이오')
-    if (r.ok) setCard('')
-  }
-  const staffSend = (event, payload) => send('staff:battleResult', { staffPin: pin, ...payload })
-  const mine = (state.battles ?? []).filter(b => (b.kind === 'quiz' && b.teams[0] === me.id) || (b.kind === 'raid' && b.defender === me.id))
-  const LV = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]
-  return (
-    <div className="tab-body">
-      <p className="note">팀 전담 운영진만 쓰는 곳이오.</p>
-      <input type="password" inputMode="numeric" placeholder="운영진 비밀번호" value={pin} onChange={e => setPin(e.target.value)} />
-
-      <h3>문제 풀이 <small>이번 라운드 {st.earned}/{S.capPerRound} 드라크마 · 작전·외교와 전투 때</small></h3>
-      <p className="note">쉬움 {S.easy}개 · 보통 {S.normal}개 · 어려움 {S.hard}개를 맞히면 드라크마 1개.</p>
-      <input placeholder="카드 번호 (선택)" value={card} onChange={e => setCard(e.target.value)} />
-      {LV.map(([k, v]) => (
-        <div key={k} className="row">
-          <b style={{ minWidth: 64 }}>{v}</b><small>{st.count[k]}/{S[k]}</small>
-          <button className="mini ok" onClick={() => study(k, true)}>정답</button>
-          <button className="mini" onClick={() => study(k, false)}>오답</button>
-        </div>
-      ))}
-
-      <h3>이 자리에서 판정할 전투</h3>
-      {!mine.length && <p className="note">없소. 빈 땅에 혼자 들어가면 여기서 문제 1개, 우리 수도가 공격받으면 여기서 수비전을 하오.</p>}
-      {mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} />)}
-    </div>
-  )
-}
-
 export default function TeamPage({ state, send }) {
   const [tab, setTab] = useState('orders')
   const [picking, setPicking] = useState(null) // { unitId, type, from }
@@ -306,7 +267,7 @@ export default function TeamPage({ state, send }) {
         </section>
         <aside className="panel">
           <nav className="tabs">
-            {[['orders', '작전'], ['diplomacy', '외교'], ['oracle', '신탁'], ['staff', '운영진']].map(([k, v]) => {
+            {[['orders', '작전'], ['diplomacy', '외교'], ['oracle', '신탁']].map(([k, v]) => {
               const badge = k === 'diplomacy' ? (state.channels ?? []).filter(c => c.invited.includes(me.id)).length : 0
               return <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}{badge > 0 && <span className="badge">{badge}</span>}</button>
             })}
@@ -314,7 +275,6 @@ export default function TeamPage({ state, send }) {
           {tab === 'orders' && <OrdersTab {...{ state, send, draft, picking, setPicking, flash }} />}
           {tab === 'diplomacy' && <DiplomacyTab {...{ state, send, flash }} />}
           {tab === 'oracle' && <OracleTab {...{ state, send, flash }} />}
-          {tab === 'staff' && <StaffTab {...{ state, send, flash }} />}
         </aside>
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}

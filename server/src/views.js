@@ -35,6 +35,10 @@ export function viewFor(s, who, presence = {}) {
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };
     }
+    case 'staff': {
+      const t = s.teams[who.teamId];
+      return { ...common(s), role: 'staff', me: { id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null } };
+    }
     case 'arena':
     case 'screen':
     default:

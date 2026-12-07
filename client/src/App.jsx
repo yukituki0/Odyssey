@@ -4,6 +4,7 @@ import { useGame } from './useGame.js'
 import TeamPage from './TeamPage.jsx'
 import ScreenPage from './ScreenPage.jsx'
 import AdminPage from './AdminPage.jsx'
+import GuideArt from './GuideArt.jsx'
 import ArenaPage from './ArenaPage.jsx'
 import StationPage from './StationPage.jsx'
 
@@ -68,6 +69,7 @@ export default function App() {
   return (
     <Routes location={loc}>
       <Route path="/" element={<Home />} />
+      <Route path="/guide-art" element={<GuideArt />} />
       {Object.keys(ROLES).map(r => <Route key={r} path={`/${r}`} element={<Screen key={r} role={r} />} />)}
     </Routes>
   )

@@ -71,7 +71,7 @@ test('방어 안 한 땅은 자동 점령', () => {
   assert.equal(b.kind, 'auto'); assert.equal(s.regions.pindus.owner, 't1');
 });
 
-test('결과 입력: 다팀전 보상, 수도 약탈 성공/실패', () => {
+test('결과 입력: 다팀전 보상·배상금, 수도 약탈 성공/실패', () => {
   const s = setup();
   submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'thrace' }]);
   submitOrders(s, graph, 't2', [{ unitId: give(s, 't2', 'infantry'), from: 'troy', to: 'thrace' }]);
@@ -80,8 +80,8 @@ test('결과 입력: 다팀전 보상, 수도 약탈 성공/실패', () => {
   const [b] = resolveReveal(s, graph);
   recordResult(s, b.id, { ranking: ['t2', 't1'] });
   assert.equal(s.regions.thrace.owner, 't2');
-  assert.equal(s.teams.t2.drachma, before.t2 + 3);
-  assert.equal(s.teams.t1.drachma, before.t1 + 1);
+  assert.equal(s.teams.t2.drachma, before.t2 + 1 + 2); // 1등 +1, 배상금 2
+  assert.equal(s.teams.t1.drachma, before.t1 - 2);
   assert.throws(() => recordResult(s, b.id, { ranking: ['t1', 't2'] }), /이미/);
 
   const r = setup();

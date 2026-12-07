@@ -36,7 +36,7 @@ const STYLES = ['aggressive', 'balanced', 'defensive'];
 function botTurn(s, t, style) {
   const owned = () => Object.keys(s.regions).filter(id => s.regions[id].owner === t.id);
   const origins = () => [t.capitalId, ...owned()];
-  const maxUnits = 3; // 출전 인원(9명 중 주둔 1·원정 2 남기면 부대 최대 3개 정도)
+  const maxUnits = Number(process.env.UNITS ?? 3); // 라운드당 부대 수 상한
   const plans = [];
 
   // 1) 방어: 가진 땅 중 일부를 지킨다
@@ -127,7 +127,10 @@ function playGame() {
       units: s.battles.length,
       owned: Object.values(s.regions).filter(x => x.owner).length,
       raids: s.battles.filter(b => b.kind === 'raid').length,
+      games: s.battles.filter(b => b.kind === 'multi' || (!process.env.NOSTAFF && b.kind === 'staff')).length,
+      maxArena: Math.max(0, ...['plain', 'mountain', 'island'].map(a => s.battles.filter(b => (b.kind === 'multi' || b.kind === 'staff') && b.arena === a).length)),
     });
+    gameHist[Math.min(perRound.at(-1).games, 12)] = (gameHist[Math.min(perRound.at(-1).games, 12)] ?? 0) + 1;
   }
   s.phase = 'ended';
   const fame = computeFame(s, graph);
@@ -135,6 +138,7 @@ function playGame() {
 }
 
 // ───────── 실행 ─────────
+const gameHist = {};
 const agg = { byCap: {}, winsByCap: {}, winsByStyle: {}, gamesByStyle: {}, fameTotals: [], margins: [], perRound: [], tie: 0, endDrachma: [], oracleRate: {}, oracleN: {}, centerOwned: 0, zero: 0 };
 for (let g = 0; g < GAMES; g++) {
   const { fame, perRound, teams, s } = playGame();
@@ -153,7 +157,7 @@ for (let g = 0; g < GAMES; g++) {
   }
   if (s.regions[graph.center].owner) agg.centerOwned++;
   agg.margins.push(top - second);
-  perRound.forEach((p, i) => { const a = (agg.perRound[i] ??= { drachma: 0, units: 0, owned: 0, raids: 0 }); for (const k in p) a[k] += p[k] / GAMES; });
+  perRound.forEach((p, i) => { const a = (agg.perRound[i] ??= { drachma: 0, units: 0, owned: 0, raids: 0, games: 0, maxArena: 0 }); for (const k in p) a[k] += p[k] / GAMES; });
 }
 
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -161,7 +165,8 @@ const pct = x => `${(x * 100).toFixed(1)}%`;
 const name = id => graph.node[id]?.name ?? id;
 console.log(`\n=== ${GAMES}판 · ${ROUNDS}라운드 · 시작 드라크마 ${RULES.startDrachma} ===\n`);
 console.log('라운드별 평균 (팀 평균 드라크마 / 전투 수 / 주인 있는 지역 / 수도 침공)');
-agg.perRound.forEach((p, i) => console.log(`  ${i + 1}R  Δ${p.drachma.toFixed(1)}  전투 ${p.units.toFixed(1)}  점령 ${p.owned.toFixed(1)}/11  침공 ${p.raids.toFixed(2)}`));
+agg.perRound.forEach((p, i) => console.log(`  ${i + 1}R  Δ${p.drachma.toFixed(1)}  전투 ${p.units.toFixed(1)}  미니게임 ${p.games.toFixed(1)} (한 전장 최대 ${p.maxArena.toFixed(1)})  점령 ${p.owned.toFixed(1)}/11  침공 ${p.raids.toFixed(2)}`));
+console.log('라운드당 미니게임 수 분포(전장 운영진이 맡는 다팀전·운영진전):', Object.entries(gameHist).map(([k, v]) => `${k}개 ${pct(v / (GAMES * ROUNDS))}`).join(' · '));
 console.log('\n수도별 우승 확률 (공평하면 모두 14.3% 근처)');
 for (const c of CAPS) { const b = agg.byCap[c]; console.log(`  ${name(c).padEnd(5)} ${pct((agg.winsByCap[c] ?? 0) / GAMES)}   (끝날 때 땅 ${(b.terr / b.n).toFixed(2)} · 약탈 ${(b.raids / b.n).toFixed(2)} · 약탈당함 ${(b.raided / b.n).toFixed(2)})`); }
 console.log('\n성향별 우승 확률 (한 팀이 그 성향일 때, 공평하면 14.3%)');

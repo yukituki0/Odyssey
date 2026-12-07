@@ -15,6 +15,16 @@ export default function GuideArt() {
   const U = RULES.units
   return (
     <div className="ga">
+      {/* 노션 커버 (1500×600) */}
+      <section id="cover" className="ga-cover">
+        <div className="gc-title">오디세이아</div>
+        <div className="gc-sub">에게해 일곱 왕국의 전쟁</div>
+        <div className="gc-flags">
+          {['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'].map((c, i) => <Flag key={c} capital={c} color={teamColor(`t${i + 1}`)} size={120} />)}
+        </div>
+      </section>
+      {/* 노션 아이콘 (로고) */}
+      <section id="logo" className="ga-logo"><div className="gl-ring"><Drachma size={210} /></div></section>
       {/* 1. 목표 */}
       <Card id="goal" title="이기는 법: 전쟁이 끝날 때 명성이 가장 높은 나라">
         <div className="ga-row">

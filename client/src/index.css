@@ -474,3 +474,10 @@ body:has(.login) .card.login { margin: 0; width: min(420px, 92vw); }
 .ga-role-d { white-space: pre-line; font-size: 20px; line-height: 1.45; }
 .ga-flags { display: flex; justify-content: space-between; }
 .ga-flag { display: grid; justify-items: center; gap: 2px; } .ga-flag b { font-size: 22px; } .ga-flag span { font-size: 15px; color: var(--ink-soft); }
+.ga-cover { width: 1500px; height: 600px; box-sizing: border-box; position: relative; display: grid; place-content: center; justify-items: center; gap: 10px;
+  background: radial-gradient(ellipse at 50% 45%, #22170f55, #120c07ee 75%), url(/map-base.jpg) center / cover; border-bottom: 8px solid var(--bronze); }
+.gc-title { font-family: 'Hahmlet', serif; font-weight: 900; font-size: 150px; line-height: 1; color: var(--gold-text); text-shadow: 0 6px 0 #000, 0 0 40px #e9c46a66; letter-spacing: .06em; }
+.gc-sub { font-weight: 700; font-size: 34px; color: #e8d6ac; letter-spacing: .4em; text-shadow: 0 2px 0 #000; }
+.gc-flags { display: flex; gap: 34px; margin-top: 28px; filter: drop-shadow(0 8px 10px #000c); }
+.ga-logo { width: 256px; height: 256px; display: grid; place-items: center; background: transparent; }
+.gl-ring { width: 240px; height: 240px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(#3a2a1c, #120c07); box-shadow: inset 0 0 0 6px var(--bronze), 0 6px 14px #000a; }

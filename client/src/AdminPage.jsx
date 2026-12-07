@@ -10,7 +10,7 @@ import { RULES, ORACLE_CARDS } from '../../shared/rules.js'
 import map from '../../shared/map.json'
 
 const CAPITALS = map.nodes.filter(n => n.type === 'capital')
-const LABEL = { nextPhase: '단계 넘기기', adjust: '드라크마 조정', setTeam: '팀 설정', seatBonus: '자리 보너스', dealOracles: '신탁 배분', reset: '초기화', restore: '되돌리기', restoreJson: '파일 복구', result: '전투 결과', raidResult: '수도 침공 결과' }
+const LABEL = { nextPhase: '단계 넘기기', adjust: '드라크마 조정', setTeam: '팀 설정', seatBonus: '자리 보너스', dealOracles: '신탁 배분', reset: '초기화', restore: '되돌리기', restoreJson: '파일 복구', result: '전투 결과', study: '문제 풀이' }
 const fmt = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 function Controls({ state, send, flash }) {
@@ -77,7 +77,7 @@ function TeamsTab({ state, send, flash }) {
               </td>
               <td><small>{owned.join(', ') || '—'}</small></td>
               <td><small>{ORACLE_CARDS.find(c => c.id === t.oracleId)?.text ?? '—'}</small></td>
-              <td><small>약탈 {t.stats.raids} · 피약탈 {t.stats.raided} · 외교 {t.stats.channelsOpened} · 봉헌 {t.stats.offerings ?? 0}{t.expedition?.round === F.round ? ` · 원정 ${t.expedition.earned}` : ''}</small></td>
+              <td><small>약탈 {t.stats.raids} · 피약탈 {t.stats.raided} · 외교 {t.stats.channelsOpened} · 봉헌 {t.stats.offerings ?? 0}{t.study?.round === F.round ? ` · 문제 ${t.study.earned}` : ''}</small></td>
             </tr>
           )
         })}
@@ -92,7 +92,7 @@ function BattlesTab({ state, send, flash }) {
   const left = battles.filter(b => b.status !== 'done').length
   return (
     <>
-      <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투·원정 때만 넣을 수 있소' : ''}</p>
+      <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투 때만 넣을 수 있소' : ''}</p>
       <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}</div>
     </>
   )
@@ -132,7 +132,7 @@ function SetupTab({ state, send, flash }) {
         <h3>접속 주소 {!state.publicUrl && <small>터널이 꺼져 있소 · 같은 와이파이에서만 접속 가능</small>}</h3>
         {state.publicUrl && (
           <div className="qr-row">
-            {[['/team', '팀 화면'], ['/screen', '공개 화면'], ['/arena', '전장 (패드)'], ['/station', '원정 (패드)']].map(([p, l]) => <JoinQR key={p} url={state.publicUrl} path={p} size={120} label={l} />)}
+            {[['/team', '팀 화면'], ['/screen', '공개 화면'], ['/arena', '전장 (패드)']].map(([p, l]) => <JoinQR key={p} url={state.publicUrl} path={p} size={120} label={l} />)}
           </div>
         )}
       </section>
@@ -242,7 +242,7 @@ export default function AdminPage({ state, send }) {
       <main className="a-main">
         <aside className="a-map">
           <GameMap regions={state.regions} teams={state.teams} highlight={new Set((state.full.battles ?? []).filter(b => b.status !== 'done').map(b => b.target))} />
-          <div className="a-online">{['screen', 'arena', 'station'].map(r => <span key={r} className={state.presence?.[r] ? 'on' : ''}>{{ screen: '공개 화면', arena: '전장', station: '원정' }[r]} {state.presence?.[r] ?? 0}</span>)}</div>
+          <div className="a-online">{['screen', 'arena'].map(r => <span key={r} className={state.presence?.[r] ? 'on' : ''}>{{ screen: '공개 화면', arena: '전장' }[r]} {state.presence?.[r] ?? 0}</span>)}</div>
         </aside>
         <section className="a-panel">
           <nav className="a-tabs">{TABS.map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}</nav>

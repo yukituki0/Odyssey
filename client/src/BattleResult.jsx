@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { NODE } from './GameMap.jsx'
 import { teamColor } from './theme.js'
 
-const KIND = { multi: '다팀전', staff: '운영진전', raid: '수도 침공', auto: '무혈 점령' }
+const KIND = { multi: '다팀전', quiz: '단독 진입 · 문제', raid: '수도 침공', auto: '무혈 점령' }
 const ARENA = { plain: '평야', mountain: '산', island: '섬', capital: '수도' }
 
 export default function BattleResult({ battle: b, teams, send, flash, event = 'battle:result' }) {
@@ -29,14 +29,14 @@ export default function BattleResult({ battle: b, teams, send, flash, event = 'b
       {b.status === 'done' ? (
         <div className="br-result">
           {b.ranking ? b.ranking.map((id, i) => <span key={id} className="br-chip" style={{ '--c': teamColor(id) }}><i>{i + 1}</i>{name(id)}</span>)
-            : b.kind === 'staff' ? (b.winner ? `${name(b.winner)} 점령` : `${name(b.teams[0])} 점령 실패`)
+            : b.kind === 'quiz' ? (b.winner ? `${name(b.winner)} 점령` : `${name(b.teams[0])} 점령 실패`)
             : `${name(b.winner)} 점령`}
         </div>
-      ) : b.kind === 'staff' ? (
+      ) : b.kind === 'quiz' ? (
         <div className="br-staff">
-          <span className="br-chip" style={{ '--c': teamColor(b.teams[0]) }}>{name(b.teams[0])}</span> vs 운영진
-          <button className="mini ok" onClick={() => submit({ win: true })}>팀 승리</button>
-          <button className="mini" onClick={() => submit({ win: false })}>팀 패배</button>
+          <span className="br-chip" style={{ '--c': teamColor(b.teams[0]) }}>{name(b.teams[0])}</span> 문제 1개
+          <button className="mini ok" onClick={() => submit({ win: true })}>정답 · 점령</button>
+          <button className="mini" onClick={() => submit({ win: false })}>오답</button>
         </div>
       ) : (
         <>

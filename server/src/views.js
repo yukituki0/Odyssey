@@ -35,12 +35,6 @@ export function viewFor(s, who, presence = {}) {
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };
     }
-    case 'station':
-      // 원정 진행 상황만 (드라크마 등 다른 정보는 주지 않음)
-      return {
-        ...common(s), role: 'station',
-        expedition: Object.fromEntries(Object.values(s.teams).map(t => [t.id, t.expedition?.round === s.round ? t.expedition : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }])),
-      };
     case 'arena':
     case 'screen':
     default:

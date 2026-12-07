@@ -8,7 +8,7 @@ const capitalOwner = (s, nodeId) => Object.values(s.teams).find(t => t.capitalId
 const ownerOf = (s, nodeId) => s.regions[nodeId]?.owner ?? capitalOwner(s, nodeId);
 
 // ───────── 명령 검사 ─────────
-// order: { unitId, from, to }  (방어 부대는 from 없이 to만)
+// order: { unitId, from, to }   우리 땅으로 보내면 그 땅을 지키는 것
 export function validateOrder(s, graph, teamId, order) {
   const t = s.teams[teamId];
   const unit = t.units.find(u => u.id === order.unitId);
@@ -16,10 +16,6 @@ export function validateOrder(s, graph, teamId, order) {
   const to = order.to;
   if (!graph.node[to]) throw new Error('없는 땅이오');
 
-  if (unit.type === 'defense') {
-    if (s.regions[to]?.owner !== teamId) throw new Error('방어 부대는 우리 땅에만 보낼 수 있소');
-    return;
-  }
   const from = order.from;
   if (!(from === t.capitalId || s.regions[from]?.owner === teamId)) throw new Error('수도나 우리 땅에서만 출발할 수 있소');
   if (!reachable(graph, from, unit.type).has(to)) throw new Error(`${RULES.units[unit.type].name}(으)로는 거기까지 갈 수 없소`);
@@ -59,7 +55,7 @@ export function clearOrder(s, teamId, unitId) {
 // ───────── 공개: 명령 → 전투 목록 ─────────
 // 전투 종류
 //  multi : 2팀 이상 → 순위 입력, 1등이 차지
-//  staff : 주인 없는 땅에 1팀 → 운영진과 대결, 이기면 차지
+//  quiz  : 주인 없는 땅에 1팀 → 팀 전담 운영진의 문제 1개, 맞히면 차지 (전장에 가지 않음)
 //  raid  : 남의 수도 침공 → 공격 팀마다 성공/실패
 //  auto  : 주인이 방어 안 한 땅에 1팀 → 자동 점령 (미니게임 없음)
 export function resolveReveal(s, graph) {
@@ -69,7 +65,7 @@ export function resolveReveal(s, graph) {
     for (const o of orders) {
       const unit = t.units.find(u => u.id === o.unitId);
       const slot = (at[o.to] ??= { attackers: new Set(), defended: false });
-      if (unit.type === 'defense' || s.regions[o.to]?.owner === teamId) slot.defended = true;
+      if (s.regions[o.to]?.owner === teamId) slot.defended = true;
       else slot.attackers.add(teamId);
     }
   }
@@ -86,7 +82,7 @@ export function resolveReveal(s, graph) {
     else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
     else if (owner) battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
-    else battles.push({ ...base, kind: 'staff', teams: atk });
+    else battles.push({ ...base, kind: 'quiz', teams: atk });
   }
   s.battles = battles;
   for (const b of battles) if (b.kind === 'auto') s.regions[b.target].owner = b.winner;
@@ -94,7 +90,7 @@ export function resolveReveal(s, graph) {
 }
 
 // ───────── 전투 결과 입력 ─────────
-// multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / staff: { win: bool }
+// multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / quiz: { win: bool }
 export function recordResult(s, battleId, result) {
   const b = s.battles.find(x => x.id === battleId);
   if (!b) throw new Error('없는 전투요');
@@ -107,8 +103,8 @@ export function recordResult(s, battleId, result) {
     s.regions[b.target].owner = r[0];
     r.forEach((id, i) => { T(id).drachma += RULES.battleReward[i + 1] ?? 0; });
     b.ranking = r; b.winner = r[0];
-  } else if (b.kind === 'staff') {
-    if (typeof result.win !== 'boolean') throw new Error('승패를 넣으시오');
+  } else if (b.kind === 'quiz') {
+    if (typeof result.win !== 'boolean') throw new Error('정답 여부를 넣으시오');
     if (result.win) s.regions[b.target].owner = b.teams[0];
     b.winner = result.win ? b.teams[0] : null;
   } else if (b.kind === 'raid') {
@@ -157,15 +153,15 @@ export function settleIncome(s, graph) {
   return report;
 }
 
-// ───────── 원정 스테이션 ─────────
-export function expeditionAnswer(s, teamId, level, correct) {
-  const per = RULES.expedition[level];
+// ───────── 문제 풀이 (주둔 인원, 팀 자리에서) ─────────
+export function studyAnswer(s, teamId, level, correct) {
+  const per = RULES.study[level];
   if (!per) throw new Error('난이도는 easy/normal/hard 중 하나여야 하오');
   const t = s.teams[teamId];
-  const ex = (t.expedition ??= { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
+  const ex = (t.study ??= { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
   if (ex.round !== s.round) Object.assign(ex, { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
   if (!correct) return { paid: 0, ...ex };
-  if (ex.earned >= RULES.expedition.capPerRound) throw new Error(`이번 라운드 원정 상한(${RULES.expedition.capPerRound})에 도달했소`);
+  if (ex.earned >= RULES.study.capPerRound) throw new Error(`이번 라운드 문제 풀이 상한(${RULES.study.capPerRound})에 도달했소`);
   ex.count[level] += 1;
   let paid = 0;
   if (ex.count[level] >= per) { ex.count[level] -= per; t.drachma += 1; ex.earned += 1; paid = 1; }

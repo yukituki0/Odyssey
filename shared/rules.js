@@ -9,9 +9,10 @@ export const RULES = {
     infantry: { name: '보병', cost: 2, route: 'land', range: 1 },
     cavalry: { name: '기병', cost: 3, route: 'land', range: 2 },
     ship: { name: '함선', cost: 3, route: 'sea', range: 2 }, // 기병과 대칭: 뱃길 2칸 (섬 수도 쏠림 보정)
-    defense: { name: '방어 부대', cost: 0, route: 'any', range: Infinity }, // 무료, 자기 영토 어디든. 대신 출전 인원(2명)이 필요
   },
+  // 방어 전용 부대는 없다. 우리 땅으로 부대를 보내면 그 땅을 지킨다.
   maxPerUnit: 2, // 부대당 최대 인원
+  maxUnitsPerRound: 2, // 라운드당 모집할 수 있는 부대 수 (전장 미니게임 수를 줄이려고)
 
   income: {
     capital: 2, // 수도 기본 수입 / 라운드
@@ -20,7 +21,7 @@ export const RULES = {
   },
   battleReward: { 1: 3, 2: 1 }, // 다팀전 순위 보상
 
-  expedition: { // 원정: 정답 n개당 드라크마 1
+  study: { // 문제 풀이: 주둔 인원이 팀 자리에서 팀 전담 운영진의 문제를 풀어 드라크마 벌기. 정답 n개당 1
     easy: 3, normal: 2, hard: 1,
     capPerRound: 4,
   },
@@ -52,7 +53,7 @@ export const RULES = {
     { id: 'plan', name: '작전·외교', seconds: 7 * 60 },
     { id: 'orders', name: '명령 제출', seconds: 2 * 60 },
     { id: 'reveal', name: '공개', seconds: 2 * 60 },
-    { id: 'battle', name: '전투·원정', seconds: 10 * 60 },
+    { id: 'battle', name: '전투', seconds: 10 * 60 },
     { id: 'settle', name: '정산', seconds: 4 * 60 },
   ],
   rounds: 6,

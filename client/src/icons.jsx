@@ -114,7 +114,7 @@ export function Eye({ size = 32 }) {
   )
 }
 
-export const UNIT_ICON = { infantry: Helmet, cavalry: Horse, ship: Galley, defense: Shield }
+export const UNIT_ICON = { infantry: Helmet, cavalry: Horse, ship: Galley }
 export function UnitIcon({ type, size }) { const C = UNIT_ICON[type] ?? Helmet; return <C size={size} /> }
 
 // 실제 드라크마 은화 사진 (아테네 테트라드라크마, 기원전 454~415년. CC0, Wikimedia Commons "Athens owl coin.jpg")

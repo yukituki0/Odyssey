@@ -8,7 +8,7 @@
 |---|---|
 | `shared/` | 지도(`map.json`)와 규칙 수치(`rules.js`). 서버·화면이 함께 씀 |
 | `server/` | Node.js + Socket.IO 게임 서버. 상태는 `server/data/state.json`에 자동 저장 |
-| `client/` | React(Vite) 화면 5종: `/team` `/admin` `/arena` `/station` `/screen` |
+| `client/` | React(Vite) 화면 5종: `/team` `/admin` `/arena` `/screen` |
 | `tools/` | 지도 렌더링(`render-map.mjs`)과 공평성 검증(`verify-map.mjs`) |
 | `docs/` | 지도 이미지 |
 

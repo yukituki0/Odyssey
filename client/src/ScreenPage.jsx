@@ -7,7 +7,7 @@ import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
 
 const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방' }
-const KIND = { multi: '다팀전', staff: '운영진전', raid: '수도 침공', auto: '무혈 점령' }
+const KIND = { multi: '다팀전', quiz: '단독 진입', raid: '수도 침공', auto: '무혈 점령' }
 
 function TeamChip({ team, rank }) {
   if (!team) return null
@@ -74,9 +74,9 @@ export default function ScreenPage({ state }) {
                       <div className="s-b-teams">
                         {b.kind === 'raid' && <><TeamChip team={team(b.defender)} /><span className="vs">수비</span></>}
                         {(b.ranking ?? b.teams).filter(id => id !== b.defender).map((id, i) => <TeamChip key={id} team={team(id)} rank={b.ranking ? b.ranking.indexOf(id) + 1 : null} />)}
-                        {b.kind === 'staff' && <span className="vs">vs 운영진</span>}
+                        {b.kind === 'quiz' && <span className="vs">문제 1개</span>}
                       </div>
-                      {b.status === 'done' && b.kind === 'staff' && <div className="s-b-res">{b.winner ? `${team(b.winner)?.name} 점령` : '점령 실패'}</div>}
+                      {b.status === 'done' && b.kind === 'quiz' && <div className="s-b-res">{b.winner ? `${team(b.winner)?.name} 점령` : '점령 실패'}</div>}
                     </div>
                   ))}
                 </div>

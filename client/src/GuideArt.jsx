@@ -1,5 +1,5 @@
 // 학생용 규칙서(노션)에 넣을 그림들. /guide-art 에서 렌더링해 캡처한다.
-import { Helmet, Horse, Galley, Shield, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
+import { Helmet, Horse, Galley, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
 import { RULES } from '../../shared/rules.js'
 import { teamColor } from './theme.js'
 
@@ -49,7 +49,7 @@ export default function GuideArt() {
             ['작전·외교', '7분', '부대 모집\n밀사·봉헌', '#7b2d26'],
             ['명령 제출', '2분', '어디로 갈지\n몰래 정하기', '#6b4a17'],
             ['공개', '2분', '모든 나라의\n진군이 드러남', '#1f5566'],
-            ['전투·원정', '10분', '미니게임\n문제 풀이', '#3f5f22'],
+            ['전투', '10분', '미니게임\n문제 풀이', '#3f5f22'],
             ['정산', '4분', '땅 주인 결정\n수입 받기', '#4a4a4a'],
           ].map(([n, t, d, c], i) => (
             <div key={n} className="ga-step" style={{ '--c': c }}>
@@ -64,13 +64,12 @@ export default function GuideArt() {
       </Card>
 
       {/* 3. 부대 */}
-      <Card id="units" title="부대 — 라운드마다 새로 모집, 쓰면 사라짐">
+      <Card id="units" title="부대 — 라운드마다 2개까지, 쓰면 사라짐">
         <div className="ga-row">
           {[
             [<Helmet key="1" size={84} />, '보병', U.infantry.cost, '걸어서 1칸'],
             [<Horse key="2" size={84} />, '기병', U.cavalry.cost, '걸어서 2칸'],
             [<Galley key="3" size={84} />, '함선', U.ship.cost, '배로 2칸 · 섬'],
-            [<Shield key="4" size={84} />, '방어 부대', 0, '우리 땅 어디든'],
           ].map(([ic, n, c, m]) => (
             <div key={n} className="ga-unit">
               <div className="ga-ic">{ic}</div>
@@ -121,7 +120,7 @@ export default function GuideArt() {
         <div className="ga-money">
           <div className="ga-col in">
             <h3>버는 법</h3>
-            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳', '+1'], ['매 라운드 섬 1곳', '+2'], ['전투 1등 / 2등', '+3 / +1'], ['원정대 문제 풀이', '라운드당 최대 +4'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
+            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳', '+1'], ['매 라운드 섬 1곳', '+2'], ['전투 1등 / 2등', '+3 / +1'], ['주둔 문제 풀이', '라운드당 최대 +4'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
           </div>
           <div className="ga-coin"><Drachma size={150} /></div>
           <div className="ga-col out">
@@ -149,9 +148,8 @@ export default function GuideArt() {
       <Card id="roles" title="우리 나라 사람들의 역할">
         <div className="ga-row">
           {[
-            ['주둔', '1명 이상 · 필수', '컴퓨터 담당\n외교·명령\n수도 지키기'],
+            ['주둔', '1명 이상 · 필수', '컴퓨터·외교·명령\n자리에서 문제 풀어\n드라크마 벌기'],
             ['출전', '부대마다 2명', '전장에서\n미니게임'],
-            ['원정', '0~4명', '원정 스테이션에서\n문제 풀어 돈 벌기'],
           ].map(([n, c, d]) => (
             <div key={n} className="ga-role"><div className="ga-role-n">{n}</div><div className="ga-role-c">{c}</div><div className="ga-role-d">{d}</div></div>
           ))}

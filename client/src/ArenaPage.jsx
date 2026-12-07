@@ -4,7 +4,7 @@ import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { TERRAIN } from './theme.js'
 
-const ARENAS = [['plain', '평야'], ['mountain', '산'], ['island', '섬'], ['capital', '수도'], ['all', '전체']]
+const ARENAS = [['plain', '평야'], ['mountain', '산'], ['island', '섬'], ['all', '전체']]
 
 export default function ArenaPage({ state, send }) {
   const [arena, setArenaRaw] = useState(() => { try { return sessionStorage.getItem('odyssey-arena') ?? 'all' } catch { return 'all' } })
@@ -13,7 +13,7 @@ export default function ArenaPage({ state, send }) {
   const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
   const time = useCountdown(state)
   const phase = state.phases.find(p => p.id === state.phase)?.name ?? (state.phase === 'lobby' ? '시작 전' : '종료')
-  const list = (state.battles ?? []).filter(b => b.kind !== 'auto' && (arena === 'all' || b.arena === arena))
+  const list = (state.battles ?? []).filter(b => b.kind === 'multi' && (arena === 'all' || b.arena === arena)) // 전장은 다팀전만
     .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
   const color = TERRAIN[arena]?.color ?? 'var(--wine)'
 
@@ -25,7 +25,7 @@ export default function ArenaPage({ state, send }) {
       </header>
       <nav className="m-seg">{ARENAS.map(([k, v]) => <button key={k} className={arena === k ? 'on' : ''} onClick={() => setArena(k)}>{v}</button>)}</nav>
       <main className="m-body">
-        {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투·원정</b> 때만 넣을 수 있소.</p>}
+        {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
         {list.length === 0 ? <p className="m-empty">이 전장에 배정된 전투가 없소</p>
           : list.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}
       </main>

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
 import { viewFor } from './views.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
-import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from './game.js';
+import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, computeFame } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 3000;
 // 역할별 PIN. 실제 값은 server/pins.json (커밋하지 않음), 없으면 개발용 기본값.
 const PINS = (() => {
   try { return JSON.parse(fs.readFileSync(new URL('../pins.json', import.meta.url))); }
-  catch { return { admin: '0000', arena: '1111', station: '2222', screen: '3333', staff: '5555', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
+  catch { return { admin: '0000', arena: '1111', screen: '3333', staff: '5555', teams: { t1: '1001', t2: '1002', t3: '1003', t4: '1004', t5: '1005', t6: '1006', t7: '1007' } }; }
 })();
 
 const app = express();
@@ -85,7 +85,7 @@ io.on('connection', socket => {
 
   // 요청 처리 공통: 실패하면 이유를 돌려준다.
   // 되돌릴 수 있게, 운영진·결과 입력 조작 직전에 백업을 남긴다
-  const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:raidResult)$/;
+  const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:battleResult)$/;
   const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
     if (typeof ack !== 'function') ack = () => {};
     if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없소' });
@@ -185,12 +185,8 @@ io.on('connection', socket => {
     const u = RULES.units[type]; if (!u) throw new Error('없는 병종이오');
     const t = state.teams[who.teamId];
     if (t.drachma < u.cost) throw new Error('드라크마가 모자라오');
-    // 방어 부대는 무료라서, 지킬 땅 수보다 많이 받을 수 없게 막는다
-    if (type === 'defense') {
-      const lands = Object.values(state.regions).filter(r => r.owner === who.teamId).length;
-      const have = t.units.filter(x => x.type === 'defense').length;
-      if (have >= lands) throw new Error(lands ? `방어 부대는 우리 땅 수(${lands}곳)만큼만 모을 수 있소` : '지킬 땅이 아직 없소');
-    }
+    // 라운드당 부대 수 상한 (전장 미니게임 수 조절)
+    if (t.units.length >= RULES.maxUnitsPerRound) throw new Error(`부대는 한 라운드에 ${RULES.maxUnitsPerRound}개까지만 모을 수 있소`);
     t.drachma -= u.cost;
     t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
     addLog(state, who.teamId, 'buy', { type });
@@ -232,14 +228,30 @@ io.on('connection', socket => {
     return r;
   });
 
-  // ── 수도 침공 결과: 수비 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 입력 ──
-  on('staff:raidResult', ['team'], ({ staffPin, battleId, ranking }) => {
+  // ── 팀 전담 운영진: 팀 기기에서 운영진 PIN으로 입력 ──
+  //  빈 땅 단독 진입(quiz)은 그 팀 자리에서, 수도 약탈(raid)은 수비 팀 자리에서 판정
+  on('staff:battleResult', ['team'], ({ staffPin, battleId, result }) => {
     if (staffPin !== PINS.staff) throw new Error('운영진 비밀번호가 틀렸소');
     if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = (state.battles ?? []).find(x => x.id === battleId);
-    if (!b || b.kind !== 'raid' || b.defender !== who.teamId) throw new Error('우리 수도를 노린 전투가 아니오');
-    recordResult(state, battleId, { ranking });
-    addLog(state, `staff@${who.teamId}`, 'raidResult', { battleId, ranking });
+    const mine = b && ((b.kind === 'quiz' && b.teams[0] === who.teamId) || (b.kind === 'raid' && b.defender === who.teamId));
+    if (!mine) throw new Error('이 자리에서 판정할 전투가 아니오');
+    recordResult(state, battleId, result ?? {});
+    addLog(state, `staff@${who.teamId}`, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
+  });
+
+  // 문제 풀이: 주둔 인원이 푼 문제를 팀 전담 운영진이 채점
+  on('staff:study', ['team'], ({ staffPin, level, correct, card }) => {
+    if (staffPin !== PINS.staff) throw new Error('운영진 비밀번호가 틀렸소');
+    if (!['plan', 'battle'].includes(state.phase)) throw new Error('문제 풀이는 작전·외교와 전투 때만 하오');
+    // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
+    const key = card ? `${level}-${String(card).trim()}` : null;
+    const used = (state.cardsUsed ??= {})[who.teamId] ??= [];
+    if (key && used.includes(key)) throw new Error(`이 나라는 ${card}번 카드를 이미 풀었소`);
+    const r = studyAnswer(state, who.teamId, level, !!correct);
+    if (key) used.push(key);
+    addLog(state, `staff@${who.teamId}`, 'study', { level, correct: !!correct, card: card ?? null, paid: r.paid });
+    return { study: r };
   });
 
   // ── 전장 (운영진도 가능) ──
@@ -249,19 +261,6 @@ io.on('connection', socket => {
     addLog(state, who.role, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
   });
 
-  // ── 원정 스테이션 ──
-  on('station:answer', ['station', 'admin'], ({ teamId, level, correct, card }) => {
-    if (state.phase !== 'battle') throw new Error('원정은 전투·원정 때만 열리오');
-    if (!state.teams[teamId]) throw new Error('팀을 고르시오');
-    // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
-    const key = card ? `${level}-${String(card).trim()}` : null;
-    const used = (state.cardsUsed ??= {})[teamId] ??= [];
-    if (key && used.includes(key)) throw new Error(`이 팀은 ${card}번 카드를 이미 풀었소`);
-    const r = expeditionAnswer(state, teamId, level, !!correct);
-    if (key) used.push(key);
-    addLog(state, who.role, 'expedition', { teamId, level, correct: !!correct, card: card ?? null, paid: r.paid });
-    return { expedition: r };
-  });
 });
 
 server.listen(

@@ -6,11 +6,10 @@ import ScreenPage from './ScreenPage.jsx'
 import AdminPage from './AdminPage.jsx'
 import GuideArt from './GuideArt.jsx'
 import ArenaPage from './ArenaPage.jsx'
-import StationPage from './StationPage.jsx'
 
 // 화면 5종. 지금은 뼈대만: 로그인 → 서버 상태 받기까지 확인용.
 const ROLES = {
-  team: '나라 지휘소', admin: '올림포스 운영 본부', arena: '전장', station: '원정 스테이션', screen: '공개 화면',
+  team: '나라 지휘소', admin: '올림포스 운영 본부', arena: '전장', screen: '공개 화면',
 }
 
 function Login({ role, onLogin }) {
@@ -45,7 +44,6 @@ function Screen({ role }) {
   if (role === 'screen') return <ScreenPage state={state} />
   if (role === 'admin') return <AdminPage state={state} send={send} />
   if (role === 'arena') return <ArenaPage state={state} send={send} />
-  if (role === 'station') return <StationPage state={state} send={send} />
   return (
     <div className="card">
       <h1>{ROLES[role]}</h1>

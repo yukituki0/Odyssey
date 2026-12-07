@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, map } from '../src/state.js';
-import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, expeditionAnswer, computeFame } from '../src/game.js';
+import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, computeFame } from '../src/game.js';
 
 const graph = buildGraph(map);
 const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'];
@@ -47,19 +47,19 @@ test('공개 → 전투 종류 판정', () => {
   const s = setup();
   s.regions.arcadia.owner = 't4'; // 미케네 팀 땅
   s.regions.taygetus.owner = 't5';
-  // 아르카디아: t5 공격, t4 방어 → multi
+  // 아르카디아: t5 공격, 주인 t4가 자기 땅으로 보병 보냄(지키기) → multi
   submitOrders(s, graph, 't5', [{ unitId: give(s, 't5', 'infantry'), from: 'sparta', to: 'arcadia' }, { unitId: give(s, 't5', 'infantry'), from: 'sparta', to: 'taygetus' }]);
-  submitOrders(s, graph, 't4', [{ unitId: give(s, 't4', 'defense'), to: 'arcadia' }]);
+  submitOrders(s, graph, 't4', [{ unitId: give(s, 't4', 'infantry'), from: 'mycenae', to: 'arcadia' }]);
   // 타이게토스: t6 공격, 주인 t5는 자기 땅에 보병 보냄(방어로 취급) → multi
   submitOrders(s, graph, 't6', [{ unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'taygetus' }, { unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'elis' }]);
-  // 엘리스: 주인 없음, t6 혼자 → staff
+  // 엘리스: 주인 없음, t6 혼자 → quiz (팀 전담 운영진 문제)
   // 트라키아: 주인 없음, t1·t2 → multi
   submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'thrace' }]);
   submitOrders(s, graph, 't2', [{ unitId: give(s, 't2', 'infantry'), from: 'troy', to: 'thrace' }]);
   const b = Object.fromEntries(resolveReveal(s, graph).map(x => [x.target, x]));
   assert.equal(b.arcadia.kind, 'multi'); assert.deepEqual(b.arcadia.teams, ['t4', 't5']);
   assert.equal(b.taygetus.kind, 'multi'); assert.deepEqual(b.taygetus.teams.sort(), ['t5', 't6']);
-  assert.equal(b.elis.kind, 'staff');
+  assert.equal(b.elis.kind, 'quiz');
   assert.equal(b.thrace.kind, 'multi'); assert.equal(b.thrace.arena, 'plain');
 });
 
@@ -102,7 +102,7 @@ test('결과 입력: 다팀전 보상, 수도 약탈 성공/실패', () => {
   assert.equal(r.teams.t1.stats.raids, 1);
 });
 
-test('정산 수입, 원정 환전·상한, 명성', () => {
+test('정산 수입, 문제 풀이 환전·상한, 명성', () => {
   const s = setup();
   s.regions.thrace.owner = 't1'; s.regions.rhodes.owner = 't1'; s.regions.delphi.owner = 't1';
   const d = s.teams.t1.drachma;
@@ -110,10 +110,10 @@ test('정산 수입, 원정 환전·상한, 명성', () => {
   assert.equal(s.teams.t1.drachma, d + 6);
 
   const e = setup();
-  expeditionAnswer(e, 't1', 'easy', true); expeditionAnswer(e, 't1', 'easy', true);
-  assert.equal(expeditionAnswer(e, 't1', 'easy', true).paid, 1);
-  for (let i = 0; i < 3; i++) expeditionAnswer(e, 't1', 'hard', true);
-  assert.throws(() => expeditionAnswer(e, 't1', 'hard', true), /상한/);
+  studyAnswer(e, 't1', 'easy', true); studyAnswer(e, 't1', 'easy', true);
+  assert.equal(studyAnswer(e, 't1', 'easy', true).paid, 1);
+  for (let i = 0; i < 3; i++) studyAnswer(e, 't1', 'hard', true);
+  assert.throws(() => studyAnswer(e, 't1', 'hard', true), /상한/);
 
   s.teams.t1.stats.raids = 1;
   const f = computeFame(s, graph).t1;

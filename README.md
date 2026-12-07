@@ -46,5 +46,5 @@ node tools/festival.mjs
 
 ## 이미지 출처
 
-- 드라크마 동전(`client/public/drachma*.png`): 아테네 테트라드라크마 은화(기원전 454~415년) 사진, 犬飼裕一(yuichi), CC0 — [Wikimedia Commons: Athens owl coin.jpg](https://commons.wikimedia.org/wiki/File:Athens_owl_coin.jpg)
+- 드라크마 동전(`client/public/drachma*.png`, `docs/guide/logo.png`): 아테네 테트라드라크마 은화(기원전 5세기), 아테네 화폐 박물관 소장품 사진, Odysses, CC BY-SA 4.0 — [Wikimedia Commons: Athens tetradrachm.jpg](https://commons.wikimedia.org/wiki/File:Athens_tetradrachm.jpg). 배경을 지우고 앞·뒷면을 따로 잘라 씀
 - 해안선: Natural Earth (퍼블릭 도메인)

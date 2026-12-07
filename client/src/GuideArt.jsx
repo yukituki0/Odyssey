@@ -24,7 +24,7 @@ export default function GuideArt() {
         </div>
       </section>
       {/* 노션 아이콘 (로고) */}
-      <section id="logo" className="ga-logo"><div className="gl-ring"><Drachma size={210} /></div></section>
+      <section id="logo" className="ga-logo"><Drachma size={236} style={{ filter: "drop-shadow(0 6px 10px #0008)" }} /></section>
       {/* 1. 목표 */}
       <Card id="goal" title="이기는 법: 전쟁이 끝날 때 명성이 가장 높은 나라">
         <div className="ga-row">

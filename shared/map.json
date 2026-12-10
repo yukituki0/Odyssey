@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "note": "좌표는 실제 위경도(근사치). type: capital | border | center | adventure. terrain: plain | mountain | island",
+  "nodes": [
+    { "id": "phthia",   "name": "프티아",   "type": "capital", "hero": "아킬레우스",   "lat": 39.17, "lon": 22.37 },
+    { "id": "troy",     "name": "트로이",   "type": "capital", "hero": "헥토르",       "lat": 39.96, "lon": 26.24 },
+    { "id": "knossos",  "name": "크노소스", "type": "capital", "hero": "이도메네우스", "lat": 35.30, "lon": 25.16 },
+    { "id": "mycenae",  "name": "미케네",   "type": "capital", "hero": "아가멤논",     "lat": 37.73, "lon": 22.76 },
+    { "id": "sparta",   "name": "스파르타", "type": "capital", "hero": "메넬라오스",   "lat": 37.07, "lon": 22.43 },
+    { "id": "pylos",    "name": "필로스",   "type": "capital", "hero": "네스토르",     "lat": 37.03, "lon": 21.69 },
+    { "id": "ithaca",   "name": "이타카",   "type": "capital", "hero": "오디세우스",   "lat": 38.37, "lon": 20.72 },
+
+    { "id": "thrace",   "name": "트라키아 평야", "type": "border", "terrain": "plain",    "lat": 40.95, "lon": 24.60 },
+    { "id": "rhodes",   "name": "로도스섬",      "type": "border", "terrain": "island",   "lat": 36.20, "lon": 28.00 },
+    { "id": "naxos",    "name": "낙소스섬",      "type": "border", "terrain": "island",   "lat": 37.08, "lon": 25.45 },
+    { "id": "arcadia",  "name": "아르카디아",    "type": "border", "terrain": "plain",    "lat": 37.58, "lon": 22.2 },
+    { "id": "taygetus", "name": "타이게토스산",  "type": "border", "terrain": "mountain", "lat": 36.82, "lon": 22.22 },
+    { "id": "elis",     "name": "엘리스(올림피아)", "type": "border", "terrain": "plain", "lat": 37.64, "lon": 21.63 },
+    { "id": "pindus",   "name": "핀도스산맥",    "type": "border", "terrain": "mountain", "lat": 39.60, "lon": 21.20 },
+
+    { "id": "delphi",   "name": "델포이",   "type": "center", "terrain": "mountain", "lat": 38.48, "lon": 22.50 },
+
+    { "id": "cyclops",  "name": "키클롭스의 섬", "type": "adventure", "terrain": "island", "lat": 37.75, "lon": 15.00 },
+    { "id": "circe",    "name": "키르케의 섬",   "type": "adventure", "terrain": "island", "lat": 41.22, "lon": 13.07 }
+  ],
+  "edges": [
+    { "a": "phthia",  "b": "thrace",   "route": "land" },
+    { "a": "troy",    "b": "thrace",   "route": "land" },
+    { "a": "troy",    "b": "rhodes",   "route": "sea" },
+    { "a": "knossos", "b": "rhodes",   "route": "sea" },
+    { "a": "knossos", "b": "naxos",    "route": "sea" },
+    { "a": "mycenae", "b": "naxos",    "route": "sea" },
+    { "a": "mycenae", "b": "arcadia",  "route": "land" },
+    { "a": "sparta",  "b": "arcadia",  "route": "land" },
+    { "a": "sparta",  "b": "taygetus", "route": "land" },
+    { "a": "pylos",   "b": "taygetus", "route": "land" },
+    { "a": "knossos", "b": "taygetus", "route": "sea", "note": "크레타–라코니아 뱃길(키테라 해협). 크노소스 쏠림 보정" },
+    { "a": "pylos",   "b": "elis",     "route": "land" },
+    { "a": "ithaca",  "b": "elis",     "route": "sea" },
+    { "a": "ithaca",  "b": "pindus",   "route": "sea" },
+    { "a": "phthia",  "b": "pindus",   "route": "land" },
+
+    { "a": "delphi", "b": "thrace",   "route": "land" },
+    { "a": "delphi", "b": "rhodes",   "route": "sea" },
+    { "a": "delphi", "b": "naxos",    "route": "sea" },
+    { "a": "delphi", "b": "arcadia",  "route": "land" },
+    { "a": "delphi", "b": "taygetus", "route": "land" },
+    { "a": "delphi", "b": "elis",     "route": "land" },
+    { "a": "delphi", "b": "pindus",   "route": "land" }
+  ],
+  "rules": {
+    "adventureSeaFromAllCapitals": true,
+    "adventureIslandsLinked": true
+  }
+}

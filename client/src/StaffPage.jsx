@@ -1,0 +1,62 @@
+// 수도 전담 운영진 화면 (운영진 폰·패드): 맡은 나라 자리에서 하는 판정을 모두 여기서 입력
+//  - 문제 풀이 채점 (주둔 인원이 드라크마 벌기)
+//  - 빈 땅 단독 진입 문제 (이 나라만 빈 땅에 들어감)
+//  - 수도 약탈전 (이 나라 수도가 공격받음)
+import { useState } from 'react'
+import BattleResult from './BattleResult.jsx'
+import { useCountdown } from './TeamPage.jsx'
+import { RULES } from '../../shared/rules.js'
+
+const LV = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]
+
+export default function StaffPage({ state, send }) {
+  const me = state.me
+  const [toast, setToast] = useState(null)
+  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
+  const [card, setCard] = useState('')
+  const time = useCountdown(state)
+  const phase = state.phases.find(p => p.id === state.phase)?.name ?? (state.phase === 'lobby' ? '시작 전' : '종료')
+  const S = RULES.study
+  const st = me.study?.round === state.round ? me.study : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }
+  const canStudy = ['plan', 'battle'].includes(state.phase)
+
+  const study = async (level, correct) => {
+    const r = await send('staff:study', { level, correct, card: card || undefined })
+    flash(r, correct ? (r.study?.paid ? '정답 · 드라크마 1개 지급' : '정답') : '오답')
+    if (r.ok) setCard('')
+  }
+  const staffSend = (_event, payload) => send('staff:battleResult', payload)
+  const mine = (state.battles ?? []).filter(b => (b.kind === 'quiz' && b.teams[0] === me.id) || (b.kind === 'raid' && b.defender === me.id))
+    .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
+
+  return (
+    <div className="mobile staff">
+      <header className="m-top" style={{ '--c': 'var(--bronze)' }}>
+        <div><b>{me.name}</b><small>수도 전담 · {state.round}R · {phase}</small></div>
+        <div className="m-timer">{time ?? '—'}</div>
+      </header>
+      <main className="m-body">
+        <section className="m-sec">
+          <h3 className="m-h">이 자리에서 판정할 전투</h3>
+          {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
+          {!mine.length ? <p className="m-empty">없소. 빈 땅에 이 나라만 들어가면 문제 1개, 이 나라 수도가 공격받으면 수도 약탈전이 여기 뜨오.</p>
+            : mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} />)}
+        </section>
+
+        <section className="m-sec">
+          <h3 className="m-h">문제 풀이 <small>이번 라운드 {st.earned}/{S.capPerRound} 드라크마</small></h3>
+          <p className="m-note">쉬움 {S.easy}개 · 보통 {S.normal}개 · 어려움 {S.hard}개를 맞히면 드라크마 1개. 작전·외교와 전투 때만.</p>
+          <input className="m-input" inputMode="numeric" placeholder="카드 번호 (선택, 같은 카드 두 번 금지)" value={card} onChange={e => setCard(e.target.value)} />
+          {LV.map(([k, v]) => (
+            <div key={k} className="m-row">
+              <b>{v}</b><small>{st.count[k]}/{S[k]}</small>
+              <button className="mini ok" disabled={!canStudy} onClick={() => study(k, true)}>정답</button>
+              <button className="mini" disabled={!canStudy} onClick={() => study(k, false)}>오답</button>
+            </div>
+          ))}
+        </section>
+      </main>
+      {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
+    </div>
+  )
+}

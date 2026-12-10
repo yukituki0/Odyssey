@@ -6,7 +6,7 @@ import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
 
-const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방' }
+const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방 (수비 나라 자리)', quiz: '단독 진입 (각 나라 자리에서 문제)' }
 const KIND = { multi: '다팀전', quiz: '단독 진입', raid: '수도 침공', auto: '무혈 점령' }
 
 function TeamChip({ team, rank }) {
@@ -45,7 +45,7 @@ export default function ScreenPage({ state }) {
 
   const battles = state.battles ?? []
   const pending = new Set(battles.filter(b => b.status !== 'done').map(b => b.target))
-  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => b.arena === a && b.kind !== 'auto')]).filter(([, l]) => l.length)
+  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => (a === 'quiz' ? b.kind === 'quiz' : b.arena === a && b.kind !== 'auto' && b.kind !== 'quiz'))]).filter(([, l]) => l.length)
   const autos = battles.filter(b => b.kind === 'auto')
 
   return (
@@ -71,6 +71,7 @@ export default function ScreenPage({ state }) {
                   {list.map(b => (
                     <div key={b.id} className={`s-battle ${b.status}`}>
                       <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{KIND[b.kind]}</span>{b.status === 'done' ? <em>완료</em> : <em className="wait">대기</em>}</div>
+                      {b.game && <div className="s-b-game">{b.game}</div>}
                       <div className="s-b-teams">
                         {b.kind === 'raid' && <><TeamChip team={team(b.defender)} /><span className="vs">수비</span></>}
                         {(b.ranking ?? b.teams).filter(id => id !== b.defender).map((id, i) => <TeamChip key={id} team={team(id)} rank={b.ranking ? b.ranking.indexOf(id) + 1 : null} />)}

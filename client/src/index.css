@@ -505,3 +505,5 @@ body:has(.login) .card.login { margin: 0; width: min(420px, 92vw); }
 
 .mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .mg { display: grid; gap: 6px; } .mg textarea { font: inherit; padding: 8px; resize: vertical; }
+
+.s-b-game { font-size: 15px; font-weight: 700; color: var(--wine); margin: 2px 0 4px; }

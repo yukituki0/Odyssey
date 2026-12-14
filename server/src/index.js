@@ -75,9 +75,11 @@ function commit() {
 io.use((socket, next) => {
   const { role, pin, teamId } = socket.handshake.auth ?? {};
   // staff = 수도(팀) 전담 운영진: 운영진 비밀번호 + 맡은 팀
-  const ok = role === 'team' ? PINS.teams?.[teamId] === pin && state.teams[teamId]
-    : role === 'staff' ? PINS.staff === pin && state.teams[teamId]
-    : PINS[role] === pin;
+  const isTeam = typeof teamId === 'string' && Object.hasOwn(state.teams, teamId);
+  const good = want => typeof pin === 'string' && pin !== '' && typeof want === 'string' && want === pin;
+  const ok = role === 'team' ? isTeam && good(Object.hasOwn(PINS.teams ?? {}, teamId) ? PINS.teams[teamId] : undefined)
+    : role === 'staff' ? isTeam && good(PINS.staff)
+    : ['admin', 'arena', 'screen'].includes(role) && good(PINS[role]);
   if (!ok) return next(new Error('비밀번호가 틀렸소'));
   socket.data.who = { role, teamId: role === 'team' || role === 'staff' ? teamId : null };
   next();
@@ -85,8 +87,9 @@ io.use((socket, next) => {
 
 io.on('connection', socket => {
   const who = socket.data.who;
-  broadcast(); // 새 기기 접속을 같은 팀 기기·운영진에게도 알림
-  socket.on('disconnect', broadcast);
+  const safeBroadcast = () => { try { broadcast(); } catch (e) { console.error('[화면 갱신 실패]', e.message); } };
+  safeBroadcast(); // 새 기기 접속을 같은 팀 기기·운영진에게도 알림
+  socket.on('disconnect', safeBroadcast);
 
   // 요청 처리 공통: 실패하면 이유를 돌려준다.
   // 되돌릴 수 있게, 운영진·결과 입력 조작 직전에 백업을 남긴다
@@ -112,7 +115,9 @@ io.on('connection', socket => {
     state.teams[teamId].drachma += Number(drachma);
     addLog(state, 'admin', 'adjust', { teamId, drachma, reason });
   });
-  on('admin:nextPhase', ['admin'], () => {
+  on('admin:nextPhase', ['admin'], ({ from, round } = {}) => {
+    // 두 번 눌러 단계를 건너뛰지 않게: 화면이 보고 있던 단계·라운드가 지금과 다르면 무시
+    if (from !== undefined && (from !== state.phase || round !== state.round)) throw new Error('이미 다음 단계로 넘어갔소');
     const ids = state.config.phases.map(p => p.id);
     if (state.phase === 'lobby' || state.phase === 'settle') {
       if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; state.fame = computeFame(state, graph); return; }
@@ -165,24 +170,32 @@ io.on('connection', socket => {
     const p = String(pin ?? '').trim();
     if (p.length < 4) throw new Error('비밀번호는 4자 이상이어야 하오');
     PINS.teams[teamId] = p; savePins();
-    for (const s of io.sockets.sockets.values()) if (s.data.who?.teamId === teamId) s.disconnect(true); // 기존 접속 끊기
+    for (const s of io.sockets.sockets.values()) if (s.data.who?.role === 'team' && s.data.who.teamId === teamId) s.disconnect(true); // 기존 접속 끊기
     addLog(state, 'admin', 'setTeamPin', { teamId });
   });
   on('admin:backup', ['admin'], () => ({ backup: state }));
   on('admin:restore', ['admin'], ({ id }) => {
-    state = readSnapshot(id);
-    addLog(state, 'admin', 'restore', { id });
+    const s = readSnapshot(id);
+    addLog(s, 'admin', 'restore', { id });
+    state = s;
+    if (state.phaseEndsAt) state.phaseEndsAt = Date.now() + 60 * 1000; // 시계는 1분으로 다시
   });
   on('admin:restoreJson', ['admin'], ({ json }) => {
     const s = typeof json === 'string' ? JSON.parse(json) : json;
-    if (!s?.teams || !s?.regions) throw new Error('오디세이아 백업 파일이 아니오');
+    const okShape = s && typeof s === 'object' && s.teams && s.regions && s.config?.phases && Number.isFinite(s.config?.rounds)
+      && Array.isArray(s.log) && Array.isArray(s.channels) && s.orders && typeof s.orders === 'object'
+      && Object.values(s.teams).every(t => t && Number.isFinite(t.drachma) && t.stats && Array.isArray(t.units ?? []));
+    if (!okShape) throw new Error('오디세이아 백업 파일이 아니오');
+    addLog(s, 'admin', 'restoreJson', {});
     state = s;
-    addLog(state, 'admin', 'restoreJson', {});
+    if (state.phaseEndsAt) state.phaseEndsAt = Date.now() + 60 * 1000; // 시계는 1분으로 다시 (운영진이 일시정지·조정)
   });
   on('admin:reset', ['admin'], ({ confirm }) => {
     if (confirm !== '초기화') throw new Error('확인 문구를 넣으시오');
     const names = Object.fromEntries(Object.values(state.teams).map(t => [t.id, { name: t.name, capitalId: t.capitalId }]));
+    const config = state.config;
     state = createState();
+    state.config = config; // 미니게임 목록·시간 설정도 유지
     for (const [id, v] of Object.entries(names)) Object.assign(state.teams[id], v); // 팀 이름·수도는 유지
     addLog(state, 'admin', 'reset', {});
   });
@@ -191,8 +204,9 @@ io.on('connection', socket => {
     else if (state.paused !== null) { state.phaseEndsAt = Date.now() + state.paused; state.paused = null; }
   });
   on('admin:config', ['admin'], ({ rounds, phases }) => {
-    if (rounds) state.config.rounds = Number(rounds);
-    if (phases) for (const p of state.config.phases) if (phases[p.id]) p.seconds = Number(phases[p.id]);
+    const n = v => { const x = Math.round(Number(v)); return Number.isFinite(x) && x > 0 ? x : null; };
+    if (rounds !== undefined && rounds !== '') { const r = n(rounds); if (!r || r > 20) throw new Error('라운드 수가 이상하오'); state.config.rounds = r; }
+    if (phases) for (const p of state.config.phases) if (phases[p.id] !== undefined && phases[p.id] !== '') { const sec = n(phases[p.id]); if (!sec || sec > 3600) throw new Error('시간(초)이 이상하오'); p.seconds = sec; }
     addLog(state, 'admin', 'config', { rounds, phases });
   });
 

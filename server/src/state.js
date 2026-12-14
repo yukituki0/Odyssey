@@ -41,13 +41,21 @@ export function createState() {
 }
 
 export function loadState() {
-  try { return JSON.parse(fs.readFileSync(FILE)); } catch { return createState(); }
+  let text;
+  try { text = fs.readFileSync(FILE, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return createState(); throw e; }
+  // 파일이 있는데 못 읽으면 새 게임으로 덮어쓰지 않고 멈춘다 (백업 data/snapshots/ 에서 되살리기)
+  try { return JSON.parse(text); } catch (e) { throw new Error(`state.json을 읽지 못했소 (${e.message}). data/snapshots/ 의 백업으로 바꾼 뒤 다시 켜시오`); }
 }
 
-let timer = null;
+let timer = null, latest = null, firstAt = 0;
 export function saveState(state) {
+  latest = state;
+  // 200ms 동안 변화가 없으면 저장. 계속 바뀌어도 1초 안에는 반드시 저장
+  if (timer && Date.now() - firstAt >= 1000) return;
+  if (!timer) firstAt = Date.now();
   clearTimeout(timer);
   timer = setTimeout(() => {
+    timer = null; const state = latest;
     try {
       fs.mkdirSync(DATA, { recursive: true });
       const tmp = new URL('state.json.tmp', DATA);

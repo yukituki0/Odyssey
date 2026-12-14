@@ -15,6 +15,8 @@ export function useGame(auth) {
     s.on('state', st => setState({ ...st, _recvAt: Date.now() }))
     s.on('connect_error', e => setError(e.message))
     s.on('connect', () => setError(null))
+    // 서버가 접속을 끊으면(비밀번호 변경 등) 자동으로 다시 붙지 않으므로 다시 시도하고, 안 되면 오류를 보여 준다
+    s.on('disconnect', reason => { if (reason === 'io server disconnect') { setError('접속이 끊겼소. 다시 로그인하시오'); s.connect() } })
     return () => s.close()
   }, [auth])
 

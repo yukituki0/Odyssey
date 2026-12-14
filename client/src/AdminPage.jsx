@@ -1,5 +1,5 @@
 // 운영진(총괄) 화면: 노트북 1대. 진행·팀 관리·전투 결과·공지·백업
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
@@ -26,9 +26,14 @@ function Controls({ state, send, flash, onLogout }) {
     : state.phase === 'ended' ? '종료됨'
     : state.phase === 'settle' ? (state.round >= state.rounds ? '게임 종료' : `${state.round + 1}라운드 시작`)
     : withRo(state.phases[phaseIdx + 1]?.name ?? '')
+  const [busy, setBusy] = useState(false)
   const next = async () => {
+    if (busy) return
     if (state.phase === 'settle' && state.round >= state.rounds && !confirm('게임을 끝내고 명성을 공개할까요?')) return
-    flash(await send('admin:nextPhase'), '다음 단계로 넘어갔소')
+    setBusy(true)
+    // 보고 있던 단계를 같이 보내서, 두 번 눌러도 한 단계만 넘어가게
+    flash(await send('admin:nextPhase', { from: state.phase, round: state.round }), '다음 단계로 넘어갔소')
+    setBusy(false)
   }
   return (
     <header className="a-top">
@@ -42,7 +47,7 @@ function Controls({ state, send, flash, onLogout }) {
         <SoundToggle className="a-sound" />
         <LogoutButton onLogout={onLogout} className="a-logout" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
-        <button className="primary" onClick={next} disabled={state.phase === 'ended'}>{nextLabel} ▶</button>
+        <button className="primary" onClick={next} disabled={busy || state.phase === 'ended'}>{nextLabel} ▶</button>
       </div>
       <form className="a-notice" onSubmit={async e => { e.preventDefault(); flash(await send('admin:notice', { text: notice }), notice ? '공지 게시' : '공지 내림'); setNotice('') }}>
         <input value={notice} onChange={e => setNotice(e.target.value)} placeholder={state.notice ? `현재 공지: ${state.notice.text}` : '공개 화면 공지'} maxLength={120} />
@@ -55,6 +60,7 @@ function Controls({ state, send, flash, onLogout }) {
 function TeamsTab({ state, send, flash }) {
   const F = state.full
   const [adj, setAdj] = useState({})
+  const adjBusy = useRef(false)
   const orders = F.orders ?? {}
   return (
     <table className="a-table a-teams">
@@ -71,7 +77,7 @@ function TeamsTab({ state, send, flash }) {
               <td className={state.presence?.[t.id] ? 'on' : 'off'}>{state.presence?.[t.id] ?? 0}대</td>
               <td className="num">{t.drachma}</td>
               <td>
-                <form className="adj" onSubmit={async e => { e.preventDefault(); const n = Number(v); if (!n) return; flash(await send('admin:adjust', { teamId: t.id, drachma: n, reason: '수동 조정' }), `${t.name} ${n > 0 ? '+' : ''}${n}`); setAdj(a => ({ ...a, [t.id]: '' })) }}>
+                <form className="adj" onSubmit={async e => { e.preventDefault(); const n = Number(v); if (!n || adjBusy.current) return; adjBusy.current = true; setAdj(a => ({ ...a, [t.id]: '' })); flash(await send('admin:adjust', { teamId: t.id, drachma: n, reason: '수동 조정' }), `${t.name} ${n > 0 ? '+' : ''}${n}`); adjBusy.current = false }}>
                   <input value={v} onChange={e => setAdj(a => ({ ...a, [t.id]: e.target.value }))} placeholder="±" inputMode="numeric" />
                   <button className="mini">적용</button>
                 </form>
@@ -101,7 +107,7 @@ function BattlesTab({ state, send, flash }) {
     <>
       <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투 때만 넣을 수 있소' : ''}</p>
       <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash}
-        games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.arena] ?? []) : undefined}
+        games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.kind === 'raid' ? 'capital' : b.target] ?? []) : undefined}
         onGame={async (battleId, game) => flash(await send('admin:setGame', { battleId, game }), '미니게임을 바꿨소')} />)}</div>
     </>
   )

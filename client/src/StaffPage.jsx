@@ -1,7 +1,7 @@
 // 수도 전담 운영진 화면 (운영진 폰·패드): 맡은 나라 자리에서 하는 판정을 모두 여기서 입력
 //  - 문제 풀이 현황 (팀 화면에서 자동 채점, 여기엔 비상용 수동 채점)
 //  - 수도 약탈전 (이 나라 수도가 공격받음)
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar, LogoutButton } from './fx.jsx'
@@ -22,8 +22,12 @@ export default function StaffPage({ state, send, onLogout }) {
   const st = me.study?.round === state.round ? me.study : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }
   const canStudy = ['plan', 'battle'].includes(state.phase)
 
+  const studyBusy = useRef(false)
   const study = async (level, correct) => {
+    if (studyBusy.current) return // 두 번 눌러 두 번 세지 않게
+    studyBusy.current = true
     const r = await send('staff:study', { level, correct, card: card || undefined })
+    studyBusy.current = false
     flash(r, correct ? (r.study?.paid ? '정답 · 드라크마 1개 지급' : '정답') : '오답')
     if (r.ok) setCard('')
   }

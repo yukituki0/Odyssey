@@ -320,15 +320,14 @@ export default function TeamPage({ state, send, onLogout }) {
   useEffect(() => { setPicking(null) }, [state.round])
   const splash = usePhaseSplash(state, 2200)
   const intelN = me.intel?.length ?? 0, sphinxKey = me.sphinx ? `${me.sphinx.round}-${me.sphinx.used}` : ''
-  const prevSphinx = useRef(sphinxKey)
+  const prevSphinx = useRef(sphinxKey), prevIntel = useRef(intelN)
   useEffect(() => {
     if (prevSphinx.current !== sphinxKey && sphinxKey) {
-      const last = me.intel?.[intelN - 1]
-      const ok = last && last.round === state.round && Date.now() - last.at < 15000
+      const ok = intelN > prevIntel.current // 첩보가 늘었으면 정답 (기기 시계와 무관)
       flash({ ok: !!ok, error: '스핑크스의 수수께끼를 풀지 못했소' }, '스핑크스가 비밀을 알려 주었소 · 신탁 탭의 첩보 기록을 보시오')
     }
-    prevSphinx.current = sphinxKey
-  }, [sphinxKey])
+    prevSphinx.current = sphinxKey; prevIntel.current = intelN
+  }, [sphinxKey, intelN])
   const [result, setResult] = useState(null)
 
   const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }

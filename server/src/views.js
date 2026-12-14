@@ -36,7 +36,8 @@ export function viewFor(s, who, presence = {}) {
           quiz: me.quiz?.round === s.round ? publicQuiz(me.quiz) : null, quizSeen: undefined, // 정답은 보내지 않음
           quizLast: me.quizLast?.round === s.round ? me.quizLast : null, studyCap: studyCap(s, me.id) },
         myOrders: s.orders[who.teamId] ?? [],
-        channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
+        channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId)))
+          .map(c => c.members.includes(who.teamId) ? c : { ...c, messages: [] }), // 수락 전에는 대화 내용을 보내지 않음
       };
     }
     case 'staff': {

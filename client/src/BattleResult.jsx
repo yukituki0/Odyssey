@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { NODE } from './GameMap.jsx'
 import { teamColor } from './theme.js'
 
-const KIND = { multi: '다팀전', quiz: '단독 진입 · 문제', raid: '수도 침공', auto: '무혈 점령' }
+const KIND = { multi: '다팀전', quiz: '단독 진입 · 문제', raid: '수도 침공', auto: '무혈 점령', cancel: '침공 취소' }
 const ARENA = { plain: '평야', mountain: '산', island: '섬', capital: '수도' }
 
 // games: 운영진 화면에서만 넘김 → 미니게임을 바꿀 수 있는 목록
@@ -41,6 +41,7 @@ export default function BattleResult({ battle: b, teams, send, flash, event = 'b
       {b.status === 'done' ? (
         <div className="br-result">
           {b.ranking ? b.ranking.map((id, i) => <span key={id} className="br-chip" style={{ '--c': teamColor(id) }}><i>{i + 1}</i>{name(id)}</span>)
+            : b.kind === 'cancel' ? `${name(b.teams[0])} 침공 취소 (드라크마 부족)`
             : b.kind === 'quiz' ? (b.winner ? `${name(b.winner)} 점령` : `${name(b.teams[0])} 점령 실패`)
             : `${name(b.winner)} 점령`}
           {b.indemnity && Object.entries(b.indemnity).map(([id, n]) => <small key={id} className="br-ind">{name(id)} → {name(b.winner)} 배상금 {n}</small>)}

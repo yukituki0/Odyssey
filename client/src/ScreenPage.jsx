@@ -7,7 +7,7 @@ import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
 
 const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방 (수비 나라 자리)', quiz: '단독 진입 (각 나라 자리에서 문제)' }
-const KIND = { multi: '다팀전', quiz: '단독 진입', raid: '수도 침공', auto: '무혈 점령' }
+const KIND = { multi: '다팀전', quiz: '단독 진입', raid: '수도 침공', auto: '무혈 점령', cancel: '침공 취소' }
 
 function TeamChip({ team, rank }) {
   if (!team) return null
@@ -45,8 +45,9 @@ export default function ScreenPage({ state }) {
 
   const battles = state.battles ?? []
   const pending = new Set(battles.filter(b => b.status !== 'done').map(b => b.target))
-  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => (a === 'quiz' ? b.kind === 'quiz' : b.arena === a && b.kind !== 'auto' && b.kind !== 'quiz'))]).filter(([, l]) => l.length)
+  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => (a === 'quiz' ? b.kind === 'quiz' : b.arena === a && b.kind !== 'auto' && b.kind !== 'quiz' && b.kind !== 'cancel'))]).filter(([, l]) => l.length)
   const autos = battles.filter(b => b.kind === 'auto')
+  const cancels = battles.filter(b => b.kind === 'cancel')
 
   return (
     <div className="screen">
@@ -62,7 +63,7 @@ export default function ScreenPage({ state }) {
       <main className="s-main">
         <div className="s-map"><GameMap regions={state.regions} teams={state.teams} highlight={pending} /></div>
         <aside className="s-side">
-          {arenas.length > 0 || autos.length > 0 ? (
+          {arenas.length > 0 || autos.length > 0 || cancels.length > 0 ? (
             <section>
               <h2>이번 라운드 전투</h2>
               {arenas.map(([a, list]) => (
@@ -83,6 +84,7 @@ export default function ScreenPage({ state }) {
                 </div>
               ))}
               {autos.length > 0 && <div className="s-arena"><h3>무혈 점령</h3>{autos.map(b => <div key={b.id} className="s-battle done"><b>{NODE[b.target].name}</b> ← <TeamChip team={team(b.winner)} /></div>)}</div>}
+              {cancels.length > 0 && <div className="s-arena"><h3>침공 취소 (드라크마 부족)</h3>{cancels.map(b => <div key={b.id} className="s-battle done"><b>{NODE[b.target].name}</b> ← <TeamChip team={team(b.teams[0])} /></div>)}</div>}
             </section>
           ) : (
             <section>

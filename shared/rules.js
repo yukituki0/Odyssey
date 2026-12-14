@@ -67,6 +67,6 @@ export const ORACLE_CARDS = [
   { id: 'raider', text: '다른 팀 수도를 1번 이상 털기' },
   { id: 'fortress', text: '수도를 한 번도 털리지 않고, 끝날 때 땅 2곳 이상' },
   { id: 'expand', text: '끝날 때 우리 수도 옆 땅을 포함해 땅 2곳 이상' },
-  { id: 'diplomat', text: '내가 요청한 비밀 회담을 2번 이상 성사시키기' },
+  { id: 'diplomat', text: '내가 요청한 비밀 회담을 서로 다른 라운드에 2번 이상 성사시키기' },
   { id: 'rich', text: '신전에 2번 이상 봉헌하기' },
 ];

@@ -139,8 +139,8 @@ test('수도 침공 실패 벌금도 있는 만큼만 (마이너스 없음)', ()
   r.regions.thrace.owner = 't1';
   r.teams.t1.drachma = 4; r.teams.t2.drachma = 5;
   submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
-  r.teams.t1.drachma = 1; // 같은 라운드에 다른 일로 돈이 줄어든 상황
   const [raid] = resolveReveal(r, graph);
+  r.teams.t1.drachma = 1; // 공개 뒤 다른 전투 배상금 등으로 돈이 줄어든 상황
   recordResult(r, raid.id, { ranking: ['t2', 't1'] });
   assert.equal(r.teams.t1.drachma, 0);
   assert.equal(r.teams.t2.drachma, 6);
@@ -278,4 +278,28 @@ test('다팀전 배상금: 진 팀이 1등에게, 가진 만큼만', async () =>
     assert.equal(s.teams.t1.drachma, 0 + RULES.battleReward[1] + 3);
     assert.equal(s.teams.t3.drachma, 0);
   } finally { RULES.indemnity = keep; }
+});
+
+test('수도 침공: 명령 뒤 돈을 써서 4개 미만이면 공개 때 취소', () => {
+  const r = setup();
+  r.regions.thrace.owner = 't1';
+  r.teams.t1.drachma = 4; r.teams.t2.drachma = 5;
+  submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
+  r.teams.t1.drachma = 1; // 명령을 넣은 뒤 부대·봉헌 등에 씀
+  const bs = resolveReveal(r, graph);
+  assert.equal(bs.length, 1);
+  assert.equal(bs[0].kind, 'cancel'); assert.equal(bs[0].status, 'done');
+  assert.deepEqual(bs[0].teams, ['t1']);
+  assert.equal(r.teams.t1.drachma, 1); assert.equal(r.teams.t2.drachma, 5);
+});
+
+test('외교관 카드: 서로 다른 라운드에 2번', () => {
+  const s = setup(1); s.phase = 'plan';
+  respondChannel(s, 't2', requestChannel(s, 't1', ['t2']).id, true);
+  respondChannel(s, 't3', requestChannel(s, 't1', ['t3']).id, true);
+  assert.equal(s.teams.t1.stats.channelsOpened, 2);
+  assert.equal(oracleAchieved(s, graph, { ...s.teams.t1, oracleId: 'diplomat' }, []), false); // 같은 라운드 2번은 1로 셈
+  s.round = 2;
+  respondChannel(s, 't2', requestChannel(s, 't1', ['t2']).id, true);
+  assert.equal(oracleAchieved(s, graph, { ...s.teams.t1, oracleId: 'diplomat' }, []), true);
 });

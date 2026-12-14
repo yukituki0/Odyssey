@@ -58,12 +58,17 @@ export function clearOrder(s, teamId, unitId) {
 //  quiz  : 주인 없는 땅에 1팀 → 팀 전담 운영진의 문제 1개, 맞히면 차지 (전장에 가지 않음)
 //  raid  : 남의 수도 침공 → 공격 팀마다 성공/실패
 //  auto  : 주인이 방어 안 한 땅에 1팀 → 자동 점령 (미니게임 없음)
+//  cancel: 공개 때 드라크마가 침공 최소치보다 적은 수도 침공 → 취소 (명령 뒤에 돈을 써서 조건을 피하는 것 방지)
 export function resolveReveal(s, graph) {
   const at = {}; // 목표 지역 → { attackers:Set, defended:bool }
+  const cancels = new Map(); // 공개 시점에 드라크마가 모자란 수도 침공 → 취소 (부대는 소멸)
   for (const [teamId, orders] of Object.entries(s.orders)) {
     const t = s.teams[teamId];
     for (const o of orders) {
-      const unit = t.units.find(u => u.id === o.unitId);
+      if (graph.node[o.to]?.type === 'capital' && t.drachma < RULES.capitalRaid.minDrachma) {
+        cancels.set(`${teamId}>${o.to}`, { teamId, target: o.to });
+        continue;
+      }
       const slot = (at[o.to] ??= { attackers: new Set(), defended: false });
       if (s.regions[o.to]?.owner === teamId) slot.defended = true;
       else slot.attackers.add(teamId);
@@ -83,6 +88,9 @@ export function resolveReveal(s, graph) {
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
     else if (owner) battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
     else battles.push({ ...base, kind: 'quiz', teams: atk });
+  }
+  for (const { teamId, target } of cancels.values()) {
+    battles.push({ id: `b${s.round}-${++n}`, round: s.round, target, arena: 'capital', kind: 'cancel', teams: [teamId], status: 'done', winner: null });
   }
   s.battles = battles;
   for (const b of battles) if (b.kind === 'auto') s.regions[b.target].owner = b.winner;
@@ -270,7 +278,12 @@ export function respondChannel(s, teamId, channelId, accept) {
     if (t.drachma < D().cost) throw new Error(`수락하려면 드라크마 ${D().cost}개가 필요하오`);
     t.drachma -= D().cost;
     ch.members.push(teamId);
-    if (ch.status === 'pending') { ch.status = 'open'; s.teams[ch.owner].stats.channelsOpened += 1; }
+    if (ch.status === 'pending') {
+      ch.status = 'open';
+      const st = s.teams[ch.owner].stats;
+      st.channelsOpened += 1;
+      st.channelRounds = [...new Set([...(st.channelRounds ?? []), s.round])]; // 외교관 카드: 서로 다른 라운드 수
+    }
   } else ch.declined.push(teamId);
   ch.invited = ch.invited.filter(id => id !== teamId);
   settleInvites(s, ch);
@@ -326,7 +339,7 @@ export function oracleAchieved(s, graph, t, owned) {
     case 'raider': return st.raids >= 1;
     case 'fortress': return st.raided === 0 && owned.length >= 2;
     case 'expand': { const near = graph.adj[t.capitalId]?.filter(e => graph.node[e.to].type === 'border').map(e => e.to) ?? []; return near.some(id => owned.includes(id)) && owned.length >= 2; }
-    case 'diplomat': return st.channelsOpened >= 2;
+    case 'diplomat': return (st.channelRounds?.length ?? 0) >= 2; // 서로 다른 라운드에 2번
     case 'rich': return (st.offerings ?? 0) >= 2;
     default: return false;
   }

@@ -757,3 +757,13 @@ label.mini.file { display: inline-block; cursor: pointer; }
 .s-logout:hover, .s-logout:focus { opacity: 1; }
 .a-btns button.logout { padding: 4px 10px; font-size: 12px; background: transparent; color: #b9a47a; border: 1px solid #b9a47a77; box-shadow: none; }
 .hud-logout { bottom: 14px; }
+
+/* 첫 화면 → 입장 화면 전환 */
+.home.leaving .home-head { animation: home-out .6s ease-in forwards; }
+.home.leaving .home-role:not(.picked) { animation: home-out .45s ease-in forwards; animation-delay: calc(var(--i) * 30ms); pointer-events: none; }
+.home.leaving .home-role.picked { animation: home-pick .65s cubic-bezier(.5, 0, .7, .4) forwards; z-index: 2; }
+@keyframes home-out { to { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(2px); } }
+@keyframes home-pick { 30% { transform: translateY(-6px) scale(1.06); box-shadow: inset 0 0 0 3px #fbf4e2, inset 0 0 0 4px var(--bronze), 0 0 0 3px #e9c46a, 0 0 50px #e9c46aaa; } 100% { transform: scale(1.5); opacity: 0; filter: blur(3px); } }
+body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes login-in { from { opacity: 0; transform: translateY(20px) scale(.94); filter: blur(3px); } }
+@media (prefers-reduced-motion: reduce) { body:has(.login) .card.login { animation: none; } }

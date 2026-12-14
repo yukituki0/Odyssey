@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Routes, Route, Link, useLocation } from 'react-router-dom'
+import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useGame } from './useGame.js'
 import TeamPage from './TeamPage.jsx'
 import ScreenPage from './ScreenPage.jsx'
@@ -62,8 +62,17 @@ const ROLE_INFO = { team: ['팀 노트북'], screen: ['빔프로젝터'], admin:
 const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca']
 
 function Home() {
+  const nav = useNavigate()
+  const [go, setGo] = useState(null)
+  // 카드를 누르면 고른 카드는 앞으로 나오고 나머지는 물러난 뒤 입장 화면으로
+  const pick = (e, k) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || go) return
+    e.preventDefault()
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return nav(`/${k}`)
+    setGo(k); setTimeout(() => nav(`/${k}`), 650)
+  }
   return (
-    <div className="home">
+    <div className={`home ${go ? 'leaving' : ''}`}>
       <header className="home-head">
         <div className="home-title">오디세이아</div>
         <div className="home-sub">에게해 일곱 왕국의 전쟁</div>
@@ -71,7 +80,7 @@ function Home() {
       </header>
       <nav className="home-roles">
         {Object.keys(ROLE_INFO).map(k => (
-          <Link key={k} to={`/${k}`} className="home-role" style={{ '--i': Object.keys(ROLE_INFO).indexOf(k) }}>
+          <Link key={k} to={`/${k}`} onClick={e => pick(e, k)} className={`home-role ${go === k ? 'picked' : ''}`} style={{ '--i': Object.keys(ROLE_INFO).indexOf(k) }}>
             <b>{ROLES[k]}</b>
             <small>{ROLE_INFO[k][0]}</small>
           </Link>

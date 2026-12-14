@@ -3,6 +3,7 @@ import { useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
+import { sfx, useUrgent, SoundToggle } from './fx.jsx'
 import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
 import { teamColor } from './theme.js'
@@ -15,6 +16,7 @@ const fmt = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minu
 
 function Controls({ state, send, flash }) {
   const time = useCountdown(state)
+  const urgent = useUrgent(time, state.paused !== null, false)
   const [notice, setNotice] = useState('')
   const phaseIdx = state.phases.findIndex(p => p.id === state.phase)
   const nextLabel = state.phase === 'lobby' ? '게임 시작 (1라운드)'
@@ -32,8 +34,9 @@ function Controls({ state, send, flash }) {
         <b>{state.round ? `${state.round} / ${state.rounds} 라운드` : '시작 전'}</b>
         <div className="hud-steps">{state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}</div>
       </div>
-      <div className={`a-timer ${state.paused !== null ? 'paused' : ''}`}>{time ?? '—'}</div>
+      <div className={`a-timer ${state.paused !== null ? 'paused' : ''} ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div>
       <div className="a-btns">
+        <SoundToggle className="a-sound" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
         <button className="primary" onClick={next} disabled={state.phase === 'ended'}>{nextLabel} ▶</button>
       </div>
@@ -259,7 +262,7 @@ function BackupTab({ state, send, flash }) {
 export default function AdminPage({ state, send }) {
   const [tab, setTab] = useState('teams')
   const [toast, setToast] = useState(null)
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
+  const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
   const pending = (state.full.battles ?? []).filter(b => b.status !== 'done').length
   const TABS = [['teams', '팀 현황'], ['battles', `전투${pending ? ` (${pending})` : ''}`], ['setup', '준비·설정'], ['talk', '외교·기록'], ['backup', '백업']]
   const P = { state, send, flash }

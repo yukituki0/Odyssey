@@ -8,6 +8,7 @@ import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 
 const graph = buildGraph(map)
 import { UnitIcon, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
+import { sfx, usePhaseSplash, PhaseBanner, useUrgent, CountUp, useNewlyDone, SoundToggle } from './fx.jsx'
 
 // 서버 시계 기준 남은 시간
 export function useCountdown(state) {
@@ -27,6 +28,7 @@ function Header({ state }) {
   const time = useCountdown(state)
   const phase = state.phases.find(p => p.id === state.phase)
   const cap = me.capitalId && NODE[me.capitalId]
+  const urgent = useUrgent(time, state.paused !== null)
   return (
     <header className="hud" style={{ '--team': teamColor(me.id) }}>
       <div className="hud-team">
@@ -43,8 +45,9 @@ function Header({ state }) {
         </div>
         <div className="hud-hint">{PHASE_HINT[state.phase]}</div>
       </div>
-      <div className={`hud-timer ${state.paused !== null ? 'paused' : ''}`}>{time ?? '—'}<small>{state.paused !== null ? '일시정지' : phase?.name ?? ''}</small></div>
-      <div className="hud-coin"><span className="coin-icon"><Drachma size={42} /></span>{me.drachma}<small>드라크마</small></div>
+      <div className={`hud-timer ${state.paused !== null ? 'paused' : ''} ${urgent ? 'urgent' : ''}`}>{time ?? '—'}<small>{state.paused !== null ? '일시정지' : phase?.name ?? ''}</small></div>
+      <div className="hud-coin"><span className="coin-icon"><Drachma size={42} /></span><CountUp value={me.drachma} /><small>드라크마</small></div>
+      <SoundToggle className="hud-sound" />
     </header>
   )
 }
@@ -59,7 +62,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
 
   return (
     <div className="tab-body">
-      <h3>병영 <small>라운드당 {RULES.maxUnitsPerRound}부대 · 지금 {me.units.length}개 · 우리 땅으로 보내면 그 땅을 지키오</small></h3>
+      <h3>병영 <small>{me.units.length} / {RULES.maxUnitsPerRound}부대</small></h3>
       <div className="shop">
         {Object.entries(RULES.units).map(([k, u]) => (
           <button key={k} className="unit-card" disabled={!canBuy || full || me.drachma < u.cost} onClick={() => buy(k)}>
@@ -73,7 +76,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       {!canBuy && <p className="note">부대는 작전·외교 때만 모집할 수 있소.</p>}
       {canBuy && full && <p className="note">이번 라운드에 모을 수 있는 부대를 다 모았소.</p>}
 
-      <h3>신전 봉헌 <small>남는 드라크마를 명성으로 바꾸시오 · 라운드당 한 번</small></h3>
+      <h3>신전 봉헌 <small>라운드당 한 번</small></h3>
       <div className="offering">
         <span className="of-icon"><Temple size={40} /></span>
         <div><b><Drachma size={18} /> {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 바쳤소</small></div>
@@ -84,7 +87,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       </div>
 
       <h3>출정 부대 <small>{me.units.length}개</small></h3>
-      {me.units.length === 0 && <p className="note">모집한 부대가 없소. 병영에서 부대를 모으시오.</p>}
+      {me.units.length === 0 && <p className="note">아직 부대가 없소</p>}
       <ul className="units">
         {me.units.map(u => {
           const o = draft[u.id]
@@ -105,8 +108,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
       </ul>
       {me.units.length > 0 && (
         <p className={`note ${Object.keys(draft).length === me.units.length ? 'ok' : ''}`}>
-          명령 {Object.keys(draft).length}/{me.units.length}개 · 고르는 즉시 우리 나라 모든 기기에 전해지오.
-          {canOrder ? ' 명령 제출이 끝나기 전까지 바꿀 수 있소.' : ''}
+          명령 {Object.keys(draft).length} / {me.units.length}{canOrder ? ' · 명령 제출이 끝날 때까지 바꿀 수 있소' : ''}
         </p>
       )}
     </div>
@@ -202,7 +204,7 @@ function OracleTab({ state, send, flash }) {
       <h3><span className="h-icon"><Eye size={24} /></span>스핑크스의 수수께끼 <small><Drachma size={15} /> {RULES.sphinx.cost} · 라운드당 한 번</small></h3>
       {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했소.</p> : (
         <div className="sphinx">
-          <p className="note">담당 운영진에게 수수께끼를 받으시오. 정답 여부는 운영진이 넣소.</p>
+          <p className="note">수수께끼는 담당 운영진이 내고, 정답 여부도 운영진이 넣소.</p>
           <label>엿볼 나라 <select value={target} onChange={e => setTarget(e.target.value)}>{others.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label>알아낼 것 <select value={info} onChange={e => setInfo(e.target.value)}><option value="drachma">보유 드라크마</option><option value="units">이번 라운드에 산 부대</option></select></label>
           <input type="password" inputMode="numeric" placeholder="운영진 비밀번호" value={pin} onChange={e => setPin(e.target.value)} />
@@ -230,8 +232,10 @@ export default function TeamPage({ state, send }) {
   // 명령은 서버에 저장된 것을 그대로 보여준다 (같은 팀 기기끼리 공유)
   const draft = useMemo(() => Object.fromEntries((state.myOrders ?? []).map(o => [o.unitId, o])), [state.myOrders])
   useEffect(() => { setPicking(null) }, [state.round])
+  const splash = usePhaseSplash(state, 2200)
+  const [result, setResult] = useState(null)
 
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
+  const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
 
   // 지도에서 고를 수 있는 곳
   const origins = useMemo(() => new Set([me.capitalId, ...Object.entries(state.regions).filter(([, r]) => r.owner === me.id).map(([id]) => id)].filter(Boolean)), [me, state.regions])
@@ -250,6 +254,14 @@ export default function TeamPage({ state, send }) {
 
   const arrows = Object.values(draft).filter(o => o.from).map(o => ({ from: o.from, to: o.to, color: teamColor(me.id) }))
   const myBattles = (state.battles ?? []).filter(b => b.teams.includes(me.id) || b.defender === me.id)
+  useNewlyDone(myBattles, ids => {
+    const b = myBattles.find(x => x.id === ids[0])
+    if (!b || b.kind === 'cancel') return
+    const won = b.winner === me.id
+    sfx(won ? 'fanfare' : 'reveal')
+    setResult({ k: Date.now(), won, place: NODE[b.target].name })
+    setTimeout(() => setResult(null), 3000)
+  })
 
   return (
     <div className="team-page">
@@ -261,7 +273,7 @@ export default function TeamPage({ state, send }) {
           {myBattles.length > 0 && (
             <div className="battle-list">
               <h4>이번 라운드 전투</h4>
-              {myBattles.map(b => <div key={b.id} className={`battle ${b.status}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? '무혈 점령' : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}</div>)}
+              {myBattles.map(b => <div key={b.id} className={`battle ${b.status} ${b.status === 'done' && b.winner === me.id ? 'won' : ''}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? '무혈 점령' : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}</div>)}
             </div>
           )}
         </section>
@@ -278,6 +290,8 @@ export default function TeamPage({ state, send }) {
         </aside>
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
+      <PhaseBanner splash={splash} hint={splash && PHASE_HINT[splash.phase]} compact />
+      {result && <div className={`result-pop ${result.won ? 'won' : ''}`} key={result.k}><small>{result.place}</small>{result.won ? '승리' : '전투 종료'}</div>}
     </div>
   )
 }

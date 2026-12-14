@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
+import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner } from './fx.jsx'
 import { RULES } from '../../shared/rules.js'
 
 const LV = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]
@@ -12,9 +13,11 @@ const LV = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]
 export default function StaffPage({ state, send }) {
   const me = state.me
   const [toast, setToast] = useState(null)
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
+  const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
   const [card, setCard] = useState('')
   const time = useCountdown(state)
+  const urgent = useUrgent(time, state.paused !== null, false)
+  const splash = usePhaseSplash(state, 2000)
   const phase = state.phases.find(p => p.id === state.phase)?.name ?? (state.phase === 'lobby' ? '시작 전' : '종료')
   const S = RULES.study
   const st = me.study?.round === state.round ? me.study : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }
@@ -33,7 +36,7 @@ export default function StaffPage({ state, send }) {
     <div className="mobile staff">
       <header className="m-top" style={{ '--c': 'var(--bronze)' }}>
         <div><b>{me.name}</b><small>수도 전담 · {state.round}R · {phase}</small></div>
-        <div className="m-timer">{time ?? '—'}</div>
+        <div className="m-right"><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
       </header>
       <main className="m-body">
         <section className="m-sec">
@@ -57,6 +60,7 @@ export default function StaffPage({ state, send }) {
         </section>
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
+      <PhaseBanner splash={splash} compact />
     </div>
   )
 }

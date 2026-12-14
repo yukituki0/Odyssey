@@ -10,7 +10,6 @@ import StaffPage from './StaffPage.jsx'
 import { Flag } from './icons.jsx'
 import { teamColor } from './theme.js'
 
-// 화면 5종. 지금은 뼈대만: 로그인 → 서버 상태 받기까지 확인용.
 const ROLES = {
   team: '나라 지휘소', admin: '올림포스 운영 본부', arena: '전장', staff: '수도 전담 운영진', screen: '공개 화면',
 }
@@ -58,13 +57,7 @@ function Screen({ role }) {
 }
 
 // 첫 화면: 역할별 입구
-const ROLE_INFO = {
-  team: ['팀 노트북', '부대 모집 · 진군 명령 · 비밀 외교'],
-  screen: ['빔프로젝터', '지도 · 대진 · 타이머 · 공지'],
-  admin: ['총괄 노트북', '라운드 진행 · 미니게임 · 전체 관리'],
-  arena: ['전장 운영진 폰 · 패드', '다팀전 미니게임 순위 입력'],
-  staff: ['수도 담당 폰 · 패드', '문제 채점 · 단독 진입 · 수도 약탈전'],
-}
+const ROLE_INFO = { team: ['팀 노트북'], screen: ['빔프로젝터'], admin: ['총괄 노트북'], arena: ['전장 운영진 폰 · 패드'], staff: ['수도 담당 폰 · 패드'] }
 const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca']
 
 function Home() {
@@ -73,14 +66,13 @@ function Home() {
       <header className="home-head">
         <div className="home-title">오디세이아</div>
         <div className="home-sub">에게해 일곱 왕국의 전쟁</div>
-        <div className="home-flags">{CAPS.map((c, i) => <Flag key={c} capital={c} color={teamColor(`t${i + 1}`)} size={54} />)}</div>
+        <div className="home-flags">{CAPS.map((c, i) => <span key={c} style={{ '--i': i }}><Flag capital={c} color={teamColor(`t${i + 1}`)} size={54} /></span>)}</div>
       </header>
       <nav className="home-roles">
         {Object.keys(ROLE_INFO).map(k => (
-          <Link key={k} to={`/${k}`} className="home-role">
+          <Link key={k} to={`/${k}`} className="home-role" style={{ '--i': Object.keys(ROLE_INFO).indexOf(k) }}>
             <b>{ROLES[k]}</b>
             <small>{ROLE_INFO[k][0]}</small>
-            <span>{ROLE_INFO[k][1]}</span>
           </Link>
         ))}
       </nav>

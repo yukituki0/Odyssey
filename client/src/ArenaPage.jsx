@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
+import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner } from './fx.jsx'
 import { TERRAIN } from './theme.js'
 
 const ARENAS = [['plain', '평야'], ['mountain', '산'], ['island', '섬'], ['all', '전체']]
@@ -10,8 +11,10 @@ export default function ArenaPage({ state, send }) {
   const [arena, setArenaRaw] = useState(() => { try { return sessionStorage.getItem('odyssey-arena') ?? 'all' } catch { return 'all' } })
   const setArena = a => { try { sessionStorage.setItem('odyssey-arena', a) } catch {} ; setArenaRaw(a) }
   const [toast, setToast] = useState(null)
-  const flash = (r, okText) => { setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
+  const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
   const time = useCountdown(state)
+  const urgent = useUrgent(time, state.paused !== null, false)
+  const splash = usePhaseSplash(state, 2000)
   const phase = state.phases.find(p => p.id === state.phase)?.name ?? (state.phase === 'lobby' ? '시작 전' : '종료')
   const list = (state.battles ?? []).filter(b => b.kind === 'multi' && (arena === 'all' || b.arena === arena)) // 전장은 다팀전만
     .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
@@ -21,7 +24,7 @@ export default function ArenaPage({ state, send }) {
     <div className="mobile">
       <header className="m-top" style={{ '--c': color }}>
         <div><b>{ARENAS.find(a => a[0] === arena)[1]} 전장</b><small>{state.round}R · {phase}</small></div>
-        <div className="m-timer">{time ?? '—'}</div>
+        <div className="m-right"><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
       </header>
       <nav className="m-seg">{ARENAS.map(([k, v]) => <button key={k} className={arena === k ? 'on' : ''} onClick={() => setArena(k)}>{v}</button>)}</nav>
       <main className="m-body">
@@ -30,6 +33,7 @@ export default function ArenaPage({ state, send }) {
           : list.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
+      <PhaseBanner splash={splash} compact />
     </div>
   )
 }

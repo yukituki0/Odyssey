@@ -1,5 +1,6 @@
 // 공개 화면: 빔프로젝터(1920×1080)에 띄우는 화면. 숨긴 정보는 받지도 않는다.
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { usePhaseSplash, PhaseBanner, useUrgent, useNewlyDone, sfx } from './fx.jsx'
 import GameMap, { NODE } from './GameMap.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
@@ -14,27 +15,12 @@ function TeamChip({ team, rank }) {
   return <span className="s-chip" style={{ '--c': teamColor(team.id) }}>{rank ? <i>{rank}</i> : null}{team.name}</span>
 }
 
-// 단계가 바뀔 때 화면 가득 알림
-function useSplash(state) {
-  const [splash, setSplash] = useState(null)
-  const prev = useRef(null)
-  useEffect(() => {
-    const key = `${state.round}-${state.phase}`
-    if (prev.current && prev.current !== key && state.phase !== 'lobby') {
-      const p = state.phases.find(x => x.id === state.phase)
-      setSplash({ round: state.round, name: state.phase === 'ended' ? '전쟁의 끝' : p?.name, hint: PHASE_HINT[state.phase] })
-      const t = setTimeout(() => setSplash(null), 3200)
-      prev.current = key
-      return () => clearTimeout(t)
-    }
-    prev.current = key
-  }, [state.round, state.phase])
-  return splash
-}
-
 export default function ScreenPage({ state }) {
   const time = useCountdown(state)
-  const splash = useSplash(state)
+  const splash = usePhaseSplash(state, 3400)
+  const urgent = useUrgent(time, state.paused !== null)
+  const [fresh, setFresh] = useState(new Set())
+  useNewlyDone(state.battles ?? [], ids => { sfx('reveal'); setFresh(new Set(ids)); setTimeout(() => setFresh(new Set()), 2500) })
   const team = id => state.teams.find(t => t.id === id)
 
   // 영토 수 (공개 정보)
@@ -57,7 +43,7 @@ export default function ScreenPage({ state }) {
           <div className="s-round">{state.phase === 'ended' ? '게임 종료' : state.round ? `제 ${state.round} 라운드` : '출항 준비'}<small> / {state.rounds}</small></div>
           <div className="s-steps">{state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}</div>
         </div>
-        <div className={`s-timer ${state.paused !== null ? 'paused' : ''}`}>{time ?? '—'}{state.paused !== null && <small>일시정지</small>}</div>
+        <div className={`s-timer ${state.paused !== null ? 'paused' : ''} ${urgent ? 'urgent' : ''}`}>{time ?? '—'}{state.paused !== null && <small>일시정지</small>}</div>
       </header>
 
       <main className="s-main">
@@ -70,8 +56,8 @@ export default function ScreenPage({ state }) {
                 <div key={a} className="s-arena">
                   <h3 style={{ color: TERRAIN[a]?.color ?? 'var(--wine)' }}>{ARENA[a]}</h3>
                   {list.map(b => (
-                    <div key={b.id} className={`s-battle ${b.status}`}>
-                      <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{KIND[b.kind]}</span>{b.status === 'done' ? <em>완료</em> : <em className="wait">대기</em>}</div>
+                    <div key={b.id} className={`s-battle ${b.status} ${fresh.has(b.id) ? 'fresh' : ''}`}>
+                      <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{KIND[b.kind]}</span>{b.status === 'done' ? <em className="stamp">완료</em> : <em className="wait">대기</em>}</div>
                       {b.game && <div className="s-b-game">{b.game}</div>}
                       <div className="s-b-teams">
                         {b.kind === 'raid' && <><TeamChip team={team(b.defender)} /><span className="vs">수비</span></>}
@@ -107,17 +93,9 @@ export default function ScreenPage({ state }) {
         </aside>
       </main>
 
-      {state.notice && <div className="s-notice" key={state.notice.at}>📜 {state.notice.text}</div>}
+      {state.notice && <div className="s-notice" key={state.notice.at}>{state.notice.text}</div>}
 
-      {splash && (
-        <div className="s-splash">
-          <div className="s-splash-in">
-            {splash.round > 0 && <div className="sp-round">제 {splash.round} 라운드</div>}
-            <div className="sp-name">{splash.name}</div>
-            <div className="sp-hint">{splash.hint}</div>
-          </div>
-        </div>
-      )}
+      <PhaseBanner splash={splash} hint={splash && PHASE_HINT[splash.phase]} />
 
       {state.phase === 'ended' && state.fame && !splash && (
         <div className="s-final">
@@ -126,7 +104,7 @@ export default function ScreenPage({ state }) {
             {[...state.teams].sort((a, b) => state.fame[a.id].rank - state.fame[b.id].rank).map((t, i) => {
               const f = state.fame[t.id]
               return (
-                <li key={t.id} className={`r${f.rank}`} style={{ '--c': teamColor(t.id) }}>
+                <li key={t.id} className={`r${f.rank}`} style={{ '--c': teamColor(t.id), '--d': `${(state.teams.length - 1 - i) * .7 + .6}s` }}>
                   <span className="f-rank">{f.rank}</span><span className="f-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={56} /></span>
                   <span className="f-name">{t.name}</span>
                   <span className="f-parts">영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle} · 봉헌 {f.offering}<br />동점 비교: 땅 {f.lands}곳 · 남은 돈 {f.drachma}</span>

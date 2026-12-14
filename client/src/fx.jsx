@@ -167,3 +167,21 @@ export function useNewlyDone(list, onNew) {
     seen.current = done
   }, [list.map(b => `${b.id}:${b.status}`).join(',')])
 }
+
+// 운영진 공지: 팀·전장·수도 담당 화면 위쪽에 띄운다. 새 공지가 오면 소리 한 번, [닫기]로 내 화면에서만 숨김
+export function NoticeBar({ notice }) {
+  const [hidden, setHidden] = useState(null)
+  const seen = useRef(notice?.at)
+  useEffect(() => {
+    if (notice && notice.at !== seen.current) sfx('reveal')
+    seen.current = notice?.at
+  }, [notice?.at])
+  if (!notice || hidden === notice.at) return null
+  return (
+    <div className="p-notice" key={notice.at} role="status">
+      <span className="p-notice-tag">공지</span>
+      <span className="p-notice-text">{notice.text}</span>
+      <button className="p-notice-x" data-silent onClick={() => setHidden(notice.at)} aria-label="공지 닫기">닫기</button>
+    </div>
+  )
+}

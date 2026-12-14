@@ -8,7 +8,7 @@ import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 
 const graph = buildGraph(map)
 import { UnitIcon, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
-import { sfx, usePhaseSplash, PhaseBanner, useUrgent, CountUp, useNewlyDone, SoundToggle } from './fx.jsx'
+import { sfx, usePhaseSplash, PhaseBanner, useUrgent, CountUp, useNewlyDone, SoundToggle, NoticeBar } from './fx.jsx'
 
 // 서버 시계 기준 남은 시간
 export function useCountdown(state) {
@@ -325,6 +325,39 @@ export default function TeamPage({ state, send }) {
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
       <PhaseBanner splash={splash} hint={splash && PHASE_HINT[splash.phase]} compact />
       {result && <div className={`result-pop ${result.won ? 'won' : ''}`} key={result.k}><small>{result.place}</small>{result.won ? '승리' : '전투 종료'}</div>}
+      <NoticeBar notice={state.notice} />
+      {state.phase === 'ended' && state.fame && !splash && <FinalBoard state={state} />}
+    </div>
+  )
+}
+
+// 게임이 끝나면 팀 화면에도 명성 순위를 띄운다. 우리 나라 줄은 강조, [지도 보기]로 접었다 펼 수 있음
+function FinalBoard({ state }) {
+  const me = state.me
+  const [open, setOpen] = useState(true)
+  const mine = state.fame[me.id]
+  useEffect(() => { sfx(mine?.rank === 1 ? 'fanfare' : 'reveal') }, [])
+  if (!open) return <button className="t-final-open" onClick={() => setOpen(true)}>최종 순위 보기</button>
+  const rows = [...state.teams].sort((a, b) => state.fame[a.id].rank - state.fame[b.id].rank)
+  return (
+    <div className="t-final">
+      <div className="t-final-box">
+        <h2>신들이 기억할 이름</h2>
+        {mine && <p className="t-final-me">{me.name}은(는) <b>{mine.rank}위</b> · 명성 {mine.total}</p>}
+        <ol>
+          {rows.map((t, i) => {
+            const f = state.fame[t.id]
+            return (
+              <li key={t.id} className={`r${f.rank} ${t.id === me.id ? 'me' : ''}`} style={{ '--c': teamColor(t.id), '--d': `${(rows.length - 1 - i) * .35 + .3}s` }}>
+                <span className="f-rank">{f.rank}</span><Flag capital={t.capitalId} color={teamColor(t.id)} size={32} />
+                <span className="f-name">{t.name}<small>영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle} · 봉헌 {f.offering}</small></span>
+                <span className="f-total">{f.total}</span>
+              </li>
+            )
+          })}
+        </ol>
+        <button className="mini" onClick={() => setOpen(false)}>지도 보기</button>
+      </div>
     </div>
   )
 }

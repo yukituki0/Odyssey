@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
-import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner } from './fx.jsx'
+import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar } from './fx.jsx'
 import { TERRAIN } from './theme.js'
 
 const ARENAS = [['plain', '평야'], ['mountain', '산'], ['island', '섬'], ['all', '전체']]
@@ -33,6 +33,7 @@ export default function ArenaPage({ state, send }) {
           : list.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
+      <NoticeBar notice={state.notice} />
       <PhaseBanner splash={splash} compact />
     </div>
   )

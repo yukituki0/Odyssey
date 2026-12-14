@@ -672,3 +672,32 @@ button:not(:disabled):active { transform: translateY(2px) scale(.98); filter: br
 .cf-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 20px; }
 .cf-btns button { padding: 12px; font-size: 17px; font-weight: 700; }
 .cf-btns .mini { background: linear-gradient(#fbf4e2, #e3cfa3); border: 1.5px solid var(--leather); border-radius: 4px; box-shadow: 0 2px 0 #0004; }
+
+/* 공지 입력칸: 상단 막대의 밝은 글자색을 물려받아 안 보이던 것 */
+.a-notice input { color: var(--ink); }
+.a-notice input::placeholder { color: #8a7656; }
+
+/* 개인 화면 공지 */
+.p-notice { position: fixed; left: 50%; top: 10px; z-index: 45; transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; background: linear-gradient(#3a2a1c, #22170f); color: var(--gold-text); border: 2px solid var(--bronze); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-weight: 700; font-size: 17px; animation: drop .5s ease; }
+.p-notice-tag { flex: none; padding: 2px 8px; background: var(--wine); color: #fbf4e2; border-radius: 3px; font-size: 13px; letter-spacing: .1em; }
+.p-notice-text { flex: 1; line-height: 1.35; word-break: keep-all; }
+.p-notice-x { flex: none; padding: 4px 10px; background: transparent; color: #b9a47a; border: 1px solid #b9a47a77; border-radius: 4px; cursor: pointer; font-size: 13px; }
+
+/* 팀 화면 최종 순위 */
+.t-final { position: fixed; inset: 0; z-index: 42; display: grid; place-items: center; padding: 16px; background: rgba(34, 24, 15, .9); }
+.t-final-box { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px; background: linear-gradient(#3a2a1c, #22170f); border: 3px solid var(--bronze); border-radius: 6px; color: #fbf4e2; text-align: center; animation: pop-in .5s cubic-bezier(.2,.7,.2,1); }
+.t-final-box h2 { margin: 0 0 4px; color: var(--gold-text); font-size: 28px; }
+.t-final-me { margin: 0 0 14px; color: #d9c79c; }
+.t-final-me b { color: var(--gold-text); font-size: 1.25em; }
+.t-final ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; text-align: left; }
+.t-final li { display: grid; grid-template-columns: 28px 36px 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; background: #fbf4e212; border-left: 6px solid var(--c); border-radius: 4px; animation: rise-in .5s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: var(--d, 0s); }
+.t-final li.r1 { background: #a8791f44; }
+.t-final li.me { outline: 2px solid var(--gold-text); }
+.t-final .f-rank { font-size: 20px; font-weight: 800; color: var(--gold-text); text-align: center; }
+.t-final .f-name { font-weight: 700; }
+.t-final .f-name small { display: block; font-weight: 400; font-size: 12px; color: #b9a47a; }
+.t-final .f-total { font-size: 24px; font-weight: 800; color: var(--gold-text); }
+.t-final-open { position: fixed; right: 16px; bottom: 16px; z-index: 42; padding: 10px 16px; background: linear-gradient(#a8392e, #6e221b); color: #fbf4e2; border: 2px solid var(--bronze); border-radius: 4px; font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .p-notice, .t-final-box, .t-final li { animation: none; } }
+.team-page .p-notice { top: 112px; }
+.t-final-box .mini { color: var(--ink); padding: 8px 18px; }

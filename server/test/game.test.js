@@ -255,13 +255,13 @@ test('동점 순위: 명성 → 땅 → 약탈 → 남은 돈', () => {
   assert.equal(g.t3.rank, g.t4.rank);                                     // 다 같으면 공동
 });
 
-test('미니게임: 땅마다 자기 목록을 전투 날 때마다 차례로 (2개면 번갈아), 수도 약탈전은 목록 하나', () => {
+test('미니게임: 땅·수도마다 자기 목록을 전투 날 때마다 차례로 (2개면 번갈아)', () => {
   const s = setup();
-  s.config.minigames = { thrace: ['가', '나'], arcadia: ['다', '라'], naxos: ['섬1'], capital: ['약1', '약2'] };
+  s.config.minigames = { thrace: ['가', '나'], arcadia: ['다', '라'], naxos: ['섬1'], troy: ['스무고개'], capital: ['약1', '약2'] };
   const B = (id, target, kind = 'multi') => ({ id, target, kind, teams: [], status: 'pending' });
   s.battles = [B('a', 'thrace'), B('b', 'arcadia'), B('c', 'naxos'), B('d', 'pindus'), B('e', 'thrace', 'auto'), B('r1', 'troy', 'raid'), B('r2', 'sparta', 'raid')];
   assignGames(s);
-  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '다', '섬1', null, null, '약1', '약2']); // 땅마다 다른 게임, 싸움 없는 점령은 게임 없음
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '다', '섬1', null, null, '스무고개', '약1']); // 땅·수도마다 다른 게임, 싸움 없는 점령은 게임 없음, 수도 목록이 비면 예전 공통 목록
   s.battles = [B('f', 'thrace'), B('g', 'naxos')]; assignGames(s);
   assert.deepEqual(s.battles.map(b => b.game), ['나', '섬1']);
   s.battles = [B('h', 'thrace')]; assignGames(s);

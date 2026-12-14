@@ -108,18 +108,18 @@ function BattlesTab({ state, send, flash }) {
     <>
       <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투 때만 넣을 수 있소' : ''}</p>
       <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash}
-        games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.kind === 'raid' ? 'capital' : b.target] ?? []) : undefined}
+        games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.kind === 'raid' && !state.full.config.minigames?.[b.target]?.length ? 'capital' : b.target] ?? []) : undefined}
         onGame={async (battleId, game) => flash(await send('admin:setGame', { battleId, game }), '미니게임을 바꿨소')} />)}</div>
     </>
   )
 }
 
 // 미니게임 목록: 지형별로 한 줄에 하나. 공개 때 라운드마다 전장별로 하나씩, 아직 안 한 것부터 위에서 차례로 배정
-// 땅마다 게임 목록: 그 땅에서 전투가 날 때마다 목록을 차례로 돌림 (2개면 번갈아). 수도 약탈전은 목록 하나
+// 땅·수도마다 게임 목록: 그곳에서 전투가 날 때마다 목록을 차례로 돌림 (2개면 번갈아)
 const TERRAIN_NAME = { plain: '평야', mountain: '산', island: '섬' }
 const GAME_SLOTS = [
   ...['plain', 'mountain', 'island'].flatMap(t => map.nodes.filter(n => n.type !== 'capital' && n.terrain === t).map(n => [n.id, n.name, TERRAIN_NAME[t]])),
-  ['capital', '수도 약탈전', '수도'],
+  ...map.nodes.filter(n => n.type === 'capital').map(n => [n.id, n.name, '수도 약탈전']),
 ]
 
 function MinigameSetup({ state, send, flash }) {
@@ -129,7 +129,7 @@ function MinigameSetup({ state, send, flash }) {
   const save = async k => flash(await send('admin:setMinigames', { arena: k, list: text[k].split('\n') }), '저장했소')
   return (
     <section>
-      <h3>미니게임 목록 <small>땅마다 따로 · 한 줄에 하나 · 그 땅에서 전투가 날 때마다 위에서부터 차례로 돌림 (2개면 번갈아)</small></h3>
+      <h3>미니게임 목록 <small>땅·수도마다 따로 · 한 줄에 하나 · 그 땅에서 전투가 날 때마다 위에서부터 차례로 돌림 (2개면 번갈아)</small></h3>
       <div className="mg-grid">
         {GAME_SLOTS.map(([k, v, t]) => {
           const list = M[k] ?? []

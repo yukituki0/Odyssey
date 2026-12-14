@@ -103,14 +103,14 @@ export function resolveReveal(s, graph) {
 // ───────── 전투 결과 입력 ─────────
 // multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / quiz: { win: bool }
 // 미니게임 배정: 땅마다 자기 게임 목록이 있고, 그 땅에서 전투가 날 때마다 목록을 차례로 돌린다 (2개면 번갈아).
-// 수도 약탈전은 'capital' 목록 하나를 침공이 날 때마다 차례로
-export const gameKey = b => (b.kind === 'raid' ? 'capital' : b.target);
+// 수도 약탈전도 수도마다 자기 목록 (예전 저장본의 공통 'capital' 목록은 수도 목록이 비었을 때만 씀)
+export const gameKey = (b, lists) => (b.kind === 'raid' && !lists[b.target]?.length ? 'capital' : b.target);
 export function assignGames(s) {
   const lists = s.config.minigames ?? {};
   const next = (s.gameNext ??= {});
   for (const b of s.battles ?? []) {
     if (b.kind !== 'multi' && b.kind !== 'raid') continue;
-    const k = gameKey(b), list = lists[k] ?? [];
+    const k = gameKey(b, lists), list = lists[k] ?? [];
     if (!list.length) continue;
     const i = (next[k] ?? 0) % list.length;
     b.game = list[i]; next[k] = i + 1;

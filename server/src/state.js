@@ -27,7 +27,7 @@ export function createState() {
 
   return {
     version: 1,
-    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })) },
+    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })), minigames: { ithaca: ['스무고개'] } }, // 확정된 수도 게임은 미리 넣어 둠
     round: 0, // 0 = 시작 전
     phase: 'lobby', // lobby | plan | orders | reveal | battle | settle | ended
     phaseEndsAt: null, // 타이머 종료 시각(ms)

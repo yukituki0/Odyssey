@@ -144,7 +144,7 @@ io.on('connection', socket => {
   });
   // 미니게임 목록 (지형별, 한 줄에 하나). 공개 때 전투마다 안 쓴 것부터 차례로 배정
   on('admin:setMinigames', ['admin'], ({ arena, list }) => {
-    if (arena !== 'capital' && !(graph.node[arena] && graph.node[arena].type !== 'capital')) throw new Error('없는 땅이오'); // arena = 땅 id 또는 'capital'
+    if (arena !== 'capital' && !graph.node[arena]) throw new Error('없는 땅이오'); // arena = 땅·수도 id ('capital'은 예전 공통 목록)
     (state.config.minigames ??= {})[arena] = (list ?? []).map(x => String(x).trim()).filter(Boolean).slice(0, 50);
     addLog(state, 'admin', 'setMinigames', { arena, n: state.config.minigames[arena].length });
   });

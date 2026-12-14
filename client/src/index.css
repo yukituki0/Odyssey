@@ -729,3 +729,20 @@ button:not(:disabled):active { transform: translateY(2px) scale(.98); filter: br
 .m-manual { margin-top: 8px; } .m-manual summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; padding: 6px 0; }
 label.mini.file { display: inline-block; cursor: pointer; }
 .qz-form .primary { flex: none; white-space: nowrap; padding: 0 20px; }
+
+/* 안내 그림: 문제 풀이 · 빈 땅 보너스 · 전장 */
+.ga-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+.ga-chips span { padding: 6px 14px; background: #fbf4e2; border: 2px solid #c9b27f; border-radius: 999px; font-size: 18px; font-weight: 700; }
+.ga-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+.ga-fs { position: relative; text-align: center; padding: 18px 10px; background: #fbf4e2; border: 2px solid #6b4a17; border-radius: 6px; }
+.ga-fs-n { width: 38px; height: 38px; margin: -38px auto 8px; display: grid; place-items: center; border-radius: 50%; background: #6b4a17; color: #fbf4e2; font-weight: 900; font-size: 20px; border: 3px solid #f6ecd2; }
+.ga-fs-a { font-weight: 900; font-size: 22px; color: #6b4a17; margin-bottom: 6px; }
+.ga-fs-d { white-space: pre-line; font-size: 17px; }
+.ga-fs-arrow { position: absolute; right: -28px; top: 50%; transform: translateY(-50%); color: var(--bronze); font-size: 20px; }
+.ga-arenas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.ga-ar { padding: 16px; background: #fbf4e2; border: 2px solid var(--c); border-top: 10px solid var(--c); border-radius: 6px; }
+.ga-ar-n { font-weight: 900; font-size: 22px; color: var(--c); }
+.ga-ar-g { margin: 6px 0 12px; padding: 6px 10px; background: #2a1e1410; border-radius: 4px; font-weight: 900; font-size: 20px; text-align: center; }
+.ga-ar-l { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1.5px dashed #c9b27f; font-size: 18px; }
+.ga-ar-l b { flex: 1; } .ga-ar-l span { display: flex; gap: 4px; } .ga-ar-l i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #2a1e14; }
+.ga-ar-l small { padding: 1px 6px; background: #6b4a17; color: #fbf4e2; border-radius: 3px; font-size: 13px; }

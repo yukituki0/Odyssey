@@ -367,7 +367,7 @@ export default function TeamPage({ state, send }) {
           {myBattles.length > 0 && (
             <div className="battle-list">
               <h4>이번 라운드 전투</h4>
-              {myBattles.map(b => <div key={b.id} className={`battle ${b.status} ${b.status === 'done' && b.winner === me.id ? 'won' : ''}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? '무혈 점령' : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}</div>)}
+              {myBattles.map(b => <div key={b.id} className={`battle ${b.status} ${b.status === 'done' && b.winner === me.id ? 'won' : ''}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? (b.bonus ? `무혈 점령 · 보너스 미니게임${b.game ? ` (${b.game})` : ''}${b.bonus === 'success' ? ' 성공' : b.bonus === 'fail' ? ' 실패' : ''}` : '무혈 점령') : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}</div>)}
             </div>
           )}
         </section>

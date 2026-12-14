@@ -6,6 +6,7 @@ import { useCountdown } from './TeamPage.jsx'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
+import { RULES } from '../../shared/rules.js'
 
 const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방 (수비 나라 자리)', quiz: '단독 진입 (각 나라 자리에서 문제)' }
 const KIND = { multi: '다팀전', quiz: '단독 진입', raid: '수도 침공', auto: '무혈 점령', cancel: '침공 취소' }
@@ -31,7 +32,7 @@ export default function ScreenPage({ state }) {
 
   const battles = state.battles ?? []
   const pending = new Set(battles.filter(b => b.status !== 'done').map(b => b.target))
-  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => (a === 'quiz' ? b.kind === 'quiz' : b.arena === a && b.kind !== 'auto' && b.kind !== 'quiz' && b.kind !== 'cancel'))]).filter(([, l]) => l.length)
+  const arenas = Object.keys(ARENA).map(a => [a, battles.filter(b => (a === 'quiz' ? b.kind === 'quiz' : b.arena === a && (b.kind !== 'auto' || b.bonus) && b.kind !== 'quiz' && b.kind !== 'cancel'))]).filter(([, l]) => l.length)
   const autos = battles.filter(b => b.kind === 'auto')
   const cancels = battles.filter(b => b.kind === 'cancel')
 
@@ -56,14 +57,16 @@ export default function ScreenPage({ state }) {
                 <div key={a} className="s-arena">
                   <h3 style={{ color: TERRAIN[a]?.color ?? 'var(--wine)' }}>{ARENA[a]}</h3>
                   {list.map(b => (
-                    <div key={b.id} className={`s-battle ${b.status} ${fresh.has(b.id) ? 'fresh' : ''}`}>
-                      <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{KIND[b.kind]}</span>{b.status === 'done' ? <em className="stamp">완료</em> : <em className="wait">대기</em>}</div>
+                    <div key={b.id} className={`s-battle ${b.bonus === 'pending' ? 'pending' : b.status} ${fresh.has(b.id) ? 'fresh' : ''}`}>
+                      <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{b.bonus ? '보너스 미니게임' : KIND[b.kind]}</span>{(b.bonus ? b.bonus !== 'pending' : b.status === 'done') ? <em className="stamp">완료</em> : <em className="wait">대기</em>}</div>
                       {b.game && <div className="s-b-game">{b.game}</div>}
                       <div className="s-b-teams">
                         {b.kind === 'raid' && <><TeamChip team={team(b.defender)} /><span className="vs">수비</span></>}
                         {(b.ranking ?? b.teams).filter(id => id !== b.defender).map((id, i) => <TeamChip key={id} team={team(id)} rank={b.ranking ? b.ranking.indexOf(id) + 1 : null} />)}
                         {b.kind === 'quiz' && <span className="vs">문제 1개</span>}
+                        {b.bonus && <span className="vs">혼자 · 성공하면 +{RULES.soloBonus}</span>}
                       </div>
+                      {b.bonus && b.bonus !== 'pending' && <div className="s-b-res">{b.bonus === 'success' ? '보너스 성공' : '보너스 실패'}</div>}
                       {b.status === 'done' && b.kind === 'quiz' && <div className="s-b-res">{b.winner ? `${team(b.winner)?.name} 점령` : '점령 실패'}</div>}
                     </div>
                   ))}

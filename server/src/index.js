@@ -324,6 +324,17 @@ io.on('connection', socket => {
   });
 
   // ── 전장 (운영진도 가능) ──
+  // 빈 땅을 그냥 점령한 나라의 보너스 미니게임: 혼자 하므로 성공·실패만. 성공하면 드라크마
+  on('battle:bonus', ['arena', 'admin'], ({ battleId, success }) => {
+    if (state.phase !== 'battle') throw new Error('보너스 미니게임 결과는 전투 때만 넣소');
+    const b = (state.battles ?? []).find(x => x.id === battleId);
+    if (!b || b.kind !== 'auto' || !b.bonus) throw new Error('보너스 미니게임이 아니오');
+    if (b.bonus !== 'pending') throw new Error('이미 결과를 넣었소');
+    b.bonus = success ? 'success' : 'fail';
+    if (success) state.teams[b.winner].drachma += RULES.soloBonus;
+    addLog(state, who.role, 'bonus', { battleId, success: !!success });
+  });
+
   on('battle:result', ['arena', 'admin'], ({ battleId, result }) => {
     if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = recordResult(state, battleId, result);

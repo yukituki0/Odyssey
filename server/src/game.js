@@ -85,7 +85,7 @@ export function resolveReveal(s, graph) {
     if (node.type === 'capital') battles.push({ ...base, kind: 'raid', defender: owner, teams: atk });
     else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
-    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
+    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0], ...(owner ? {} : { bonus: 'pending' }) }); // 빈 땅이면 보너스 미니게임
   }
   for (const { teamId, target } of cancels.values()) {
     battles.push({ id: `b${s.round}-${++n}`, round: s.round, target, arena: 'capital', kind: 'cancel', teams: [teamId], status: 'done', winner: null });
@@ -104,7 +104,7 @@ export function assignGames(s) {
   const used = (s.gameUsed ??= {});
   const pick = {};
   for (const b of s.battles ?? []) {
-    if (b.kind !== 'multi' && b.kind !== 'raid') continue;
+    if (b.kind !== 'multi' && b.kind !== 'raid' && !(b.kind === 'auto' && b.bonus)) continue; // 빈 땅 보너스도 같은 전장 게임
     if (!(b.arena in pick)) {
       const list = lists[b.arena] ?? [];
       if (!list.length) { pick[b.arena] = null; continue; }

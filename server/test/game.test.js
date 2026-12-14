@@ -59,7 +59,7 @@ test('공개 → 전투 종류 판정', () => {
   const b = Object.fromEntries(resolveReveal(s, graph).map(x => [x.target, x]));
   assert.equal(b.arcadia.kind, 'multi'); assert.deepEqual(b.arcadia.teams, ['t4', 't5']);
   assert.equal(b.taygetus.kind, 'multi'); assert.deepEqual(b.taygetus.teams.sort(), ['t5', 't6']);
-  assert.equal(b.elis.kind, 'auto'); assert.equal(s.regions.elis.owner, 't6');
+  assert.equal(b.elis.kind, 'auto'); assert.equal(s.regions.elis.owner, 't6'); assert.equal(b.elis.bonus, 'pending'); // 빈 땅 → 보너스 미니게임
   assert.equal(b.thrace.kind, 'multi'); assert.equal(b.thrace.arena, 'plain');
 });
 
@@ -259,9 +259,9 @@ test('미니게임: 라운드마다 전장별로 하나, 겹치지 않게 차례
   const s = setup();
   s.config.minigames = { plain: ['가', '나'], island: ['섬1'] };
   const B = (id, arena, kind = 'multi') => ({ id, arena, kind, teams: [], status: 'pending' });
-  s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz')];
+  s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz'), { ...B('h', 'island', 'auto'), bonus: 'pending' }, B('i', 'island', 'auto')];
   assignGames(s);
-  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null]); // 같은 전장은 같은 게임
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null, '섬1', null]); // 같은 전장은 같은 게임
   s.battles = [B('f', 'plain')]; assignGames(s);
   assert.equal(s.battles[0].game, '나');
   s.battles = [B('g', 'plain')]; assignGames(s);

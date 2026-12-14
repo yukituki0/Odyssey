@@ -39,6 +39,7 @@ export const RULES = {
   },
 
   sphinx: { cost: 1, perRound: 1 },
+  soloBonus: 1, // 빈 땅에 혼자 들어가 그냥 점령한 나라: 그 지형 전장에서 이번 라운드 미니게임을 혼자 해서 성공하면 드라크마 +1 (실패해도 땅은 그대로)
 
   // 신전 봉헌: 남는 돈을 명성으로 바꾸는 곳 (작전·외교 단계, 라운드당 횟수 제한)
   offering: { cost: 5, fame: 1, perRound: 1 },

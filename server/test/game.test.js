@@ -255,15 +255,17 @@ test('동점 순위: 명성 → 땅 → 약탈 → 남은 돈', () => {
   assert.equal(g.t3.rank, g.t4.rank);                                     // 다 같으면 공동
 });
 
-test('미니게임: 지형별로 겹치지 않게 차례로, 다 쓰면 처음부터', () => {
+test('미니게임: 라운드마다 전장별로 하나, 겹치지 않게 차례로, 다 쓰면 처음부터', () => {
   const s = setup();
   s.config.minigames = { plain: ['가', '나'], island: ['섬1'] };
   const B = (id, arena, kind = 'multi') => ({ id, arena, kind, teams: [], status: 'pending' });
   s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz')];
   assignGames(s);
-  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '나', '섬1', null, null]);
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null]); // 같은 전장은 같은 게임
   s.battles = [B('f', 'plain')]; assignGames(s);
-  assert.equal(s.battles[0].game, '가');
+  assert.equal(s.battles[0].game, '나');
+  s.battles = [B('g', 'plain')]; assignGames(s);
+  assert.equal(s.battles[0].game, '가'); // 다 쓰면 처음부터
 });
 
 test('다팀전 배상금: 진 팀이 1등에게, 가진 만큼만', async () => {

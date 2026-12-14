@@ -158,7 +158,7 @@ export default function GuideArt() {
       {/* 10. 문제 풀이 */}
       <Card id="quiz" title="「문제」 탭 — 자리에 남은 사람들이 같이 풀기">
         <div className="ga-row">
-          {[['쉬움', '3개 맞히면', '#3f5f22'], ['보통', '2개 맞히면', '#a8791f'], ['어려움', '1개 맞히면', '#7b2d26']].map(([n, c, col]) => (
+          {[['쉬움', `${RULES.study.easy}개 맞히면`, '#3f5f22'], ['보통', `${RULES.study.normal}개 맞히면`, '#a8791f'], ['어려움', `${RULES.study.hard}개 맞히면`, '#7b2d26']].map(([n, c, col]) => (
             <div key={n} className="ga-bt" style={{ '--c': col, flex: 1 }}>
               <div className="ga-bt-a">{n}</div><div className="ga-bt-c">{c}</div>
               <div className="ga-bt-b" style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', fontSize: 30, margin: '10px 0 0' }}><Drachma size={34} /> +1</div>

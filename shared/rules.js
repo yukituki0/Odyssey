@@ -23,7 +23,7 @@ export const RULES = {
   indemnity: { 2: 2, 3: 3, 4: 4 }, // 다팀전 배상금: 진 팀이 순위별로 1등에게 내는 드라크마 (있는 만큼만)
 
   study: { // 문제 풀이: 주둔 인원이 팀 자리에서 팀 전담 운영진의 문제를 풀어 드라크마 벌기. 정답 n개당 1
-    easy: 3, normal: 2, hard: 1,
+    easy: 10, normal: 6, hard: 4,
     capPerRound: 4,
   },
 

@@ -109,9 +109,10 @@ test('정산 수입, 문제 풀이 환전·상한, 명성', () => {
   assert.equal(s.teams.t1.drachma, d + 5);
 
   const e = setup();
-  studyAnswer(e, 't1', 'easy', true); studyAnswer(e, 't1', 'easy', true);
+  const S = RULES.study, hardOne = () => { let p = 0; for (let i = 0; i < S.hard; i++) p += studyAnswer(e, 't1', 'hard', true).paid; return p; };
+  for (let i = 0; i < S.easy - 1; i++) assert.equal(studyAnswer(e, 't1', 'easy', true).paid, 0);
   assert.equal(studyAnswer(e, 't1', 'easy', true).paid, 1);
-  for (let i = 0; i < 3; i++) studyAnswer(e, 't1', 'hard', true);
+  for (let i = 1; i < S.capPerRound; i++) assert.equal(hardOne(), 1);
   assert.throws(() => studyAnswer(e, 't1', 'hard', true), /상한/);
 
   s.teams.t1.stats.raids = 1;
@@ -327,7 +328,10 @@ test('싸움 없이 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)',
   ];
   const cap = RULES.study.capPerRound + 2 * RULES.soloQuizCap;
   assert.equal(studyCap(s, 't1'), cap);
-  for (let i = 0; i < cap; i++) assert.equal(studyAnswer(s, 't1', 'hard', true).paid, 1);
+  for (let i = 0; i < cap; i++) {
+    for (let j = 1; j < RULES.study.hard; j++) assert.equal(studyAnswer(s, 't1', 'hard', true).paid, 0);
+    assert.equal(studyAnswer(s, 't1', 'hard', true).paid, 1);
+  }
   assert.throws(() => studyAnswer(s, 't1', 'hard', true), /상한/);
 });
 

@@ -240,7 +240,7 @@ function BackupTab({ state, send, flash }) {
           <thead><tr><th>시각</th><th>조작 직전</th><th>라운드·단계</th><th /></tr></thead>
           <tbody>
             {(state.snapshots ?? []).map(s => (
-              <tr key={s.id}><td>{fmt(s.at)}</td><td>{LABEL[s.label] ?? s.label}</td><td>{s.round}R · {state.phases.find(p => p.id === s.phase)?.name ?? s.phase}</td>
+              <tr key={s.id}><td>{fmt(s.at)}</td><td>{LABEL[s.label] ?? s.label}</td><td>{s.phase === 'lobby' ? '시작 전' : s.phase === 'ended' ? '게임 종료' : `${s.round}R · ${state.phases.find(p => p.id === s.phase)?.name ?? s.phase}`}</td>
                 <td><button className="mini" onClick={async () => { if (confirm(`${fmt(s.at)} 상태로 되돌리겠소? (지금 상태도 백업되오)`)) flash(await send('admin:restore', { id: s.id }), '되돌렸소') }}>이 시점으로 되돌리기</button></td></tr>
             ))}
           </tbody>

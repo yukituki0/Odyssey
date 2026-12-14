@@ -9,24 +9,25 @@ if errorlevel 1 goto NONODE
 where cloudflared >nul 2>nul
 if errorlevel 1 echo [WARN] cloudflared not found. Only same Wi-Fi access will work. Install: winget install --id Cloudflare.cloudflared
 
-if not exist "server\node_modules" (
-  echo Installing server...
-  pushd server
-  call npm install
-  popd
-)
-if not exist "client\node_modules" (
-  echo Installing client...
-  pushd client
-  call npm install
-  popd
-)
-if not exist "client\dist\index.html" (
-  echo Building screens...
-  pushd client
-  call npm run build
-  popd
-)
+where git >nul 2>nul
+if errorlevel 1 goto NOPULL
+echo Getting latest version...
+git pull
+if errorlevel 1 echo [WARN] git pull failed. Starting with the current version.
+:NOPULL
+
+echo Installing server...
+pushd server
+call npm install --no-audit --no-fund
+popd
+echo Installing client...
+pushd client
+call npm install --no-audit --no-fund
+echo Building screens...
+call npm run build
+if errorlevel 1 echo [WARN] Build failed. Send a screenshot of this window.
+popd
+
 if not exist "server\pins.json" (
   copy "server\pins.example.json" "server\pins.json" >nul
   echo [WARN] Created server\pins.json - change the passwords!

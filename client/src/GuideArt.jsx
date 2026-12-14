@@ -87,10 +87,10 @@ export default function GuideArt() {
         <div className="ga-legend">
           <div><svg width="90" height="20"><path d="M4 10 H86" stroke="#3a2a1c" strokeWidth="5" strokeDasharray="16 6" /></svg><b>걷는 길</b><span>보병·기병</span></div>
           <div><svg width="90" height="20"><path d="M6 10 H86" stroke="#1f5566" strokeWidth="6" strokeLinecap="round" strokeDasharray=".1 12" /></svg><b>뱃길</b><span>함선</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#3f5f22" stroke="#2a1e14" strokeWidth="2" /></svg><b>평야</b><span>평야 전장</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#6e3f1c" stroke="#2a1e14" strokeWidth="2" /></svg><b>산</b><span>산 전장</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>섬 전장</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#a8791f" stroke="#2a1e14" strokeWidth="2" /></svg><b>델포이</b><span>지도 한가운데 · 명성 +2</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#3f5f22" stroke="#2a1e14" strokeWidth="2" /></svg><b>평야 3곳</b><span>평야 전장</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#6e3f1c" stroke="#2a1e14" strokeWidth="2" /></svg><b>산 3곳</b><span>산 전장 · 델포이 포함</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬 4곳</b><span>섬 전장 · 모험의 섬 2곳 포함</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#a8791f" stroke="#2a1e14" strokeWidth="2" /></svg><b>델포이</b><span>산 지형 · 한가운데 · 명성 +2</span></div>
         </div>
         <p className="ga-foot">모험의 섬(지도 왼쪽)은 어느 수도에서든 배로 한 칸. 섬에서 수도로는 갈 수 없습니다.</p>
       </Card>

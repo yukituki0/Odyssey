@@ -87,9 +87,9 @@ export default function GuideArt() {
         <div className="ga-legend">
           <div><svg width="90" height="20"><path d="M4 10 H86" stroke="#3a2a1c" strokeWidth="5" strokeDasharray="16 6" /></svg><b>걷는 길</b><span>보병·기병</span></div>
           <div><svg width="90" height="20"><path d="M6 10 H86" stroke="#1f5566" strokeWidth="6" strokeLinecap="round" strokeDasharray=".1 12" /></svg><b>뱃길</b><span>함선</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#3f5f22" stroke="#2a1e14" strokeWidth="2" /></svg><b>평야</b><span>몸쓰기 미니게임</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#6e3f1c" stroke="#2a1e14" strokeWidth="2" /></svg><b>산</b><span>두뇌·수학</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>과학</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#3f5f22" stroke="#2a1e14" strokeWidth="2" /></svg><b>평야</b><span>평야 전장</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#6e3f1c" stroke="#2a1e14" strokeWidth="2" /></svg><b>산</b><span>산 전장</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>섬 전장</span></div>
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#a8791f" stroke="#2a1e14" strokeWidth="2" /></svg><b>델포이</b><span>지도 한가운데 · 명성 +2</span></div>
         </div>
         <p className="ga-foot">모험의 섬(지도 왼쪽)은 어느 수도에서든 배로 한 칸. 섬에서 수도로는 갈 수 없습니다.</p>
@@ -183,14 +183,14 @@ export default function GuideArt() {
       {/* 12. 전장 = 게임 하나 */}
       <Card id="arena" title="한 라운드에 전장마다 게임 하나">
         <div className="ga-arenas">
-          {[['평야 전장', '#3f5f22', '24 만들기', [['트라키아 평야', ['t1', 't2']], ['엘리스(올림피아)', ['t6']]]], ['산 전장', '#6e3f1c', '6×6 스도쿠', [['핀도스산맥', ['t3', 't7', 't4']]]], ['섬 전장', '#1f5566', '눈대중 측정', [['낙소스섬', ['t5', 't3']]]]].map(([n, col, g, lands]) => (
+          {[['평야 전장', '#3f5f22', '게임 A', [['트라키아 평야', ['t1', 't2']], ['엘리스(올림피아)', ['t6']]]], ['산 전장', '#6e3f1c', '게임 B', [['핀도스산맥', ['t3', 't7', 't4']]]], ['섬 전장', '#1f5566', '게임 C', [['낙소스섬', ['t5', 't3']]]]].map(([n, col, g, lands]) => (
             <div key={n} className="ga-ar" style={{ '--c': col }}>
               <div className="ga-ar-n">{n}</div><div className="ga-ar-g">{g}</div>
               {lands.map(([l, ts]) => <div key={l} className="ga-ar-l"><b>{l}</b><span>{ts.map(t => <i key={t} style={{ background: teamColor(t) }} />)}</span>{ts.length === 1 && <small>보너스</small>}</div>)}
             </div>
           ))}
         </div>
-        <p className="ga-foot">같은 전장에서는 모두 같은 게임을 동시에 하고, 순위는 같은 땅에 온 나라끼리만 비교합니다. (게임 이름은 예시)</p>
+        <p className="ga-foot">같은 전장에서는 모두 같은 게임을 동시에 하고, 순위는 같은 땅에 온 나라끼리만 비교합니다. (게임은 당일 공개)</p>
       </Card>
 
       {/* 9. 깃발 */}

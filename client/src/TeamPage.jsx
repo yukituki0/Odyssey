@@ -55,6 +55,7 @@ function Header({ state }) {
 // ── 작전 탭: 부대 구매 + 명령 ──
 function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
   const me = state.me
+  const [ask, setAsk] = useState(false) // 봉헌 확인 창
   const canBuy = state.phase === 'plan'
   const canOrder = state.phase === 'plan' || state.phase === 'orders'
   const buy = async type => flash(await send('team:buy', { type }), `${RULES.units[type].name}을(를) 모집했소`)
@@ -81,10 +82,18 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
         <span className="of-icon"><Temple size={40} /></span>
         <div><b><Drachma size={18} /> {RULES.offering.cost} → 명성 +{RULES.offering.fame}</b><small>지금까지 {me.stats.offerings ?? 0}번 바쳤소</small></div>
         <button className="mini ok" disabled={!canBuy || me.drachma < RULES.offering.cost || (me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound)}
-          onClick={async () => { if (confirm(`드라크마 ${RULES.offering.cost}개를 바쳐 명성 +${RULES.offering.fame}을 얻겠소?`)) flash(await send('team:offering'), '신전에 봉헌했소. 신들이 기뻐하오') }}>
+          onClick={() => setAsk(true)}>
           {me.offeringRound === state.round && me.offeringUsed >= RULES.offering.perRound ? '이번 라운드 봉헌 끝' : '봉헌하기'}
         </button>
       </div>
+
+      {ask && (
+        <Confirm title="신전 봉헌" icon={<Temple size={56} />} yes="바치기" onNo={() => setAsk(false)}
+          onYes={async () => { setAsk(false); flash(await send('team:offering'), '신전에 봉헌했소. 신들이 기뻐하오') }}>
+          <div className="cf-trade"><span><Drachma size={26} /> {RULES.offering.cost}</span><i>→</i><span>명성 +{RULES.offering.fame}</span></div>
+          <p>바친 드라크마는 돌려받을 수 없소. 이번 라운드에는 한 번만 바칠 수 있소.</p>
+        </Confirm>
+      )}
 
       <h3>출정 부대 <small>{me.units.length}개</small></h3>
       {me.units.length === 0 && <p className="note">아직 부대가 없소</p>}
@@ -99,6 +108,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
               <span className="u-route">
                 {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from ? '지도에서 목적지를 고르시오' : '지도에서 출발지를 고르시오') : '명령 대기'}
               </span>
+              {canBuy && <button className="mini sell" title={`되팔면 드라크마 ${RULES.units[u.type].cost}개를 돌려받소`} onClick={async () => { if (active) setPicking(null); flash(await send('team:sell', { unitId: u.id }), `${RULES.units[u.type].name}을(를) 되팔았소`) }}>되팔기 <Drachma size={13} />{RULES.units[u.type].cost}</button>}
               {canOrder && (o
                 ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령을 거두었소')}>취소</button>
                 : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '취소' : '명령'}</button>)}
@@ -111,6 +121,24 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
           명령 {Object.keys(draft).length} / {me.units.length}{canOrder ? ' · 명령 제출이 끝날 때까지 바꿀 수 있소' : ''}
         </p>
       )}
+    </div>
+  )
+}
+
+// 확인 창 (브라우저 기본 confirm 대신)
+function Confirm({ title, icon, children, yes = '확인', no = '그만두기', onYes, onNo }) {
+  useEffect(() => {
+    const k = e => { if (e.key === 'Escape') onNo(); if (e.key === 'Enter') onYes() }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [onYes, onNo])
+  return (
+    <div className="cf-back" onClick={onNo}>
+      <div className="cf-box" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+        {icon && <div className="cf-icon">{icon}</div>}
+        <div className="cf-title">{title}</div>
+        <div className="cf-body">{children}</div>
+        <div className="cf-btns"><button className="mini" onClick={onNo}>{no}</button><button className="primary" onClick={onYes}>{yes}</button></div>
+      </div>
     </div>
   )
 }

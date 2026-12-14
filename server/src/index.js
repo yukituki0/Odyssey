@@ -202,8 +202,20 @@ io.on('connection', socket => {
     // 라운드당 부대 수 상한 (전장 미니게임 수 조절)
     if (t.units.length >= RULES.maxUnitsPerRound) throw new Error(`부대는 한 라운드에 ${RULES.maxUnitsPerRound}개까지만 모을 수 있소`);
     t.drachma -= u.cost;
-    t.units.push({ id: `${who.teamId}-r${state.round}-${t.units.length + 1}`, type });
+    t.unitSeq = (t.unitSeq ?? 0) + 1; // 팔았다 다시 사도 번호가 겹치지 않게
+    t.units.push({ id: `${who.teamId}-r${state.round}-${t.unitSeq}`, type });
     addLog(state, who.teamId, 'buy', { type });
+  });
+  // 작전·외교 동안은 산 부대를 되팔 수 있음 (값 전액 환불, 내린 명령도 지움)
+  on('team:sell', ['team'], ({ unitId }) => {
+    if (state.phase !== 'plan') throw new Error('부대는 작전·외교 때만 되팔 수 있소');
+    const t = state.teams[who.teamId];
+    const i = t.units.findIndex(u => u.id === unitId);
+    if (i < 0) throw new Error('없는 부대요');
+    const [u] = t.units.splice(i, 1);
+    t.drachma += RULES.units[u.type].cost;
+    state.orders[who.teamId] = (state.orders[who.teamId] ?? []).filter(o => o.unitId !== unitId);
+    addLog(state, who.teamId, 'sell', { type: u.type });
   });
   on('team:setOrder', ['team'], ({ unitId, from, to }) => {
     setOrder(state, graph, who.teamId, { unitId, from, to });

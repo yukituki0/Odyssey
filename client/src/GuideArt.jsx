@@ -68,8 +68,8 @@ export default function GuideArt() {
         <div className="ga-row">
           {[
             [<Helmet key="1" size={84} />, '보병', U.infantry.cost, '걸어서 1칸'],
-            [<Horse key="2" size={84} />, '기병', U.cavalry.cost, '걸어서 2칸'],
-            [<Galley key="3" size={84} />, '함선', U.ship.cost, '배로 2칸 · 섬'],
+            [<Horse key="2" size={84} />, '기병', U.cavalry.cost, '걸어서 1~2칸'],
+            [<Galley key="3" size={84} />, '함선', U.ship.cost, '배로 1~2칸 · 섬'],
           ].map(([ic, n, c, m]) => (
             <div key={n} className="ga-unit">
               <div className="ga-ic">{ic}</div>

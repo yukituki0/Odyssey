@@ -3,6 +3,7 @@
 import rawLayout from '../../shared/map-layout.json'
 import map from '../../shared/map.json'
 import { teamColor, TERRAIN } from './theme.js'
+import { resolveLabels } from './labels.js'
 
 // 몰려 있는 곳(펠로폰네소스)은 이름표를 바깥으로 빼고 지시선으로 잇는다
 const LABEL = {
@@ -70,7 +71,7 @@ function Plate({ x, y, text, color, owner }) {
   )
 }
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildGraph } from '../../shared/graph.js'
 
 const graph = buildGraph(map)
@@ -117,6 +118,12 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
   const wasDrag = () => drag.current?.moved
   const capOwner = Object.fromEntries(teams.filter(t => t.capitalId).map(t => [t.capitalId, t]))
   const hl = highlight ?? new Set()
+  // 이름표 자리: 팀 이름 길이에 따라 겹치지 않게 다시 계산
+  const nameKey = map.nodes.filter(n => n.type === 'capital').map(n => capOwner[n.id]?.name ?? '').join('|')
+  const pos = useMemo(() => resolveLabels(map.nodes, layout.nodes, Object.fromEntries(map.nodes.map(n => {
+    const t = capOwner[n.id]
+    return [n.id, n.type === 'capital' ? { text: t ? t.name : n.name, sub: t ? n.name : n.hero } : { text: n.name }]
+  })), layout.width, layout.height), [nameKey])
   return (
     <div className={`map ${view.s > 1 ? 'zoomed' : ''}`} ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp}>
       <div className={`map-inner ${drag.current?.moved ? 'dragging' : ''}`} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
@@ -141,7 +148,7 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
         })}
 
         {[...map.nodes].sort((a, b) => (a.id === hover || a.id === selected) - (b.id === hover || b.id === selected)).map(n => {
-          const p = layout.nodes[n.id]
+          const p = pos[n.id]
           const owner = regions[n.id]?.owner ?? null
           const isHl = hl.has(n.id), isSel = selected === n.id
           const pick = () => { if (wasDrag()) return; if (onPick) onPick(n.id); else { setInfo(n.id); focus(n.id) } }

@@ -137,14 +137,13 @@ io.on('connection', socket => {
   });
   // 미니게임 목록 (지형별, 한 줄에 하나). 공개 때 전투마다 안 쓴 것부터 차례로 배정
   on('admin:setMinigames', ['admin'], ({ arena, list }) => {
-    if (!['plain', 'mountain', 'island', 'capital'].includes(arena)) throw new Error('없는 전장이오');
+    if (arena !== 'capital' && !(graph.node[arena] && graph.node[arena].type !== 'capital')) throw new Error('없는 땅이오'); // arena = 땅 id 또는 'capital'
     (state.config.minigames ??= {})[arena] = (list ?? []).map(x => String(x).trim()).filter(Boolean).slice(0, 50);
     addLog(state, 'admin', 'setMinigames', { arena, n: state.config.minigames[arena].length });
   });
   on('admin:setGame', ['admin'], ({ battleId, game }) => {
     const b = (state.battles ?? []).find(x => x.id === battleId); if (!b) throw new Error('없는 전투요');
-    const g = String(game ?? '').slice(0, 40) || null; // 같은 전장은 한 게임: 이번 라운드 같은 전장 전투를 함께 바꾼다
-    for (const x of state.battles) if (x.arena === b.arena && (x.kind === 'multi' || x.kind === 'raid') && x.status !== 'done') x.game = g;
+    const g = String(game ?? '').slice(0, 40) || null; // 땅마다 게임이 따로라 그 전투만 바꾼다
     b.game = g;
     addLog(state, 'admin', 'setGame', { battleId, arena: b.arena, game: g });
   });

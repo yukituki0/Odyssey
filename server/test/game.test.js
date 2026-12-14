@@ -254,17 +254,17 @@ test('동점 순위: 명성 → 땅 → 약탈 → 남은 돈', () => {
   assert.equal(g.t3.rank, g.t4.rank);                                     // 다 같으면 공동
 });
 
-test('미니게임: 라운드마다 전장별로 하나, 겹치지 않게 차례로, 다 쓰면 처음부터', () => {
+test('미니게임: 땅마다 자기 목록을 전투 날 때마다 차례로 (2개면 번갈아), 수도 약탈전은 목록 하나', () => {
   const s = setup();
-  s.config.minigames = { plain: ['가', '나'], island: ['섬1'] };
-  const B = (id, arena, kind = 'multi') => ({ id, arena, kind, teams: [], status: 'pending' });
-  s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz'), { ...B('h', 'island', 'auto'), bonus: 'pending' }, B('i', 'island', 'auto')];
+  s.config.minigames = { thrace: ['가', '나'], arcadia: ['다', '라'], naxos: ['섬1'], capital: ['약1', '약2'] };
+  const B = (id, target, kind = 'multi') => ({ id, target, kind, teams: [], status: 'pending' });
+  s.battles = [B('a', 'thrace'), B('b', 'arcadia'), B('c', 'naxos'), B('d', 'pindus'), B('e', 'thrace', 'auto'), B('r1', 'troy', 'raid'), B('r2', 'sparta', 'raid')];
   assignGames(s);
-  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null, null, null]); // 같은 전장은 같은 게임, 빈 땅 점령은 게임 없음
-  s.battles = [B('f', 'plain')]; assignGames(s);
-  assert.equal(s.battles[0].game, '나');
-  s.battles = [B('g', 'plain')]; assignGames(s);
-  assert.equal(s.battles[0].game, '가'); // 다 쓰면 처음부터
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '다', '섬1', null, null, '약1', '약2']); // 땅마다 다른 게임, 싸움 없는 점령은 게임 없음
+  s.battles = [B('f', 'thrace'), B('g', 'naxos')]; assignGames(s);
+  assert.deepEqual(s.battles.map(b => b.game), ['나', '섬1']);
+  s.battles = [B('h', 'thrace')]; assignGames(s);
+  assert.equal(s.battles[0].game, '가'); // 번갈아
 });
 
 test('다팀전 배상금: 진 팀이 1등에게, 가진 만큼만', async () => {
@@ -316,14 +316,14 @@ test('모험의 섬에서 수도로는 못 감 (섬을 거친 수도 공격 막�
   assert.ok(!reachable(graph, 'cyclops', 'ship').has('troy'));    // 섬에서 수도로 출발도 안 됨
 });
 
-test('빈 땅 단독 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)', () => {
+test('싸움 없이 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)', () => {
   const s = createState();
   s.round = 2;
   s.battles = [
     { id: 'x', round: 2, kind: 'auto', solo: true, winner: 't1' },
     { id: 'y', round: 2, kind: 'auto', solo: true, winner: 't1' },
     { id: 'z', round: 1, kind: 'auto', solo: true, winner: 't1' }, // 지난 라운드는 안 침
-    { id: 'w', round: 2, kind: 'auto', winner: 't1' }, // 남의 땅 무혈 점령은 해당 없음
+    { id: 'w', round: 2, kind: 'multi', winner: 't1' }, // 다팀전 승리는 해당 없음
   ];
   const cap = RULES.study.capPerRound + 2 * RULES.soloQuizCap;
   assert.equal(studyCap(s, 't1'), cap);

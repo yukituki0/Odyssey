@@ -85,7 +85,7 @@ export function resolveReveal(s, graph) {
     if (node.type === 'capital') battles.push({ ...base, kind: 'raid', defender: owner, teams: atk });
     else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
-    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0], ...(owner ? {} : { solo: true }) }); // 빈 땅이면 문제 풀이 상한 +2
+    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0], solo: true }); // 싸움 없이 점령(빈 땅이든 남의 땅이든): 출전 인원 복귀, 문제 풀이 상한 +2
   }
   for (const { teamId, target } of cancels.values()) {
     battles.push({ id: `b${s.round}-${++n}`, round: s.round, target, arena: 'capital', kind: 'cancel', teams: [teamId], status: 'done', winner: null });
@@ -97,23 +97,18 @@ export function resolveReveal(s, graph) {
 
 // ───────── 전투 결과 입력 ─────────
 // multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / quiz: { win: bool }
-// 미니게임 배정: 한 라운드에 전장마다 게임 하나 (같은 전장의 전투는 모두 같은 게임을 동시에).
-// 지형별 목록에서 아직 안 한 것부터 차례로. 다 쓰면 처음부터 다시
+// 미니게임 배정: 땅마다 자기 게임 목록이 있고, 그 땅에서 전투가 날 때마다 목록을 차례로 돌린다 (2개면 번갈아).
+// 수도 약탈전은 'capital' 목록 하나를 침공이 날 때마다 차례로
+export const gameKey = b => (b.kind === 'raid' ? 'capital' : b.target);
 export function assignGames(s) {
   const lists = s.config.minigames ?? {};
-  const used = (s.gameUsed ??= {});
-  const pick = {};
+  const next = (s.gameNext ??= {});
   for (const b of s.battles ?? []) {
     if (b.kind !== 'multi' && b.kind !== 'raid') continue;
-    if (!(b.arena in pick)) {
-      const list = lists[b.arena] ?? [];
-      if (!list.length) { pick[b.arena] = null; continue; }
-      const u = (used[b.arena] ??= []);
-      let avail = list.filter(g => !u.includes(g));
-      if (!avail.length) { u.length = 0; avail = list; }
-      pick[b.arena] = avail[0]; u.push(avail[0]);
-    }
-    if (pick[b.arena]) b.game = pick[b.arena];
+    const k = gameKey(b), list = lists[k] ?? [];
+    if (!list.length) continue;
+    const i = (next[k] ?? 0) % list.length;
+    b.game = list[i]; next[k] = i + 1;
   }
 }
 
@@ -187,7 +182,7 @@ export function settleIncome(s, graph) {
 // ───────── 문제 풀이 (주둔 인원, 팀 자리에서) ─────────
 // 이번 라운드 상한: 기본 + 빈 땅 단독 점령 1곳마다 soloQuizCap
 export function studyCap(s, teamId) {
-  const solo = (s.battles ?? []).filter(b => b.round === s.round && b.kind === 'auto' && b.solo && b.winner === teamId).length;
+  const solo = (s.battles ?? []).filter(b => b.round === s.round && b.kind === 'auto' && b.winner === teamId).length;
   return RULES.study.capPerRound + solo * RULES.soloQuizCap;
 }
 export function studyAnswer(s, teamId, level, correct) {

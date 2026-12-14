@@ -105,23 +105,32 @@ function BattlesTab({ state, send, flash }) {
 }
 
 // 미니게임 목록: 지형별로 한 줄에 하나. 공개 때 라운드마다 전장별로 하나씩, 아직 안 한 것부터 위에서 차례로 배정
-const ARENA_GAMES = [['plain', '평야 (몸쓰기)'], ['mountain', '산 (두뇌)'], ['island', '섬 (과학)'], ['capital', '수도 약탈전']]
+// 땅마다 게임 목록: 그 땅에서 전투가 날 때마다 목록을 차례로 돌림 (2개면 번갈아). 수도 약탈전은 목록 하나
+const TERRAIN_NAME = { plain: '평야', mountain: '산', island: '섬' }
+const GAME_SLOTS = [
+  ...['plain', 'mountain', 'island'].flatMap(t => map.nodes.filter(n => n.type !== 'capital' && n.terrain === t).map(n => [n.id, n.name, TERRAIN_NAME[t]])),
+  ['capital', '수도 약탈전', '수도'],
+]
+
 function MinigameSetup({ state, send, flash }) {
   const M = state.full.config.minigames ?? {}
-  const used = state.full.gameUsed ?? {}
-  const [text, setText] = useState(() => Object.fromEntries(ARENA_GAMES.map(([k]) => [k, (M[k] ?? []).join('\n')])))
+  const next = state.full.gameNext ?? {}
+  const [text, setText] = useState(() => Object.fromEntries(GAME_SLOTS.map(([k]) => [k, (M[k] ?? []).join('\n')])))
   const save = async k => flash(await send('admin:setMinigames', { arena: k, list: text[k].split('\n') }), '저장했소')
   return (
     <section>
-      <h3>미니게임 목록 <small>한 줄에 하나 · 라운드마다 전장별로 한 게임 · 위에서부터 차례로 · 다 쓰면 처음부터</small></h3>
+      <h3>미니게임 목록 <small>땅마다 따로 · 한 줄에 하나 · 그 땅에서 전투가 날 때마다 위에서부터 차례로 돌림 (2개면 번갈아)</small></h3>
       <div className="mg-grid">
-        {ARENA_GAMES.map(([k, v]) => (
-          <div key={k} className="mg">
-            <b>{v}</b>
-            <textarea rows={6} value={text[k]} onChange={e => setText(t => ({ ...t, [k]: e.target.value }))} />
-            <div className="row"><small>{(M[k] ?? []).length}개 · 쓴 것 {(used[k] ?? []).length}개</small><button className="mini" onClick={() => save(k)}>저장</button></div>
-          </div>
-        ))}
+        {GAME_SLOTS.map(([k, v, t]) => {
+          const list = M[k] ?? []
+          return (
+            <div key={k} className="mg">
+              <b>{v} <small>{t}</small></b>
+              <textarea rows={3} value={text[k]} onChange={e => setText(x => ({ ...x, [k]: e.target.value }))} />
+              <div className="row"><small>{list.length}개{list.length ? ` · 다음: ${list[(next[k] ?? 0) % list.length]}` : ''}</small><button className="mini" onClick={() => save(k)}>저장</button></div>
+            </div>
+          )
+        })}
       </div>
     </section>
   )

@@ -8,6 +8,8 @@ const DATA = new URL('../data/', import.meta.url);
 const FILE = new URL('state.json', DATA);
 
 export const map = MAP;
+// 수도 약탈전은 모두 스무고개, 수도마다 후보 주제만 다름 (인쇄물: 공격 질문지·기록지)
+const TWENTY_Q = { phthia: '동물', troy: '음식', knossos: '물건·기계', mycenae: '직업', sparta: '스포츠', pylos: '장소', ithaca: '그리스 신화' };
 
 export function createState() {
   const teams = {};
@@ -27,7 +29,7 @@ export function createState() {
 
   return {
     version: 1,
-    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })), minigames: { ithaca: ['스무고개'] } }, // 확정된 수도 게임은 미리 넣어 둠
+    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })), minigames: Object.fromEntries(Object.entries(TWENTY_Q).map(([id, theme]) => [id, [`스무고개 (${theme})`]])) },
     round: 0, // 0 = 시작 전
     phase: 'lobby', // lobby | plan | orders | reveal | battle | settle | ended
     phaseEndsAt: null, // 타이머 종료 시각(ms)

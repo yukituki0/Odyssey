@@ -312,8 +312,12 @@ io.on('connection', socket => {
     const t = state.teams[who.teamId];
     if (studyCapped(t)) throw new Error(`이번 라운드 문제 풀이로 벌 수 있는 ${studyCap(state, t.id)} 드라크마를 다 벌었소`);
     const wait = Math.ceil(((t.quizWaitUntil ?? 0) - Date.now()) / 1000);
-    if (wait > 0) throw new Error(`틀린 벌로 ${wait}초 뒤에 새 문제를 받을 수 있소`);
-    if (t.quiz?.round === state.round) addLog(state, who.teamId, 'quizSkip', { id: t.quiz.id });
+    if (wait > 0) throw new Error(`${wait}초 뒤에 새 문제를 받을 수 있소 (틀리거나 버리면 잠깐 기다려야 하오)`);
+    if (t.quiz?.round === state.round) { // 받은 문제를 버리고 넘어가면 틀린 것처럼 잠깐 기다림
+      addLog(state, who.teamId, 'quizSkip', { id: t.quiz.id });
+      t.quiz = null; t.quizLast = null; t.quizWaitUntil = Date.now() + RULES.study.wrongWait * 1000;
+      return { skipped: true };
+    }
     t.quiz = { ...drawQuestion(t, level), round: state.round };
   });
   on('team:quizAnswer', ['team'], ({ answer }) => {

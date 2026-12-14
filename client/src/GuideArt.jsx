@@ -226,7 +226,7 @@ export default function GuideArt() {
           ))}
         </div>
         <div className="ga-chips">{['수능형 수학·과학', '초성·넌센스', '그리스 신화·상식', '순서 맞히기·암산'].map(t => <span key={t}>{t}</span>)}</div>
-        <p className="ga-foot">난이도를 누르면 한 문제가 나오고, 답을 내면 바로 채점합니다. 한 문제에 답은 한 번, 틀리면 {RULES.study.wrongWait}초 동안 새 문제를 못 받습니다. 라운드당 최대 드라크마 {RULES.study.capPerRound}. 작전·외교와 전투 때만.</p>
+        <p className="ga-foot">난이도를 누르면 한 문제가 나오고, 답을 내면 바로 채점합니다. 한 문제에 답은 한 번, 틀리거나 버리면 {RULES.study.wrongWait}초 동안 새 문제를 못 받습니다. 라운드당 최대 드라크마 {RULES.study.capPerRound}. 작전·외교와 전투 때만.</p>
       </Card>
 
       {/* 11. 싸움 없이 점령 → 문제 풀이 상한 +2 */}

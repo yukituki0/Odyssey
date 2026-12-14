@@ -265,7 +265,10 @@ function QuizTab({ state, send, flash }) {
   useEffect(() => { const i = setInterval(() => setNowT(Date.now()), 250); return () => clearInterval(i) }, [])
   const skew = state.now && state._recvAt ? state._recvAt - state.now : 0
   const waitS = Math.max(0, Math.ceil(((me.quizWaitUntil ?? 0) - (nowT - skew)) / 1000))
-  const draw = async level => { const r = await send('team:quizDraw', { level }); if (!r.ok) flash(r) }
+  const draw = async level => {
+    if (q && !confirm(`지금 문제를 버리면 ${RULES.study.wrongWait}초 동안 새 문제를 못 받소. 버리겠소?`)) return
+    const r = await send('team:quizDraw', { level }); if (!r.ok) flash(r)
+  }
   const submit = async a => {
     if (busy || !String(a).trim()) return
     setBusy(true); const r = await send('team:quizAnswer', { answer: a }); setBusy(false)
@@ -276,7 +279,7 @@ function QuizTab({ state, send, flash }) {
   return (
     <div className="tab-body quiz">
       <h3>문제 풀이 <small>이번 라운드 <Drachma size={15} /> {st.earned} / {cap}</small></h3>
-      <p className="note">쉬움 {RULES.study.easy}개 · 보통 {RULES.study.normal}개 · 어려움 {RULES.study.hard}개를 맞힐 때마다 <Drachma size={14} /> 1. 한 문제에 답은 한 번이고, 틀리면 {RULES.study.wrongWait}초 동안 새 문제를 못 받소.</p>
+      <p className="note">쉬움 {RULES.study.easy}개 · 보통 {RULES.study.normal}개 · 어려움 {RULES.study.hard}개를 맞힐 때마다 <Drachma size={14} /> 1. 한 문제에 답은 한 번이고, 틀리거나 문제를 버리면 {RULES.study.wrongWait}초 동안 새 문제를 못 받소.</p>
       <div className="qz-levels">
         {['easy', 'normal', 'hard'].map(l => (
           <button key={l} className={`qz-level ${q?.level === l ? 'on' : ''}`} disabled={!open || capped || waitS > 0} onClick={() => draw(l)}>
@@ -285,9 +288,9 @@ function QuizTab({ state, send, flash }) {
         ))}
       </div>
       {!open && <p className="note">문제 풀이는 작전·외교와 전투 때만 하오.</p>}
-      {open && waitS > 0 && <p className="note err">틀렸으니 {waitS}초 뒤에 새 문제를 받을 수 있소.</p>}
+      {open && waitS > 0 && <p className="note err">{last && !last.correct ? '틀렸으니' : '문제를 버렸으니'} {waitS}초 뒤에 새 문제를 받을 수 있소.</p>}
       {open && capped && <p className="note ok">이번 라운드에 벌 수 있는 만큼 다 벌었소.</p>}
-      {open && !capped && !q && <p className="note">난이도를 누르면 문제가 나오오. 문제를 받은 뒤 다른 난이도를 누르면 그 문제는 버리게 되오.</p>}
+      {open && !capped && !q && <p className="note">난이도를 누르면 문제가 나오오. 문제를 받은 뒤 다른 난이도를 누르면 그 문제는 버리고, 틀렸을 때처럼 {RULES.study.wrongWait}초를 기다려야 하오.</p>}
       {q && (
         <div className="qz-card" key={q.id}>
           <div className="qz-head"><span className={`qz-tag ${q.level}`}>{LEVEL_NAME[q.level]}</span><span className="qz-kind">{q.kind}</span></div>

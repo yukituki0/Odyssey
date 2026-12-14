@@ -32,7 +32,7 @@ app.get('/api/teams', (_, res) => res.json(Object.values(state.teams).map(t => (
 let publicUrl = process.env.PUBLIC_URL ?? null;
 app.post('/api/public-url', express.json(), (req, res) => {
   const ip = req.socket.remoteAddress ?? '';
-  // 터널을 거친 요청도 localhost로 보이므로, Cloudflare 헤더가 있거나 실행 스크립트의 토큰이 다르면 거부
+  // 같은 노트북의 실행 스크립트만 주소를 알릴 수 있음 (토큰이 다르거나 프록시 헤더가 있으면 거부)
   const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip) && !req.headers['cf-connecting-ip'];
   if (!local || !process.env.LOCAL_TOKEN || req.headers['x-local-token'] !== process.env.LOCAL_TOKEN) return res.status(403).end();
   publicUrl = String(req.body?.url ?? '') || null;
@@ -94,7 +94,9 @@ io.on('connection', socket => {
   // 요청 처리 공통: 실패하면 이유를 돌려준다.
   // 되돌릴 수 있게, 운영진·결과 입력 조작 직전에 백업을 남긴다
   const SNAP_EVENTS = /^(admin:(nextPhase|adjust|setTeam|seatBonus|dealOracles|reset|restore|restoreJson)|battle:result|staff:battleResult)$/;
-  const on = (event, roles, fn) => socket.on(event, (payload = {}, ack = () => {}) => {
+  const on = (event, roles, fn) => socket.on(event, (payload, ack) => {
+    if (typeof payload === 'function') { ack = payload; payload = {}; } // 내용 없이 응답만 받는 경우
+    if (payload === null || typeof payload !== 'object') payload = {}; // null·숫자 등이 와도 서버가 죽지 않게
     if (typeof ack !== 'function') ack = () => {};
     if (!roles.includes(who.role)) return ack({ ok: false, error: '권한이 없소' });
     try {

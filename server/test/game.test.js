@@ -103,8 +103,8 @@ test('정산 수입, 문제 풀이 환전·상한, 명성', () => {
   const s = setup();
   s.regions.thrace.owner = 't1'; s.regions.rhodes.owner = 't1'; s.regions.delphi.owner = 't1';
   const d = s.teams.t1.drachma;
-  assert.equal(settleIncome(s, graph).t1, 2 + 1 + 2 + 1);
-  assert.equal(s.teams.t1.drachma, d + 6);
+  assert.equal(settleIncome(s, graph).t1, 2 + 1 + 1 + 1);
+  assert.equal(s.teams.t1.drachma, d + 5);
 
   const e = setup();
   studyAnswer(e, 't1', 'easy', true); studyAnswer(e, 't1', 'easy', true);

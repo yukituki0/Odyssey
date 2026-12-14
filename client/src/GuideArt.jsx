@@ -89,7 +89,7 @@ export default function GuideArt() {
           <div><svg width="90" height="20"><path d="M6 10 H86" stroke="#1f5566" strokeWidth="6" strokeLinecap="round" strokeDasharray=".1 12" /></svg><b>뱃길</b><span>함선</span></div>
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#3f5f22" stroke="#2a1e14" strokeWidth="2" /></svg><b>평야</b><span>몸쓰기 미니게임</span></div>
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#6e3f1c" stroke="#2a1e14" strokeWidth="2" /></svg><b>산</b><span>두뇌·수학</span></div>
-          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>과학 · 수입 2배</span></div>
+          <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>과학</span></div>
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#a8791f" stroke="#2a1e14" strokeWidth="2" /></svg><b>델포이</b><span>지도 한가운데 · 명성 +2</span></div>
         </div>
         <p className="ga-foot">모험의 섬(지도 왼쪽)은 어느 수도에서든 배로 한 칸. 섬에서 수도로는 갈 수 없습니다.</p>
@@ -120,7 +120,7 @@ export default function GuideArt() {
         <div className="ga-money">
           <div className="ga-col in">
             <h3>버는 법</h3>
-            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳', '+1'], ['매 라운드 섬 1곳', '+2'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', '배상금 −2 ~ −4'], ['보너스 미니게임 성공', '+1'], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
+            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳 (섬 포함)', '+1'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', '배상금 −2 ~ −4'], ['보너스 미니게임 성공', '+1'], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
           </div>
           <div className="ga-coin"><Drachma size={150} /></div>
           <div className="ga-col out">

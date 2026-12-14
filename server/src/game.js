@@ -85,7 +85,7 @@ export function resolveReveal(s, graph) {
     if (node.type === 'capital') battles.push({ ...base, kind: 'raid', defender: owner, teams: atk });
     else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
-    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0], ...(owner ? {} : { bonus: 'pending' }) }); // 빈 땅이면 보너스 미니게임
+    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0], ...(owner ? {} : { solo: true }) }); // 빈 땅이면 문제 풀이 상한 +2
   }
   for (const { teamId, target } of cancels.values()) {
     battles.push({ id: `b${s.round}-${++n}`, round: s.round, target, arena: 'capital', kind: 'cancel', teams: [teamId], status: 'done', winner: null });
@@ -104,7 +104,7 @@ export function assignGames(s) {
   const used = (s.gameUsed ??= {});
   const pick = {};
   for (const b of s.battles ?? []) {
-    if (b.kind !== 'multi' && b.kind !== 'raid' && !(b.kind === 'auto' && b.bonus)) continue; // 빈 땅 보너스도 같은 전장 게임
+    if (b.kind !== 'multi' && b.kind !== 'raid') continue;
     if (!(b.arena in pick)) {
       const list = lists[b.arena] ?? [];
       if (!list.length) { pick[b.arena] = null; continue; }
@@ -185,6 +185,11 @@ export function settleIncome(s, graph) {
 }
 
 // ───────── 문제 풀이 (주둔 인원, 팀 자리에서) ─────────
+// 이번 라운드 상한: 기본 + 빈 땅 단독 점령 1곳마다 soloQuizCap
+export function studyCap(s, teamId) {
+  const solo = (s.battles ?? []).filter(b => b.round === s.round && b.kind === 'auto' && b.solo && b.winner === teamId).length;
+  return RULES.study.capPerRound + solo * RULES.soloQuizCap;
+}
 export function studyAnswer(s, teamId, level, correct) {
   const per = RULES.study[level];
   if (!per) throw new Error('난이도는 easy/normal/hard 중 하나여야 하오');
@@ -192,7 +197,8 @@ export function studyAnswer(s, teamId, level, correct) {
   const ex = (t.study ??= { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
   if (ex.round !== s.round) Object.assign(ex, { round: s.round, earned: 0, count: { easy: 0, normal: 0, hard: 0 } });
   if (!correct) return { paid: 0, ...ex };
-  if (ex.earned >= RULES.study.capPerRound) throw new Error(`이번 라운드 문제 풀이 상한(${RULES.study.capPerRound})에 도달했소`);
+  const cap = studyCap(s, teamId);
+  if (ex.earned >= cap) throw new Error(`이번 라운드 문제 풀이 상한(${cap})에 도달했소`);
   ex.count[level] += 1;
   let paid = 0;
   if (ex.count[level] >= per) { ex.count[level] -= per; t.drachma += 1; ex.earned += 1; paid = 1; }

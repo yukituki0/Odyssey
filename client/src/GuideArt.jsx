@@ -100,7 +100,7 @@ export default function GuideArt() {
         <div className="ga-battles">
           {[
             ['두 나라 이상이 같은 땅', '미니게임 순위대로', '1등이 땅 + 드라크마 1\n진 나라는 1등에게 배상금\n2등 2 · 3등 3 · 4등 4', '#7b2d26'],
-            ['주인 없는 땅에 한 나라만', '그냥 점령', '그 지형 전장에서\n보너스 미니게임\n성공하면 드라크마 +1', '#6b4a17'],
+            ['주인 없는 땅에 한 나라만', '그냥 점령', '출전 인원은 자리로 복귀\n그 라운드 문제 풀이\n상한 +2', '#6b4a17'],
             ['주인이 안 지킨 땅에 한 나라만', '싸움 없음', '그대로 빼앗음', '#3f5f22'],
             ['남의 수도', '수비 나라와 한 판', '이기면 드라크마 3 빼앗기 · 명성 +2\n지면 드라크마 4 물어주기', '#1f5566'],
           ].map(([a, b, c, col]) => (
@@ -120,7 +120,7 @@ export default function GuideArt() {
         <div className="ga-money">
           <div className="ga-col in">
             <h3>버는 법</h3>
-            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳 (섬 포함)', '+1'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', '배상금 −2 ~ −4'], ['보너스 미니게임 성공', '+1'], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
+            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳 (섬 포함)', '+1'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', '배상금 −2 ~ −4'], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['빈 땅 혼자 점령', '그 라운드 문제 상한 +2'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
           </div>
           <div className="ga-coin"><Drachma size={150} /></div>
           <div className="ga-col out">
@@ -170,23 +170,23 @@ export default function GuideArt() {
         <p className="ga-foot">난이도를 누르면 한 문제가 나오고, 답을 내면 바로 채점합니다. 한 문제에 답은 한 번. 라운드당 최대 드라크마 {RULES.study.capPerRound}. 작전·외교와 전투 때만.</p>
       </Card>
 
-      {/* 11. 빈 땅 보너스 */}
+      {/* 11. 빈 땅 단독 점령 → 문제 풀이 상한 +2 */}
       <Card id="bonus" title="빈 땅에 혼자 들어가면">
         <div className="ga-flow">
-          {[['1', '빈 땅에 우리만', '주인 없는 땅에\n우리 나라 부대만 갔다'], ['2', '바로 점령', '공개 단계에\n땅이 우리 것이 됨'], ['3', '보너스 미니게임', '그 지형 전장에서\n그 라운드 게임을 혼자'], ['4', '성공하면 +1', '실패해도\n땅은 그대로']].map(([n, a, d], i, arr) => (
+          {[['1', '빈 땅에 우리만', '주인 없는 땅에\n우리 나라 부대만 갔다'], ['2', '바로 점령', '공개 단계에\n땅이 우리 것이 됨'], ['3', '자리로 복귀', '출전 인원이\n주둔과 다시 합류'], ['4', '문제 상한 +2', '그 라운드 문제 풀이로\n드라크마 2개 더']].map(([n, a, d], i, arr) => (
             <div key={n} className="ga-fs"><div className="ga-fs-n">{n}</div><div className="ga-fs-a">{a}</div><div className="ga-fs-d">{d}</div>{i < arr.length - 1 && <span className="ga-fs-arrow">▶</span>}</div>
           ))}
         </div>
-        <p className="ga-foot">성공·실패는 전장 담당이 판정합니다. 남의 땅인데 주인이 안 지켰다면 보너스 없이 그냥 빼앗습니다.</p>
+        <p className="ga-foot">빈 땅 1곳마다 +2 (기본 4 → 6). 남의 땅인데 주인이 안 지켰다면 혜택 없이 그냥 빼앗습니다.</p>
       </Card>
 
       {/* 12. 전장 = 게임 하나 */}
       <Card id="arena" title="한 라운드에 전장마다 게임 하나">
         <div className="ga-arenas">
-          {[['평야 전장', '#3f5f22', '게임 A', [['트라키아 평야', ['t1', 't2']], ['엘리스(올림피아)', ['t6']]]], ['산 전장', '#6e3f1c', '게임 B', [['핀도스산맥', ['t3', 't7', 't4']]]], ['섬 전장', '#1f5566', '게임 C', [['낙소스섬', ['t5', 't3']]]]].map(([n, col, g, lands]) => (
+          {[['평야 전장', '#3f5f22', '게임 A', [['트라키아 평야', ['t1', 't2']]]], ['산 전장', '#6e3f1c', '게임 B', [['핀도스산맥', ['t3', 't7', 't4']]]], ['섬 전장', '#1f5566', '게임 C', [['낙소스섬', ['t5', 't3']]]]].map(([n, col, g, lands]) => (
             <div key={n} className="ga-ar" style={{ '--c': col }}>
               <div className="ga-ar-n">{n}</div><div className="ga-ar-g">{g}</div>
-              {lands.map(([l, ts]) => <div key={l} className="ga-ar-l"><b>{l}</b><span>{ts.map(t => <i key={t} style={{ background: teamColor(t) }} />)}</span>{ts.length === 1 && <small>보너스</small>}</div>)}
+              {lands.map(([l, ts]) => <div key={l} className="ga-ar-l"><b>{l}</b><span>{ts.map(t => <i key={t} style={{ background: teamColor(t) }} />)}</span></div>)}
             </div>
           ))}
         </div>

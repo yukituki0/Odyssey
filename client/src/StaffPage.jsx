@@ -66,7 +66,7 @@ export default function StaffPage({ state, send, onLogout }) {
         </section>
 
         <section className="m-sec">
-          <h3 className="m-h">문제 풀이 <small>이번 라운드 {st.earned}/{S.capPerRound} 드라크마</small></h3>
+          <h3 className="m-h">문제 풀이 <small>이번 라운드 {st.earned}/{me.studyCap ?? S.capPerRound} 드라크마</small></h3>
           <p className="m-note">학생이 팀 노트북 「문제」 탭에서 풀고 프로그램이 바로 채점하오. 쉬움 {S.easy}개 · 보통 {S.normal}개 · 어려움 {S.hard}개당 드라크마 1개.</p>
           <div className="m-row"><b>맞힌 수</b><small>쉬움 {st.count.easy}/{S.easy} · 보통 {st.count.normal}/{S.normal} · 어려움 {st.count.hard}/{S.hard}</small></div>
           {me.quizLast && <p className="m-note">방금 푼 문제: {me.quizLast.kind} · {LV.find(l => l[0] === me.quizLast.level)?.[1]} · <b>{me.quizLast.correct ? '정답' : '오답'}</b></p>}

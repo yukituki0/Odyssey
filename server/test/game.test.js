@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, map } from '../src/state.js';
-import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, assignGames, studyAnswer, computeFame } from '../src/game.js';
+import { buildGraph, reachable, submitOrders, resolveReveal, recordResult, settleIncome, assignGames, studyAnswer, studyCap, computeFame } from '../src/game.js';
+import { RULES } from '../../shared/rules.js';
 
 const graph = buildGraph(map);
 const CAPS = ['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'];
@@ -59,7 +60,8 @@ test('공개 → 전투 종류 판정', () => {
   const b = Object.fromEntries(resolveReveal(s, graph).map(x => [x.target, x]));
   assert.equal(b.arcadia.kind, 'multi'); assert.deepEqual(b.arcadia.teams, ['t4', 't5']);
   assert.equal(b.taygetus.kind, 'multi'); assert.deepEqual(b.taygetus.teams.sort(), ['t5', 't6']);
-  assert.equal(b.elis.kind, 'auto'); assert.equal(s.regions.elis.owner, 't6'); assert.equal(b.elis.bonus, 'pending'); // 빈 땅 → 보너스 미니게임
+  assert.equal(b.elis.kind, 'auto'); assert.equal(s.regions.elis.owner, 't6'); assert.equal(b.elis.solo, true); // 빈 땅 → 문제 풀이 상한 +2
+  assert.equal(studyCap(s, 't6'), RULES.study.capPerRound + RULES.soloQuizCap); assert.equal(studyCap(s, 't1'), RULES.study.capPerRound);
   assert.equal(b.thrace.kind, 'multi'); assert.equal(b.thrace.arena, 'plain');
 });
 
@@ -258,7 +260,7 @@ test('미니게임: 라운드마다 전장별로 하나, 겹치지 않게 차례
   const B = (id, arena, kind = 'multi') => ({ id, arena, kind, teams: [], status: 'pending' });
   s.battles = [B('a', 'plain'), B('b', 'plain'), B('c', 'island'), B('d', 'mountain'), B('e', 'plain', 'quiz'), { ...B('h', 'island', 'auto'), bonus: 'pending' }, B('i', 'island', 'auto')];
   assignGames(s);
-  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null, '섬1', null]); // 같은 전장은 같은 게임
+  assert.deepEqual(s.battles.map(b => b.game ?? null), ['가', '가', '섬1', null, null, null, null]); // 같은 전장은 같은 게임, 빈 땅 점령은 게임 없음
   s.battles = [B('f', 'plain')]; assignGames(s);
   assert.equal(s.battles[0].game, '나');
   s.battles = [B('g', 'plain')]; assignGames(s);
@@ -312,4 +314,19 @@ test('모험의 섬에서 수도로는 못 감 (섬을 거친 수도 공격 막�
     assert.ok(!r.has(c), `트로이 함선이 ${c}에 가면 안 됨`);
   }
   assert.ok(!reachable(graph, 'cyclops', 'ship').has('troy'));    // 섬에서 수도로 출발도 안 됨
+});
+
+test('빈 땅 단독 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)', () => {
+  const s = createState();
+  s.round = 2;
+  s.battles = [
+    { id: 'x', round: 2, kind: 'auto', solo: true, winner: 't1' },
+    { id: 'y', round: 2, kind: 'auto', solo: true, winner: 't1' },
+    { id: 'z', round: 1, kind: 'auto', solo: true, winner: 't1' }, // 지난 라운드는 안 침
+    { id: 'w', round: 2, kind: 'auto', winner: 't1' }, // 남의 땅 무혈 점령은 해당 없음
+  ];
+  const cap = RULES.study.capPerRound + 2 * RULES.soloQuizCap;
+  assert.equal(studyCap(s, 't1'), cap);
+  for (let i = 0; i < cap; i++) assert.equal(studyAnswer(s, 't1', 'hard', true).paid, 1);
+  assert.throws(() => studyAnswer(s, 't1', 'hard', true), /상한/);
 });

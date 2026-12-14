@@ -9,7 +9,7 @@ import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots
 import { viewFor } from './views.js';
 import { loadBank, setBank, bankStats, questionsFromCsv, drawQuestion, checkAnswer } from './quiz.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
-import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, computeFame, assignGames } from './game.js';
+import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, studyCap, computeFame, assignGames } from './game.js';
 
 const graph = buildGraph(map);
 
@@ -292,12 +292,12 @@ io.on('connection', socket => {
 
   // 문제 풀이: 팀 화면에서 난이도를 골라 한 문제 받기 → 답 넣으면 서버가 채점
   const studyOpen = () => { if (!['plan', 'battle'].includes(state.phase)) throw new Error('문제 풀이는 작전·외교와 전투 때만 하오'); };
-  const studyCapped = t => t.study?.round === state.round && t.study.earned >= RULES.study.capPerRound;
+  const studyCapped = t => t.study?.round === state.round && t.study.earned >= studyCap(state, t.id);
   on('team:quizDraw', ['team'], ({ level }) => {
     studyOpen();
     if (!RULES.study[level]) throw new Error('난이도를 고르시오');
     const t = state.teams[who.teamId];
-    if (studyCapped(t)) throw new Error(`이번 라운드 문제 풀이로 벌 수 있는 ${RULES.study.capPerRound} 드라크마를 다 벌었소`);
+    if (studyCapped(t)) throw new Error(`이번 라운드 문제 풀이로 벌 수 있는 ${studyCap(state, t.id)} 드라크마를 다 벌었소`);
     if (t.quiz?.round === state.round) addLog(state, who.teamId, 'quizSkip', { id: t.quiz.id });
     t.quiz = { ...drawQuestion(t, level), round: state.round };
   });
@@ -307,7 +307,7 @@ io.on('connection', socket => {
     if (!q || q.round !== state.round) throw new Error('먼저 문제를 받으시오');
     if (!String(answer ?? '').trim()) throw new Error('답을 넣으시오');
     const correct = checkAnswer(q, answer);
-    if (correct && studyCapped(t)) throw new Error(`이번 라운드 상한(${RULES.study.capPerRound})에 도달했소`);
+    if (correct && studyCapped(t)) throw new Error(`이번 라운드 상한(${studyCap(state, t.id)})에 도달했소`);
     const r = studyAnswer(state, who.teamId, q.level, correct);
     t.quiz = null;
     t.quizLast = { round: state.round, level: q.level, kind: q.kind, text: q.text, choices: q.choices, answer: q.answer, given: String(answer).slice(0, 60), correct, paid: r.paid };
@@ -324,17 +324,6 @@ io.on('connection', socket => {
   });
 
   // ── 전장 (운영진도 가능) ──
-  // 빈 땅을 그냥 점령한 나라의 보너스 미니게임: 혼자 하므로 성공·실패만. 성공하면 드라크마
-  on('battle:bonus', ['arena', 'admin'], ({ battleId, success }) => {
-    if (state.phase !== 'battle') throw new Error('보너스 미니게임 결과는 전투 때만 넣소');
-    const b = (state.battles ?? []).find(x => x.id === battleId);
-    if (!b || b.kind !== 'auto' || !b.bonus) throw new Error('보너스 미니게임이 아니오');
-    if (b.bonus !== 'pending') throw new Error('이미 결과를 넣었소');
-    b.bonus = success ? 'success' : 'fail';
-    if (success) state.teams[b.winner].drachma += RULES.soloBonus;
-    addLog(state, who.role, 'bonus', { battleId, success: !!success });
-  });
-
   on('battle:result', ['arena', 'admin'], ({ battleId, result }) => {
     if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = recordResult(state, battleId, result);

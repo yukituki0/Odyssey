@@ -3,6 +3,7 @@
 
 import { ORACLE_CARDS } from '../../shared/rules.js';
 import { publicQuiz, bankStats } from './quiz.js';
+import { studyCap } from './game.js';
 
 const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
 
@@ -33,7 +34,7 @@ export function viewFor(s, who, presence = {}) {
         devices: presence[who.teamId] ?? 0,
         me: { ...me, oracle: ORACLE_CARDS.find(c => c.id === me.oracleId) ?? null,
           quiz: me.quiz?.round === s.round ? publicQuiz(me.quiz) : null, quizSeen: undefined, // 정답은 보내지 않음
-          quizLast: me.quizLast?.round === s.round ? me.quizLast : null },
+          quizLast: me.quizLast?.round === s.round ? me.quizLast : null, studyCap: studyCap(s, me.id) },
         myOrders: s.orders[who.teamId] ?? [],
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };
@@ -41,7 +42,7 @@ export function viewFor(s, who, presence = {}) {
     case 'staff': {
       const t = s.teams[who.teamId];
       return { ...common(s), role: 'staff', me: {
-        id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null,
+        id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null, studyCap: studyCap(s, t.id),
         quizLast: t.quizLast?.round === s.round ? { kind: t.quizLast.kind, level: t.quizLast.level, correct: t.quizLast.correct } : null,
         // 스핑크스: 이번 라운드 도전 여부와 팀이 고른 대상 (결과 값은 보내지 않음)
         sphinxUsed: t.sphinx?.round === s.round,

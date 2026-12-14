@@ -82,8 +82,8 @@ test('결과 입력: 다팀전 보상·배상금, 수도 약탈 성공/실패', 
   const [b] = resolveReveal(s, graph);
   recordResult(s, b.id, { ranking: ['t2', 't1'] });
   assert.equal(s.regions.thrace.owner, 't2');
-  assert.equal(s.teams.t2.drachma, before.t2 + 1 + 2); // 1등 +1, 배상금 2
-  assert.equal(s.teams.t1.drachma, before.t1 - 2);
+  assert.equal(s.teams.t2.drachma, before.t2 + 1 + RULES.indemnity[2]); // 1등 +1, 2등 배상금
+  assert.equal(s.teams.t1.drachma, before.t1 - RULES.indemnity[2]);
   assert.throws(() => recordResult(s, b.id, { ranking: ['t1', 't2'] }), /이미/);
 
   const r = setup();
@@ -96,8 +96,8 @@ test('결과 입력: 다팀전 보상·배상금, 수도 약탈 성공/실패', 
   assert.throws(() => recordResult(r, raid.id, { ranking: ['t1', 't3'] }), /수비 팀/);
   recordResult(r, raid.id, { ranking: ['t1', 't2', 't3'] }); // t1 성공, t3는 수비보다 아래 → 실패
   assert.equal(r.teams.t1.drachma, 13);
-  assert.equal(r.teams.t3.drachma, 6);
-  assert.equal(r.teams.t2.drachma, 5 - 3 + 4);
+  assert.equal(r.teams.t3.drachma, 10 - RULES.capitalRaid.failPenalty);
+  assert.equal(r.teams.t2.drachma, 5 - 3 + RULES.capitalRaid.failPenalty);
   assert.equal(r.teams.t1.stats.raids, 1);
 });
 
@@ -143,7 +143,7 @@ test('수도 침공 실패 벌금도 있는 만큼만 (마이너스 없음)', ()
   r.teams.t1.drachma = 1; // 공개 뒤 다른 전투 배상금 등으로 돈이 줄어든 상황
   recordResult(r, raid.id, { ranking: ['t2', 't1'] });
   assert.equal(r.teams.t1.drachma, 0);
-  assert.equal(r.teams.t2.drachma, 6 + RULES.capitalRaid.defendPerAttacker); // 벌금 1 + 다 막은 보너스 (1나라 × 2)
+  assert.equal(r.teams.t2.drachma, 6 + RULES.capitalRaid.defendPerAttacker); // 벌금 1 + 다 막은 보너스 (1나라분)
 });
 
 import { requestChannel, respondChannel, sendMessage } from '../src/game.js';
@@ -335,7 +335,7 @@ test('싸움 없이 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)',
   assert.throws(() => studyAnswer(s, 't1', 'hard', true), /상한/);
 });
 
-test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등이면 쳐들어온 나라 수 × 2', () => {
+test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등이면 쳐들어온 나라 수만큼 보너스', () => {
   const { s, graph: g } = (() => { const s = setup(); return { s, graph }; })();
   s.phase = 'plan'; s.round = 2;
   for (const id of ['t1', 't3', 't2']) s.teams[id].drachma = 20;
@@ -345,7 +345,7 @@ test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등
   let [raid] = resolveReveal(s, g);
   recordResult(s, raid.id, { ranking: ['t2', 't1', 't3'] });
   assert.equal(raid.defendBonus, 2 * RULES.capitalRaid.defendPerAttacker);
-  assert.equal(s.teams.t2.drachma, 20 + 4 + 4 + 4); // 벌금 4 × 2 + 다 막은 보너스 4
+  assert.equal(s.teams.t2.drachma, 20 + 2 * RULES.capitalRaid.failPenalty + 2 * RULES.capitalRaid.defendPerAttacker); // 벌금 × 2 + 다 막은 보너스 × 2
   // 다음: t1이 성공 → 다음 라운드는 수도 침공 불가
   s.orders = {}; s.round = 3; s.phase = 'plan';
   submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]);

@@ -20,7 +20,7 @@ export const RULES = {
     island: 1, // 섬 1곳 / 라운드 (일반 땅과 같음. 섬 수입 2배는 크노소스 쏠림이 커서 없앰)
   },
   battleReward: { 1: 1 }, // 다팀전 1등이 새로 받는 드라크마
-  indemnity: { 2: 2, 3: 3, 4: 4 }, // 다팀전 배상금: 진 팀이 순위별로 1등에게 내는 드라크마 (있는 만큼만)
+  indemnity: { 2: 1, 3: 2, 4: 2 }, // 다팀전 배상금: 진 팀이 순위별로 1등에게 내는 드라크마 (있는 만큼만)
 
   study: { // 문제 풀이: 주둔 인원이 팀 자리에서 팀 전담 운영진의 문제를 풀어 드라크마 벌기. 정답 n개당 1
     easy: 10, normal: 6, hard: 4,
@@ -31,8 +31,8 @@ export const RULES = {
   capitalRaid: {
     minDrachma: 4, // 침공하려면 이만큼 보유
     successSteal: 3, successFame: 2,
-    failPenalty: 4, // 실패 시 방어 팀에게 지급
-    defendPerAttacker: 2, // 수비 팀이 1등으로 다 막으면: 쳐들어온 나라 수 × 2 추가 (벌금과 별도)
+    failPenalty: 3, // 실패 시 방어 팀에게 지급
+    defendPerAttacker: 1, // 수비 팀이 1등으로 다 막으면: 쳐들어온 나라 수 × 1 추가 (벌금과 별도)
     cooldown: 1, // 약탈에 성공하면 다음 라운드는 수도 침공 못 함
   },
 

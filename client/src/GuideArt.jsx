@@ -159,9 +159,9 @@ export default function GuideArt() {
       <Card id="battle" title="전투는 이렇게 정해집니다">
         <div className="ga-battles">
           {[
-            ['두 나라 이상이 같은 땅', '미니게임 순위대로', '1등이 땅 + 드라크마 1\n진 나라는 1등에게 배상금\n2등 2 · 3등 3 · 4등 4', '#7b2d26'],
+            ['두 나라 이상이 같은 땅', '미니게임 순위대로', `1등이 땅 + 드라크마 1\n진 나라는 1등에게 배상금\n${[2, 3, 4].map(k => `${k}등 ${RULES.indemnity[k]}`).join(' · ')}`, '#7b2d26'],
             ['한 나라만 온 땅', '싸움 없이 점령', '빈 땅이든 남의 땅이든\n출전 인원은 자리로 복귀\n그 라운드 문제 풀이 상한 +2', '#6b4a17'],
-            ['남의 수도', '수비 나라와 한 판', '이기면 드라크마 3 · 명성 +2\n(다음 라운드는 수도 침공 쉬기)\n지면 드라크마 4 물어주기\n다 막으면 수비 나라가\n온 나라 수 × 2 더', '#1f5566'],
+            ['남의 수도', '수비 나라와 한 판', `이기면 드라크마 ${RULES.capitalRaid.successSteal} · 명성 +${RULES.capitalRaid.successFame}\n(다음 라운드는 수도 침공 쉬기)\n지면 드라크마 ${RULES.capitalRaid.failPenalty} 물어주기\n다 막으면 수비 나라가\n온 나라 수 × ${RULES.capitalRaid.defendPerAttacker} 더`, '#1f5566'],
           ].map(([a, b, c, col]) => (
             <div key={a} className="ga-bt" style={{ '--c': col }}>
               <div className="ga-bt-a">{a}</div>
@@ -179,7 +179,7 @@ export default function GuideArt() {
         <div className="ga-money">
           <div className="ga-col in">
             <h3>버는 법</h3>
-            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳 (섬 포함)', '+1'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', '배상금 −2 ~ −4'], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['싸움 없이 점령한 땅', '그 라운드 문제 상한 +2'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
+            {[['시작', '8'], ['매 라운드 수도', '+2'], ['매 라운드 땅 1곳 (섬 포함)', '+1'], ['다팀전 1등', '+1 · 배상금'], ['다팀전에서 지면', `배상금 −${RULES.indemnity[2]} ~ −${RULES.indemnity[4]}`], ['「문제」 탭 문제 풀이', '라운드당 최대 +4'], ['싸움 없이 점령한 땅', '그 라운드 문제 상한 +2'], ['남의 수도 털기', '+3']].map(([a, b]) => <div key={a} className="ga-li"><span>{a}</span><b>{b}</b></div>)}
           </div>
           <div className="ga-coin"><Drachma size={150} /></div>
           <div className="ga-col out">

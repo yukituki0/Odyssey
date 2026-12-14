@@ -361,3 +361,16 @@ test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등
 test('문제를 틀리면 잠깐 새 문제를 못 받는다 (서버 처리 확인용 규칙 값)', () => {
   assert.ok(RULES.study.wrongWait >= 5 && RULES.study.wrongWait <= 10);
 });
+
+import { josa } from '../../shared/josa.js';
+test('조사: 받침에 맞게', () => {
+  assert.equal(josa('아킬레우스단', '은는'), '아킬레우스단은');
+  assert.equal(josa('왕중왕', '을를'), '왕중왕을');
+  assert.equal(josa('귀향자들', '이가'), '귀향자들이');
+  assert.equal(josa('미노스 해군', '은는'), '미노스 해군은');
+  assert.equal(josa('네스토르 학당', '과와'), '네스토르 학당과');
+  assert.equal(josa('기병', '으로'), '기병으로');
+  assert.equal(josa('전투', '으로'), '전투로');
+  assert.equal(josa('명령 제출', '으로'), '명령 제출로');
+  assert.equal(josa('Team7', '은는'), 'Team7는');
+});

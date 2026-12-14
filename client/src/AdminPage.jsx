@@ -1,4 +1,5 @@
 // 운영진(총괄) 화면: 노트북 1대. 진행·팀 관리·전투 결과·공지·백업
+import { josa } from '../../shared/josa.js'
 import { useState, useRef } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
@@ -15,7 +16,7 @@ const LABEL = { nextPhase: '단계 넘기기', adjust: '드라크마 조정', se
 const fmt = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 // 받침에 따라 '로'/'으로' (ㄹ 받침은 '로')
-const withRo = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; const jong = c >= 0 && c < 11172 ? c % 28 : 0; return w + (jong && jong !== 8 ? '으로' : '로') }
+const withRo = w => josa(w, '으로')
 
 function Controls({ state, send, flash, onLogout }) {
   const time = useCountdown(state)

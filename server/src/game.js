@@ -1,4 +1,5 @@
 // 게임 규칙 로직 (소켓과 무관한 순수 함수). 테스트: server/test/game.test.js
+import { josa } from '../../shared/josa.js';
 import { RULES } from '../../shared/rules.js';
 
 import { buildGraph, reachable } from '../../shared/graph.js';
@@ -18,7 +19,7 @@ export function validateOrder(s, graph, teamId, order) {
 
   const from = order.from;
   if (!(from === t.capitalId || s.regions[from]?.owner === teamId)) throw new Error('수도나 우리 땅에서만 출발할 수 있소');
-  if (!reachable(graph, from, unit.type).has(to)) throw new Error(`${RULES.units[unit.type].name}(으)로는 거기까지 갈 수 없소`);
+  if (!reachable(graph, from, unit.type).has(to)) throw new Error(`${josa(RULES.units[unit.type].name, '으로')}는 거기까지 갈 수 없소`);
   if (to === graph.center && s.round <= RULES.truceRound) throw new Error('신성 휴전 중이오. 이번 라운드에는 델포이에 들어갈 수 없소');
   if (to === t.capitalId) throw new Error('우리 수도로는 출전할 수 없소');
   if (graph.node[to].type === 'capital') {

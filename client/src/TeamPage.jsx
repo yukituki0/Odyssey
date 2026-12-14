@@ -1,6 +1,7 @@
 // 팀 화면: 팀 노트북 1대에서 쓰는 메인 화면 (가로 1366px 이상 기준)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
+import { josa } from '../../shared/josa.js'
 import { RULES } from '../../shared/rules.js'
 import { buildGraph, reachable } from '../../shared/graph.js'
 import map from '../../shared/map.json'
@@ -59,7 +60,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
   const [ask, setAsk] = useState(false) // 봉헌 확인 창
   const canBuy = state.phase === 'plan'
   const canOrder = state.phase === 'plan' || state.phase === 'orders'
-  const buy = async type => flash(await send('team:buy', { type }), `${RULES.units[type].name}을(를) 모집했소`)
+  const buy = async type => flash(await send('team:buy', { type }), `${josa(RULES.units[type].name, '을를')} 모집했소`)
   const full = me.units.length >= RULES.maxUnitsPerRound
 
   return (
@@ -110,7 +111,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
               <span className="u-route">
                 {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from ? '지도에서 목적지를 고르시오' : '지도에서 출발지를 고르시오') : '명령 대기'}
               </span>
-              {canBuy && !active && <button className="mini sell" title={`되팔면 드라크마 ${RULES.units[u.type].cost}개를 돌려받소`} onClick={async () => { if (active) setPicking(null); flash(await send('team:sell', { unitId: u.id }), `${RULES.units[u.type].name}을(를) 되팔았소`) }}>되팔기 <Drachma size={13} />{RULES.units[u.type].cost}</button>}
+              {canBuy && !active && <button className="mini sell" title={`되팔면 드라크마 ${RULES.units[u.type].cost}개를 돌려받소`} onClick={async () => { if (active) setPicking(null); flash(await send('team:sell', { unitId: u.id }), `${josa(RULES.units[u.type].name, '을를')} 되팔았소`) }}>되팔기 <Drachma size={13} />{RULES.units[u.type].cost}</button>}
               {canOrder && (o
                 ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령을 거두었소')}>취소</button>
                 : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '취소' : '명령'}</button>)}
@@ -417,7 +418,7 @@ function FinalBoard({ state }) {
     <div className="t-final">
       <div className="t-final-box">
         <h2>신들이 기억할 이름</h2>
-        {mine && <p className="t-final-me">{me.name}은(는) <b>{mine.rank}위</b> · 명성 {mine.total}</p>}
+        {mine && <p className="t-final-me">{josa(me.name, '은는')} <b>{mine.rank}위</b> · 명성 {mine.total}</p>}
         <ol>
           {rows.map((t, i) => {
             const f = state.fame[t.id]

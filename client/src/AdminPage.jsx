@@ -126,6 +126,30 @@ function MinigameSetup({ state, send, flash }) {
   )
 }
 
+// 문제 풀이 문제: CSV 파일을 올리면 서버에만 저장 (공개 저장소에 정답이 올라가지 않게)
+function QuizSetup({ state, send, flash }) {
+  const B = state.quizBank ?? { total: 0, easy: 0, normal: 0, hard: 0 }
+  const [msg, setMsg] = useState(null)
+  const upload = async file => {
+    if (!file) return
+    // 엑셀 기본 'CSV(쉼표로 분리)'는 한글이 EUC-KR이라, UTF-8로 안 읽히면 EUC-KR로 다시 읽는다
+    const buf = await file.arrayBuffer()
+    let csv
+    try { csv = new TextDecoder('utf-8', { fatal: true }).decode(buf) } catch { csv = new TextDecoder('euc-kr').decode(buf) }
+    const r = await send('admin:setQuestions', { csv })
+    flash(r, `문제 ${r.stats?.total ?? 0}개를 올렸소`)
+    setMsg(r.ok ? (r.skipped ? `${r.skipped}줄은 건너뜀: ${r.errors.join(' / ')}` : null) : null)
+  }
+  return (
+    <section>
+      <h3>문제 풀이 문제 <small>CSV: 난이도, 종류, 문제, 보기1~보기5(비우면 주관식), 정답(여러 개면 | 로)</small></h3>
+      <p className="note">지금 {B.total}개 · 쉬움 {B.easy} · 보통 {B.normal} · 어려움 {B.hard}. 다 떨어지면 암산 문제가 자동으로 나오오. 새로 올리면 기존 문제를 바꾸고 나라별 푼 기록도 처음부터요.</p>
+      <label className="mini file">CSV 올리기<input type="file" accept=".csv,text/csv" hidden onChange={e => { upload(e.target.files[0]); e.target.value = '' }} /></label>
+      {msg && <p className="note">{msg}</p>}
+    </section>
+  )
+}
+
 function SetupTab({ state, send, flash }) {
   const F = state.full
   const [names, setNames] = useState({})
@@ -182,6 +206,7 @@ function SetupTab({ state, send, flash }) {
       </section>
 
       <MinigameSetup {...{ state, send, flash }} />
+      <QuizSetup {...{ state, send, flash }} />
 
       <section>
         <h3>라운드·시간 (분)</h3>

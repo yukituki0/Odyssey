@@ -246,6 +246,67 @@ function OracleTab({ state, send, flash }) {
   )
 }
 
+// ── 문제 탭: 자리에 남은 사람들이 같이 풀어 드라크마 벌기 (서버가 채점) ──
+const LEVEL_NAME = { easy: '쉬움', normal: '보통', hard: '어려움' }
+function QuizTab({ state, send, flash }) {
+  const me = state.me
+  const q = me.quiz
+  const [ans, setAns] = useState('')
+  const [busy, setBusy] = useState(false)
+  const st = me.study?.round === state.round ? me.study : { earned: 0, count: { easy: 0, normal: 0, hard: 0 } }
+  const cap = RULES.study.capPerRound
+  const open = ['plan', 'battle'].includes(state.phase)
+  const capped = st.earned >= cap
+  useEffect(() => { setAns('') }, [q?.id])
+  const draw = async level => { const r = await send('team:quizDraw', { level }); if (!r.ok) flash(r) }
+  const submit = async a => {
+    if (busy || !String(a).trim()) return
+    setBusy(true); const r = await send('team:quizAnswer', { answer: a }); setBusy(false)
+    if (!r.ok) return flash(r)
+    sfx(r.correct ? (r.paid ? 'coin' : 'ok') : 'err')
+  }
+  const last = me.quizLast
+  return (
+    <div className="tab-body quiz">
+      <h3>문제 풀이 <small>이번 라운드 <Drachma size={15} /> {st.earned} / {cap}</small></h3>
+      <p className="note">쉬움 {RULES.study.easy}개 · 보통 {RULES.study.normal}개 · 어려움 {RULES.study.hard}개를 맞힐 때마다 <Drachma size={14} /> 1. 한 문제에 답은 한 번이오.</p>
+      <div className="qz-levels">
+        {['easy', 'normal', 'hard'].map(l => (
+          <button key={l} className={`qz-level ${q?.level === l ? 'on' : ''}`} disabled={!open || capped} onClick={() => draw(l)}>
+            <b>{LEVEL_NAME[l]}</b><small>{st.count[l]} / {RULES.study[l]}</small>
+          </button>
+        ))}
+      </div>
+      {!open && <p className="note">문제 풀이는 작전·외교와 전투 때만 하오.</p>}
+      {open && capped && <p className="note ok">이번 라운드에 벌 수 있는 만큼 다 벌었소.</p>}
+      {open && !capped && !q && <p className="note">난이도를 누르면 문제가 나오오. 문제를 받은 뒤 다른 난이도를 누르면 그 문제는 버리게 되오.</p>}
+      {q && (
+        <div className="qz-card" key={q.id}>
+          <div className="qz-head"><span className={`qz-tag ${q.level}`}>{LEVEL_NAME[q.level]}</span><span className="qz-kind">{q.kind}</span></div>
+          <div className="qz-text">{q.text}</div>
+          {q.choices.length ? (
+            <div className="qz-choices">
+              {q.choices.map((c, i) => <button key={i} disabled={busy} onClick={() => submit(String(i + 1))}><span>{'①②③④⑤'[i]}</span>{c}</button>)}
+            </div>
+          ) : (
+            <form className="qz-form" onSubmit={e => { e.preventDefault(); submit(ans) }}>
+              <input value={ans} onChange={e => setAns(e.target.value)} placeholder="답" maxLength={60} autoComplete="off" />
+              <button className="primary" disabled={busy || !ans.trim()}>제출</button>
+            </form>
+          )}
+        </div>
+      )}
+      {last && !q && (
+        <div className={`qz-last ${last.correct ? 'ok' : 'no'}`} key={last.text + last.given}>
+          <b>{last.correct ? '정답' : '오답'}</b>{last.paid ? <span className="qz-paid">+<Drachma size={14} /> 1</span> : null}
+          <div className="qz-last-q">{last.text}</div>
+          <small>낸 답: {last.choices?.length ? (last.choices[+last.given - 1] ?? last.given) : last.given} · 정답: {last.choices?.length ? last.answer.split('|').map(a => last.choices[+a - 1] ?? a).join(', ') : last.answer.split('|')[0]}</small>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function TeamPage({ state, send }) {
   const [tab, setTab] = useState('orders')
   const [picking, setPicking] = useState(null) // { unitId, type, from }
@@ -312,12 +373,13 @@ export default function TeamPage({ state, send }) {
         </section>
         <aside className="panel">
           <nav className="tabs">
-            {[['orders', '작전'], ['diplomacy', '외교'], ['oracle', '신탁']].map(([k, v]) => {
+            {[['orders', '작전'], ['quiz', '문제'], ['diplomacy', '외교'], ['oracle', '신탁']].map(([k, v]) => {
               const badge = k === 'diplomacy' ? (state.channels ?? []).filter(c => c.invited.includes(me.id)).length : 0
               return <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}{badge > 0 && <span className="badge">{badge}</span>}</button>
             })}
           </nav>
           {tab === 'orders' && <OrdersTab {...{ state, send, draft, picking, setPicking, flash }} />}
+          {tab === 'quiz' && <QuizTab {...{ state, send, flash }} />}
           {tab === 'diplomacy' && <DiplomacyTab {...{ state, send, flash }} />}
           {tab === 'oracle' && <OracleTab {...{ state, send, flash }} />}
         </aside>

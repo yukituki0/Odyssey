@@ -2,6 +2,7 @@
 // 숨긴 정보(다른 팀 드라크마·부대·명령·채팅)는 서버 밖으로 나가지 않는다.
 
 import { ORACLE_CARDS } from '../../shared/rules.js';
+import { publicQuiz, bankStats } from './quiz.js';
 
 const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
 
@@ -23,14 +24,16 @@ const common = s => ({
 export function viewFor(s, who, presence = {}) {
   switch (who.role) {
     case 'admin':
-      return { ...common(s), role: 'admin', full: s, presence };
+      return { ...common(s), role: 'admin', full: s, presence, quizBank: bankStats() };
     case 'team': {
       const me = s.teams[who.teamId];
       return {
         ...common(s),
         role: 'team',
         devices: presence[who.teamId] ?? 0,
-        me: { ...me, oracle: ORACLE_CARDS.find(c => c.id === me.oracleId) ?? null },
+        me: { ...me, oracle: ORACLE_CARDS.find(c => c.id === me.oracleId) ?? null,
+          quiz: me.quiz?.round === s.round ? publicQuiz(me.quiz) : null, quizSeen: undefined, // 정답은 보내지 않음
+          quizLast: me.quizLast?.round === s.round ? me.quizLast : null },
         myOrders: s.orders[who.teamId] ?? [],
         channels: s.channels.filter(c => c.round === s.round && (c.members.includes(who.teamId) || c.invited.includes(who.teamId))),
       };
@@ -39,6 +42,7 @@ export function viewFor(s, who, presence = {}) {
       const t = s.teams[who.teamId];
       return { ...common(s), role: 'staff', me: {
         id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null,
+        quizLast: t.quizLast?.round === s.round ? { kind: t.quizLast.kind, level: t.quizLast.level, correct: t.quizLast.correct } : null,
         // 스핑크스: 이번 라운드 도전 여부와 팀이 고른 대상 (결과 값은 보내지 않음)
         sphinxUsed: t.sphinx?.round === s.round,
         sphinxPick: t.sphinxPick?.round === s.round ? { target: t.sphinxPick.target, info: t.sphinxPick.info } : null,

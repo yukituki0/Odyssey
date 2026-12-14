@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
 import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
 import { viewFor } from './views.js';
+import { loadBank, setBank, bankStats, questionsFromCsv, drawQuestion, checkAnswer } from './quiz.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
 import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, computeFame, assignGames } from './game.js';
 
@@ -44,6 +45,7 @@ app.use(express.static(DIST));
 app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(path.join(DIST, 'index.html')));
 
 let state = loadState();
+loadBank();
 
 // 상태가 바뀌면 저장하고, 접속한 모두에게 각자 볼 수 있는 화면만 보낸다.
 // 접속 중인 기기 수 (팀별·역할별)
@@ -273,7 +275,7 @@ io.on('connection', socket => {
     addLog(state, `staff@${who.teamId}`, 'result', { battleId, winner: b.winner ?? null, success: b.success ?? null });
   });
 
-  // 문제 풀이: 주둔 인원이 푼 문제를 팀 전담 운영진이 채점
+  // 문제 풀이 (비상용): 팀 화면이 안 될 때 팀 전담 운영진이 직접 채점
   on('staff:study', ['staff'], ({ level, correct, card }) => {
     if (!['plan', 'battle'].includes(state.phase)) throw new Error('문제 풀이는 작전·외교와 전투 때만 하오');
     // 카드 번호를 넣으면 같은 팀이 같은 카드를 두 번 못 풀게 막는다
@@ -284,6 +286,39 @@ io.on('connection', socket => {
     if (key) used.push(key);
     addLog(state, `staff@${who.teamId}`, 'study', { level, correct: !!correct, card: card ?? null, paid: r.paid });
     return { study: r };
+  });
+
+  // 문제 풀이: 팀 화면에서 난이도를 골라 한 문제 받기 → 답 넣으면 서버가 채점
+  const studyOpen = () => { if (!['plan', 'battle'].includes(state.phase)) throw new Error('문제 풀이는 작전·외교와 전투 때만 하오'); };
+  const studyCapped = t => t.study?.round === state.round && t.study.earned >= RULES.study.capPerRound;
+  on('team:quizDraw', ['team'], ({ level }) => {
+    studyOpen();
+    if (!RULES.study[level]) throw new Error('난이도를 고르시오');
+    const t = state.teams[who.teamId];
+    if (studyCapped(t)) throw new Error(`이번 라운드 문제 풀이로 벌 수 있는 ${RULES.study.capPerRound} 드라크마를 다 벌었소`);
+    if (t.quiz?.round === state.round) addLog(state, who.teamId, 'quizSkip', { id: t.quiz.id });
+    t.quiz = { ...drawQuestion(t, level), round: state.round };
+  });
+  on('team:quizAnswer', ['team'], ({ answer }) => {
+    studyOpen();
+    const t = state.teams[who.teamId], q = t.quiz;
+    if (!q || q.round !== state.round) throw new Error('먼저 문제를 받으시오');
+    if (!String(answer ?? '').trim()) throw new Error('답을 넣으시오');
+    const correct = checkAnswer(q, answer);
+    if (correct && studyCapped(t)) throw new Error(`이번 라운드 상한(${RULES.study.capPerRound})에 도달했소`);
+    const r = studyAnswer(state, who.teamId, q.level, correct);
+    t.quiz = null;
+    t.quizLast = { round: state.round, level: q.level, kind: q.kind, text: q.text, choices: q.choices, answer: q.answer, given: String(answer).slice(0, 60), correct, paid: r.paid };
+    addLog(state, who.teamId, 'quiz', { id: q.id, level: q.level, correct, paid: r.paid });
+    return { correct, paid: r.paid };
+  });
+  on('admin:setQuestions', ['admin'], ({ csv }) => {
+    const { questions, errors } = questionsFromCsv(csv);
+    if (!questions.length) throw new Error(errors[0] ?? '문제가 하나도 없소');
+    setBank(questions);
+    for (const t of Object.values(state.teams)) { t.quizSeen = []; t.quiz = null; }
+    addLog(state, 'admin', 'setQuestions', { n: questions.length, errors: errors.length });
+    return { stats: bankStats(), errors: errors.slice(0, 10), skipped: errors.length };
   });
 
   // ── 전장 (운영진도 가능) ──

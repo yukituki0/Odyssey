@@ -1,5 +1,5 @@
 // 수도 전담 운영진 화면 (운영진 폰·패드): 맡은 나라 자리에서 하는 판정을 모두 여기서 입력
-//  - 문제 풀이 채점 (주둔 인원이 드라크마 벌기)
+//  - 문제 풀이 현황 (팀 화면에서 자동 채점, 여기엔 비상용 수동 채점)
 //  - 빈 땅 단독 진입 문제 (이 나라만 빈 땅에 들어감)
 //  - 수도 약탈전 (이 나라 수도가 공격받음)
 import { useState } from 'react'
@@ -68,15 +68,20 @@ export default function StaffPage({ state, send }) {
 
         <section className="m-sec">
           <h3 className="m-h">문제 풀이 <small>이번 라운드 {st.earned}/{S.capPerRound} 드라크마</small></h3>
-          <p className="m-note">쉬움 {S.easy}개 · 보통 {S.normal}개 · 어려움 {S.hard}개를 맞히면 드라크마 1개. 작전·외교와 전투 때만.</p>
-          <input className="m-input" inputMode="numeric" placeholder="카드 번호 (선택, 같은 카드 두 번 금지)" value={card} onChange={e => setCard(e.target.value)} />
-          {LV.map(([k, v]) => (
-            <div key={k} className="m-row">
-              <b>{v}</b><small>{st.count[k]}/{S[k]}</small>
-              <button className="mini ok" disabled={!canStudy} onClick={() => study(k, true)}>정답</button>
-              <button className="mini" disabled={!canStudy} onClick={() => study(k, false)}>오답</button>
-            </div>
-          ))}
+          <p className="m-note">학생이 팀 노트북 「문제」 탭에서 풀고 프로그램이 바로 채점하오. 쉬움 {S.easy}개 · 보통 {S.normal}개 · 어려움 {S.hard}개당 드라크마 1개.</p>
+          <div className="m-row"><b>맞힌 수</b><small>쉬움 {st.count.easy}/{S.easy} · 보통 {st.count.normal}/{S.normal} · 어려움 {st.count.hard}/{S.hard}</small></div>
+          {me.quizLast && <p className="m-note">방금 푼 문제: {me.quizLast.kind} · {LV.find(l => l[0] === me.quizLast.level)?.[1]} · <b>{me.quizLast.correct ? '정답' : '오답'}</b></p>}
+          <details className="m-manual">
+            <summary>비상용 수동 채점 (팀 화면이 안 될 때만)</summary>
+            <input className="m-input" inputMode="numeric" placeholder="카드 번호 (선택, 같은 카드 두 번 금지)" value={card} onChange={e => setCard(e.target.value)} />
+            {LV.map(([k, v]) => (
+              <div key={k} className="m-row">
+                <b>{v}</b><small>{st.count[k]}/{S[k]}</small>
+                <button className="mini ok" disabled={!canStudy} onClick={() => study(k, true)}>정답</button>
+                <button className="mini" disabled={!canStudy} onClick={() => study(k, false)}>오답</button>
+              </div>
+            ))}
+          </details>
         </section>
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}

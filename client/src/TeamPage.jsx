@@ -1,5 +1,5 @@
 // 팀 화면: 팀 노트북 1대에서 쓰는 메인 화면 (가로 1366px 이상 기준)
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import { RULES } from '../../shared/rules.js'
 import { buildGraph, reachable } from '../../shared/graph.js'
@@ -210,16 +210,10 @@ function DiplomacyTab({ state, send, flash }) {
 function OracleTab({ state, send, flash }) {
   const me = state.me
   const others = state.teams.filter(t => t.id !== me.id)
-  const [pin, setPin] = useState('')
-  const [target, setTarget] = useState(others[0]?.id)
-  const [info, setInfo] = useState('drachma')
   const name = id => state.teams.find(t => t.id === id)?.name ?? id
   const usedThisRound = me.sphinx?.round === state.round
-  const go = async correct => {
-    const r = await send('staff:sphinx', { staffPin: pin, correct, target, info })
-    flash(r, correct ? '스핑크스가 비밀을 알려 주었소' : '수수께끼를 풀지 못했소')
-    if (r.ok) setPin('')
-  }
+  const pick = me.sphinxPick?.round === state.round ? me.sphinxPick : null
+  const choose = async (target, info) => { const r = await send('team:sphinxPick', { target, info }); if (!r.ok) flash(r) }
   return (
     <div className="tab-body">
       <h3>비밀 신탁</h3>
@@ -230,13 +224,14 @@ function OracleTab({ state, send, flash }) {
       </div>
 
       <h3><span className="h-icon"><Eye size={24} /></span>스핑크스의 수수께끼 <small><Drachma size={15} /> {RULES.sphinx.cost} · 라운드당 한 번</small></h3>
-      {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했소.</p> : (
+      {usedThisRound ? <p className="note">이번 라운드에는 이미 도전했소.</p> : state.phase !== 'plan' ? <p className="note">작전·외교 때만 도전할 수 있소.</p> : (
         <div className="sphinx">
-          <p className="note">수수께끼는 담당 운영진이 내고, 정답 여부도 운영진이 넣소.</p>
-          <label>엿볼 나라 <select value={target} onChange={e => setTarget(e.target.value)}>{others.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label>알아낼 것 <select value={info} onChange={e => setInfo(e.target.value)}><option value="drachma">보유 드라크마</option><option value="units">이번 라운드에 산 부대</option></select></label>
-          <input type="password" inputMode="numeric" placeholder="운영진 비밀번호" value={pin} onChange={e => setPin(e.target.value)} />
-          <div className="row"><button className="primary" onClick={() => go(true)}>정답</button><button onClick={() => go(false)}>오답</button></div>
+          <p className="note">엿볼 나라와 알아낼 것을 고른 뒤 수도 담당에게 수수께끼를 받으시오. 정답 여부는 수도 담당이 자기 폰에서 넣소.</p>
+          <label>엿볼 나라 <select value={pick?.target ?? ''} onChange={e => choose(e.target.value, pick?.info ?? 'drachma')}>
+            <option value="" disabled>고르시오</option>{others.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label>알아낼 것 <select value={pick?.info ?? 'drachma'} disabled={!pick} onChange={e => choose(pick.target, e.target.value)}>
+            <option value="drachma">보유 드라크마</option><option value="units">이번 라운드에 산 부대</option></select></label>
+          <p className={`note ${pick ? 'ok' : ''}`}>{pick ? `${name(pick.target)}의 ${pick.info === 'drachma' ? '드라크마' : '부대'}를 엿볼 준비가 되었소` : '아직 고르지 않았소'}</p>
         </div>
       )}
 
@@ -261,6 +256,16 @@ export default function TeamPage({ state, send }) {
   const draft = useMemo(() => Object.fromEntries((state.myOrders ?? []).map(o => [o.unitId, o])), [state.myOrders])
   useEffect(() => { setPicking(null) }, [state.round])
   const splash = usePhaseSplash(state, 2200)
+  const intelN = me.intel?.length ?? 0, sphinxKey = me.sphinx ? `${me.sphinx.round}-${me.sphinx.used}` : ''
+  const prevSphinx = useRef(sphinxKey)
+  useEffect(() => {
+    if (prevSphinx.current !== sphinxKey && sphinxKey) {
+      const last = me.intel?.[intelN - 1]
+      const ok = last && last.round === state.round && Date.now() - last.at < 15000
+      flash({ ok: !!ok, error: '스핑크스의 수수께끼를 풀지 못했소' }, '스핑크스가 비밀을 알려 주었소 · 신탁 탭의 첩보 기록을 보시오')
+    }
+    prevSphinx.current = sphinxKey
+  }, [sphinxKey])
   const [result, setResult] = useState(null)
 
   const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }

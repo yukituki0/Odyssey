@@ -28,6 +28,10 @@ export default function StaffPage({ state, send }) {
     flash(r, correct ? (r.study?.paid ? '정답 · 드라크마 1개 지급' : '정답') : '오답')
     if (r.ok) setCard('')
   }
+  const sphinx = async correct => {
+    if (!confirm(correct ? '정답으로 넣겠소? 팀 노트북에 결과가 뜨오.' : '오답으로 넣겠소? 드라크마 1개가 빠지오.')) return
+    flash(await send('staff:sphinx', { correct }), correct ? '정답 · 팀 노트북에 결과가 떴소' : '오답 처리했소')
+  }
   const staffSend = (_event, payload) => send('staff:battleResult', payload)
   const mine = (state.battles ?? []).filter(b => (b.kind === 'quiz' && b.teams[0] === me.id) || (b.kind === 'raid' && b.defender === me.id))
     .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
@@ -44,6 +48,22 @@ export default function StaffPage({ state, send }) {
           {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
           {!mine.length ? <p className="m-empty">없소. 빈 땅에 이 나라만 들어가면 문제 1개, 이 나라 수도가 공격받으면 수도 약탈전이 여기 뜨오.</p>
             : mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} />)}
+        </section>
+
+        <section className="m-sec">
+          <h3 className="m-h">스핑크스의 수수께끼 <small>드라크마 {RULES.sphinx.cost} · 라운드당 한 번</small></h3>
+          {me.sphinxUsed ? <p className="m-note">이번 라운드 도전은 끝났소.</p> : state.phase !== 'plan' ? <p className="m-note">작전·외교 때만 할 수 있소.</p> : (
+            <>
+              <p className="m-note">{me.sphinxPick
+                ? <>엿볼 나라 <b>{state.teams.find(t => t.id === me.sphinxPick.target)?.name}</b> · 알아낼 것 <b>{me.sphinxPick.info === 'drachma' ? '보유 드라크마' : '이번 라운드에 산 부대'}</b></>
+                : '팀 노트북 신탁 탭에서 엿볼 나라를 먼저 고르게 하시오.'}</p>
+              <div className="m-row">
+                <b>결과</b><small>맞혀도 틀려도 1 차감</small>
+                <button className="mini ok" disabled={!me.sphinxPick} onClick={() => sphinx(true)}>정답</button>
+                <button className="mini" onClick={() => sphinx(false)}>오답</button>
+              </div>
+            </>
+          )}
         </section>
 
         <section className="m-sec">

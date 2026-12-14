@@ -246,12 +246,20 @@ io.on('connection', socket => {
     sendMessage(state, who.teamId, channelId, text);
   });
 
-  // ── 스핑크스의 수수께끼: 팀 전담 운영진이 팀 기기에서 운영진 PIN으로 승인 ──
-  on('staff:sphinx', ['team'], ({ staffPin, correct, target, info }) => {
-    if (staffPin !== PINS.staff) throw new Error('운영진 비밀번호가 틀렸소');
-    const r = sphinxAttempt(state, who.teamId, { correct: !!correct, target, info });
-    addLog(state, `staff@${who.teamId}`, 'sphinx', { correct: !!correct, target, info });
-    return r;
+  // ── 스핑크스의 수수께끼: 팀이 노트북에서 엿볼 나라·알아낼 것을 고르고, 수도 담당이 자기 폰에서 정답/오답 ──
+  on('team:sphinxPick', ['team'], ({ target, info }) => {
+    if (state.phase !== 'plan') throw new Error('작전·외교 때만 고를 수 있소');
+    if (!state.teams[target] || target === who.teamId) throw new Error('엿볼 나라를 고르시오');
+    if (!['drachma', 'units'].includes(info)) throw new Error('알아낼 것을 고르시오');
+    state.teams[who.teamId].sphinxPick = { round: state.round, target, info };
+  });
+  on('staff:sphinx', ['staff'], ({ correct }) => {
+    const t = state.teams[who.teamId];
+    const pick = t.sphinxPick?.round === state.round ? t.sphinxPick : null;
+    if (correct && !pick) throw new Error('팀 노트북 신탁 탭에서 엿볼 나라를 먼저 고르게 하시오');
+    const r = sphinxAttempt(state, who.teamId, { correct: !!correct, target: pick?.target, info: pick?.info });
+    addLog(state, `staff@${who.teamId}`, 'sphinx', { correct: !!correct, target: pick?.target, info: pick?.info });
+    return { correct: r.correct }; // 알아낸 값은 팀 화면에만
   });
 
   // ── 수도 전담 운영진 (자기 폰·패드, /staff) ──

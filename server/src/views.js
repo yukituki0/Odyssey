@@ -37,7 +37,12 @@ export function viewFor(s, who, presence = {}) {
     }
     case 'staff': {
       const t = s.teams[who.teamId];
-      return { ...common(s), role: 'staff', me: { id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null } };
+      return { ...common(s), role: 'staff', me: {
+        id: t.id, name: t.name, capitalId: t.capitalId, study: t.study ?? null,
+        // 스핑크스: 이번 라운드 도전 여부와 팀이 고른 대상 (결과 값은 보내지 않음)
+        sphinxUsed: t.sphinx?.round === s.round,
+        sphinxPick: t.sphinxPick?.round === s.round ? { target: t.sphinxPick.target, info: t.sphinxPick.info } : null,
+      } };
     }
     case 'arena':
     case 'screen':

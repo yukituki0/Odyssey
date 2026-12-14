@@ -31,6 +31,8 @@ export const RULES = {
     minDrachma: 4, // 침공하려면 이만큼 보유
     successSteal: 3, successFame: 2,
     failPenalty: 4, // 실패 시 방어 팀에게 지급
+    defendPerAttacker: 2, // 수비 팀이 1등으로 다 막으면: 쳐들어온 나라 수 × 2 추가 (벌금과 별도)
+    cooldown: 1, // 약탈에 성공하면 다음 라운드는 수도 침공 못 함
   },
 
   diplomacy: {

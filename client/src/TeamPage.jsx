@@ -76,6 +76,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
         ))}
       </div>
       {!canBuy && <p className="note">부대는 작전·외교 때만 모집할 수 있소.</p>}
+      {(me.raidRestUntil ?? 0) >= state.round && state.phase !== 'ended' && <p className="note">지난 라운드에 수도를 털었으니 이번 라운드는 수도 침공을 쉬오.</p>}
       {canBuy && full && <p className="note">이번 라운드에 모을 수 있는 부대를 다 모았소.</p>}
 
       <h3>신전 봉헌 <small>라운드당 한 번</small></h3>
@@ -337,8 +338,10 @@ export default function TeamPage({ state, send, onLogout }) {
   const highlight = useMemo(() => {
     if (!picking) return null
     if (!picking.from) return origins
-    return reachable(graph, picking.from, picking.type)
-  }, [picking, origins])
+    const r = reachable(graph, picking.from, picking.type)
+    if ((me.raidRestUntil ?? 0) >= state.round) for (const id of [...r]) if (graph.node[id].type === 'capital') r.delete(id) // 약탈 성공 다음 라운드는 수도 침공 쉬기
+    return r
+  }, [picking, origins, me.raidRestUntil, state.round])
 
   const onPick = id => {
     if (!picking || !highlight?.has(id)) return

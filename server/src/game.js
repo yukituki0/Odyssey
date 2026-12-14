@@ -24,8 +24,12 @@ export function validateOrder(s, graph, teamId, order) {
   if (graph.node[to].type === 'capital') {
     if (!capitalOwner(s, to)) throw new Error('주인 없는 수도요');
     if (t.drachma < RULES.capitalRaid.minDrachma) throw new Error(`수도 침공은 드라크마 ${RULES.capitalRaid.minDrachma}개 이상 있어야 하오`);
+    if (raidResting(s, teamId)) throw new Error('지난 라운드에 수도를 털었으니 이번 라운드는 수도 침공을 쉬오');
   }
 }
+
+// 약탈 성공 다음 라운드는 수도 침공 쉬기
+export const raidResting = (s, teamId) => (s.teams[teamId].raidRestUntil ?? 0) >= s.round;
 
 // 팀이 명령 전체를 한 번에 제출 (다시 내면 덮어씀)
 export function submitOrders(s, graph, teamId, orders) {
@@ -150,12 +154,17 @@ export function recordResult(s, battleId, result) {
         const steal = Math.min(R.successSteal, Math.max(def.drachma, 0)); // 있는 만큼만
         def.drachma -= steal; T(id).drachma += steal;
         T(id).stats.raids += 1; def.stats.raided += 1;
+        T(id).raidRestUntil = s.round + R.cooldown; // 다음 라운드는 수도 침공 쉬기
         b.success[id] = true;
       } else if (rank > defRank) {
         const pay = Math.min(R.failPenalty, Math.max(T(id).drachma, 0)); // 마이너스 없이 있는 만큼만
         T(id).drachma -= pay; def.drachma += pay;
         b.success[id] = false;
       } else b.success[id] = null;
+    }
+    if (defRank === 0) { // 수비 팀이 1등: 다 막음 → 쳐들어온 나라 수 × 2 추가
+      b.defendBonus = b.teams.length * R.defendPerAttacker;
+      def.drachma += b.defendBonus;
     }
     b.ranking = r; b.winner = r[0];
   }

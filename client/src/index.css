@@ -457,7 +457,7 @@ body:has(.login) .card.login { margin: 0; width: min(420px, 92vw); }
 .ga-legend > div { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 10px; }
 .ga-legend svg { grid-row: span 2; justify-self: center; }
 .ga-legend b { font-size: 24px; } .ga-legend span { font-size: 17px; color: var(--ink-soft); }
-.ga-battles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.ga-battles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .ga-bt { text-align: center; padding: 18px 12px; background: #fbf4e2; border: 2px solid var(--c); border-top: 10px solid var(--c); border-radius: 6px; }
 .ga-bt-a { font-weight: 900; font-size: 21px; min-height: 56px; display: grid; place-items: center; }
 .ga-arrow { color: var(--c); font-size: 18px; }

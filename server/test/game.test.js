@@ -142,7 +142,7 @@ test('수도 침공 실패 벌금도 있는 만큼만 (마이너스 없음)', ()
   r.teams.t1.drachma = 1; // 공개 뒤 다른 전투 배상금 등으로 돈이 줄어든 상황
   recordResult(r, raid.id, { ranking: ['t2', 't1'] });
   assert.equal(r.teams.t1.drachma, 0);
-  assert.equal(r.teams.t2.drachma, 6);
+  assert.equal(r.teams.t2.drachma, 6 + RULES.capitalRaid.defendPerAttacker); // 벌금 1 + 다 막은 보너스 (1나라 × 2)
 });
 
 import { requestChannel, respondChannel, sendMessage } from '../src/game.js';
@@ -329,4 +329,27 @@ test('싸움 없이 점령: 그 라운드 문제 풀이 상한 +2 (1곳마다)',
   assert.equal(studyCap(s, 't1'), cap);
   for (let i = 0; i < cap; i++) assert.equal(studyAnswer(s, 't1', 'hard', true).paid, 1);
   assert.throws(() => studyAnswer(s, 't1', 'hard', true), /상한/);
+});
+
+test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등이면 쳐들어온 나라 수 × 2', () => {
+  const { s, graph: g } = (() => { const s = setup(); return { s, graph }; })();
+  s.phase = 'plan'; s.round = 2;
+  for (const id of ['t1', 't3', 't2']) s.teams[id].drachma = 20;
+  // t1(프티아) 기병으로 트로이, t3(크노소스) 함선으로 트로이 → 수비 t2가 1등
+  submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]);
+  submitOrders(s, g, 't3', [{ unitId: give(s, 't3', 'ship'), from: 'knossos', to: 'troy' }]);
+  let [raid] = resolveReveal(s, g);
+  recordResult(s, raid.id, { ranking: ['t2', 't1', 't3'] });
+  assert.equal(raid.defendBonus, 2 * RULES.capitalRaid.defendPerAttacker);
+  assert.equal(s.teams.t2.drachma, 20 + 4 + 4 + 4); // 벌금 4 × 2 + 다 막은 보너스 4
+  // 다음: t1이 성공 → 다음 라운드는 수도 침공 불가
+  s.orders = {}; s.round = 3; s.phase = 'plan';
+  submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]);
+  [raid] = resolveReveal(s, g);
+  recordResult(s, raid.id, { ranking: ['t1', 't2'] });
+  assert.equal(raid.defendBonus, undefined);
+  s.orders = {}; s.round = 4; s.phase = 'plan';
+  assert.throws(() => submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]), /쉬오/);
+  s.round = 5;
+  submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]); // 그다음 라운드는 다시 가능
 });

@@ -10,7 +10,10 @@ const adv = map.nodes.filter(n => n.type === 'adventure');
 if (map.rules.adventureSeaFromAllCapitals) caps.forEach(c => adv.forEach(a => link(c.id, a.id, 'sea')));
 const bfs = (src, ok = () => true) => {
   const d = { [src]: 0 }, q = [src];
-  while (q.length) { const u = q.shift(); for (const { to, route } of adj[u] ?? []) if (ok(route) && d[to] === undefined) { d[to] = d[u] + 1; q.push(to); } }
+  while (q.length) { const u = q.shift(); for (const { to, route } of adj[u] ?? []) {
+    if (byId[u].type === 'adventure' && byId[to].type === 'capital') continue; // 섬에서 수도로는 못 감
+    if (ok(route) && d[to] === undefined) { d[to] = d[u] + 1; q.push(to); }
+  } }
   return d;
 };
 for (const c of caps) {

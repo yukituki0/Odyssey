@@ -11,6 +11,34 @@ const Card = ({ id, title, children, w = 1200 }) => (
 )
 const C = ({ n }) => <span className="ga-num">{n}</span>
 
+// 한눈에 보기 부품
+const Q = ({ n, ic, big, small }) => (
+  <div className="gq">
+    {n && <span className="gq-n">{n}</span>}
+    <div className="gq-ic">{ic}</div>
+    <div className="gq-big">{big}</div>
+    {small && <div className="gq-small">{small}</div>}
+  </div>
+)
+const Arrow = () => <svg className="gq-arrow" viewBox="0 0 40 40" width="40"><path d="M6 20 H30 M22 11 L32 20 L22 29" stroke="#8a6a2c" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+const Person = () => <svg viewBox="0 0 40 56" width="40"><circle cx="20" cy="12" r="9" fill="#7b2d26" /><path d="M4 54 Q4 26 20 26 Q36 26 36 54Z" fill="#7b2d26" /></svg>
+const Laurel = () => (
+  <svg viewBox="0 0 120 96" width="110">
+    <path d="M30 18 H90 V40 Q90 66 60 70 Q30 66 30 40Z" fill="#e9c46a" stroke="#6b4a17" strokeWidth="3" />
+    <path d="M30 26 Q12 26 14 40 Q16 52 32 52 M90 26 Q108 26 106 40 Q104 52 88 52" stroke="#6b4a17" strokeWidth="4" fill="none" />
+    <path d="M52 70 V80 H44 V90 H76 V80 H68 V70" fill="#a8791f" stroke="#6b4a17" strokeWidth="3" />
+    <text x="60" y="54" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7b2d26">1</text>
+  </svg>
+)
+const Land = ({ n, pick, win }) => (
+  <svg viewBox="0 0 120 80" width="120">
+    <path d="M8 60 Q20 20 50 26 Q70 8 100 22 Q118 40 104 62 Q80 76 50 70 Q20 76 8 60Z" fill="#e4d3a4" stroke="#6b4a17" strokeWidth="2.5" />
+    {[[36, 50], [62, 38], [86, 54]].slice(0, n).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={win ? '#7b2d26' : '#3f5f22'} stroke="#2a1e14" strokeWidth="2" />)}
+    {pick && <path d="M20 72 Q40 40 58 42" stroke="#7b2d26" strokeWidth="4" fill="none" strokeDasharray="6 5" markerEnd="none" />}
+    {win && <g transform="translate(30 14)"><path d="M6 36 V2" stroke="#2a1e14" strokeWidth="3" /><path d="M6 3 H24 L19 10 L24 17 H6Z" fill="#7b2d26" stroke="#2a1e14" strokeWidth="1.5" /></g>}
+  </svg>
+)
+
 export default function GuideArt() {
   const U = RULES.units
   return (
@@ -25,6 +53,38 @@ export default function GuideArt() {
       </section>
       {/* 노션 아이콘 (로고) */}
       <section id="logo" className="ga-logo"><Drachma size={236} style={{ filter: "drop-shadow(0 6px 10px #0008)" }} /></section>
+      {/* 0. 한눈에 보기: 글을 거의 안 읽어도 되게 그림 위주로 */}
+      <Card id="q1" title="한눈에 보기 ① 이 게임은">
+        <div className="gq-row">
+          <Q n="7" ic={<div className="gq-flags">{['phthia', 'troy', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca'].map((c, i) => <Flag key={c} capital={c} color={teamColor(`t${i + 1}`)} size={44} />)}</div>} big="일곱 나라" small="우리 팀이 한 나라" />
+          <Arrow />
+          <Q ic={<Land n={3} />} big="땅 차지하기" small="지도 위 빈 땅·남의 땅" />
+          <Arrow />
+          <Q ic={<Laurel />} big="명성 1등이 우승" small="6라운드가 끝날 때" />
+        </div>
+      </Card>
+
+      <Card id="q2" title="한눈에 보기 ② 한 라운드에 하는 일">
+        <div className="gq-row">
+          <Q n="1" ic={<><Drachma size={58} /><span className="gq-to">→</span><Helmet size={62} /></>} big="부대 사기" small="드라크마로" />
+          <Arrow />
+          <Q n="2" ic={<Land n={2} pick />} big="보낼 땅 고르기" small="몰래 정해요" />
+          <Arrow />
+          <Q n="3" ic={<><Person /><Person /></>} big="전장에서 게임" small="부대마다 2명이 나가요" />
+          <Arrow />
+          <Q n="4" ic={<Land n={1} win />} big="이기면 우리 땅" small="다음 라운드에 또" />
+        </div>
+      </Card>
+
+      <Card id="q3" title="한눈에 보기 ③ 드라크마 버는 법">
+        <div className="gq-row">
+          <Q ic={<Flag capital="sparta" color="#6a3d8f" size={70} />} big={<>수도 <b className="gq-plus">+2</b></>} small="라운드마다" />
+          <Q ic={<Land n={1} win />} big={<>땅 1곳 <b className="gq-plus">+1</b></>} small="라운드마다" />
+          <Q ic={<><Person /><Scroll size={56} /></>} big="문제 풀기" small="자리에 남은 사람들이" />
+          <Q ic={<Helmet size={62} />} big="싸워서 이기기" small="진 나라가 돈을 내요" />
+        </div>
+      </Card>
+
       {/* 1. 목표 */}
       <Card id="goal" title="이기는 법: 전쟁이 끝날 때 명성이 가장 높은 나라">
         <div className="ga-row">

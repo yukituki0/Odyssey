@@ -816,3 +816,15 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
   .team-page .map-wrap > .map { height: min(70vw, 64vh); }
   .unit-card .u-desc { white-space: nowrap; }
 }
+
+/* 안내 그림: 한눈에 보기 */
+.gq-row { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+.gq { position: relative; flex: 1; text-align: center; padding: 26px 10px 20px; background: #fbf4e2; border: 2px solid #c9b27f; border-radius: 8px; }
+.gq-n { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--wine); color: #fbf4e2; font-weight: 900; font-size: 20px; border: 2px solid #fbf4e2; box-shadow: 0 0 0 2px var(--wine); }
+.gq-ic { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 96px; }
+.gq-flags { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 4px; justify-content: center; }
+.gq-to { font-size: 30px; font-weight: 900; color: #8a6a2c; }
+.gq-big { font-weight: 900; font-size: 27px; color: var(--leather); margin-top: 8px; }
+.gq-plus { color: var(--wine); }
+.gq-small { font-size: 18px; color: var(--ink-soft); margin-top: 4px; }
+.gq-arrow { flex: none; }

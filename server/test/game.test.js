@@ -25,7 +25,7 @@ test('이동 범위: 병종별', () => {
   assert.ok(reachable(graph, 'phthia', 'cavalry').has('troy'));
   assert.deepEqual([...reachable(graph, 'knossos', 'infantry')], []); // 크노소스는 육로 없음
   assert.ok(reachable(graph, 'knossos', 'ship').has('cyclops'));
-  assert.ok(reachable(graph, 'cyclops', 'ship').has('troy')); // 모험의 섬 → 아무 수도
+  assert.ok(!reachable(graph, 'cyclops', 'ship').has('troy')); // 모험의 섬 → 수도는 막음
 });
 
 test('명령 검사: 출발지·휴전·수도 침공 조건', () => {
@@ -88,10 +88,7 @@ test('결과 입력: 다팀전 보상·배상금, 수도 약탈 성공/실패', 
   r.regions.thrace.owner = 't1';
   r.teams.t1.drachma = 10; r.teams.t3.drachma = 10; r.teams.t2.drachma = 5;
   submitOrders(r, graph, 't1', [{ unitId: give(r, 't1', 'infantry'), from: 'thrace', to: 'troy' }]);
-  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'knossos', to: 'cyclops' }]);
-  r.regions.cyclops.owner = 't3';
-  r.orders.t3 = [];
-  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'cyclops', to: 'troy' }]);
+  submitOrders(r, graph, 't3', [{ unitId: give(r, 't3', 'ship'), from: 'knossos', to: 'troy' }]);
   const [raid] = resolveReveal(r, graph);
   assert.equal(raid.kind, 'raid'); assert.equal(raid.defender, 't2');
   assert.throws(() => recordResult(r, raid.id, { ranking: ['t1', 't3'] }), /수비 팀/);
@@ -304,4 +301,15 @@ test('외교관 카드: 서로 다른 라운드에 2번', () => {
   s.round = 2;
   respondChannel(s, 't2', requestChannel(s, 't1', ['t2']).id, true);
   assert.equal(oracleAchieved(s, graph, { ...s.teams.t1, oracleId: 'diplomat' }, []), true);
+});
+
+test('모험의 섬에서 수도로는 못 감 (섬을 거친 수도 공격 막기)', () => {
+  const s = setup();
+  const r = reachable(graph, 'troy', 'ship');
+  assert.ok(r.has('cyclops') && r.has('circe'));                  // 수도 → 섬은 됨
+  for (const c of ['phthia', 'knossos', 'mycenae', 'sparta', 'pylos', 'ithaca']) {
+    if (c === 'knossos') continue;                               // 트로이–로도스–크노소스 뱃길은 원래 있음
+    assert.ok(!r.has(c), `트로이 함선이 ${c}에 가면 안 됨`);
+  }
+  assert.ok(!reachable(graph, 'cyclops', 'ship').has('troy'));    // 섬에서 수도로 출발도 안 됨
 });

@@ -92,7 +92,7 @@ export default function GuideArt() {
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#1f5566" stroke="#2a1e14" strokeWidth="2" /></svg><b>섬</b><span>과학 · 수입 2배</span></div>
           <div><svg width="40" height="40"><circle cx="20" cy="20" r="15" fill="#a8791f" stroke="#2a1e14" strokeWidth="2" /></svg><b>델포이</b><span>지도 한가운데 · 명성 +2</span></div>
         </div>
-        <p className="ga-foot">모험의 섬(지도 왼쪽)은 어느 수도에서든 배로 한 칸, 거기서 어느 수도로든 한 칸.</p>
+        <p className="ga-foot">모험의 섬(지도 왼쪽)은 어느 수도에서든 배로 한 칸. 섬에서 수도로는 갈 수 없습니다.</p>
       </Card>
 
       {/* 5. 전투 */}

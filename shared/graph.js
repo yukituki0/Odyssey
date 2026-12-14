@@ -24,6 +24,7 @@ export function reachable(graph, from, unitType) {
     if (dist[cur] >= u.range) continue;
     for (const { to, route } of graph.adj[cur]) {
       if (route !== u.route || dist[to] !== undefined) continue;
+      if (graph.node[cur]?.type === 'adventure' && graph.node[to]?.type === 'capital') continue; // 모험의 섬에서 수도로는 못 감 (섬을 거친 수도 공격 막기)
       dist[to] = dist[cur] + 1; q.push(to);
     }
   }

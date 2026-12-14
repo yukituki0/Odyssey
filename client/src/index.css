@@ -507,3 +507,34 @@ body:has(.login) .card.login { margin: 0; width: min(420px, 92vw); }
 .mg { display: grid; gap: 6px; } .mg textarea { font: inherit; padding: 8px; resize: vertical; }
 
 .s-b-game { font-size: 15px; font-weight: 700; color: var(--wine); margin: 2px 0 4px; }
+
+/* ═════ 첫 화면 (역할 입구) ═════ */
+body:has(.home) { background: radial-gradient(ellipse at 50% 38%, #22170f66, #120c07f0 72%), url(/map-base.jpg) center / cover fixed; min-height: 100vh; }
+.home { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 5vh; padding: 6vh 24px; }
+.home-head { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.home-title { font-weight: 900; font-size: clamp(56px, 9vw, 120px); line-height: 1; color: var(--gold-text); letter-spacing: .06em; text-shadow: 0 5px 0 #000, 0 0 40px #e9c46a55; }
+.home-sub { font-weight: 700; font-size: clamp(15px, 1.6vw, 22px); color: #e8d6ac; letter-spacing: .4em; text-shadow: 0 2px 0 #000; }
+.home-flags { display: flex; gap: clamp(8px, 1.6vw, 22px); margin-top: 14px; filter: drop-shadow(0 6px 8px #000c); }
+.home-roles { width: min(1100px, 100%); display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.home-role { display: grid; gap: 6px; align-content: start; padding: 20px 18px 18px; text-decoration: none; color: var(--ink);
+  background: linear-gradient(#f6ecd2, #e6d2a6); border: 2px solid var(--leather); border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #fbf4e2, inset 0 0 0 4px var(--bronze), 0 8px 24px #000a; transition: transform .15s, box-shadow .15s; }
+.home-role:hover, .home-role:focus-visible { transform: translateY(-4px); box-shadow: inset 0 0 0 3px #fbf4e2, inset 0 0 0 4px var(--bronze), 0 0 0 3px #e9c46a, 0 14px 30px #000c; outline: none; }
+.home-role b { font-size: 21px; font-weight: 900; color: var(--wine); }
+.home-role small { font-size: 13px; color: var(--bronze-dark); font-weight: 700; letter-spacing: .04em; }
+.home-role span { font-size: 14px; color: var(--ink-soft); line-height: 1.45; padding-top: 8px; border-top: 1.5px solid #c9b27f; }
+
+/* ═════ 다듬기: 운영 본부·패드 ═════ */
+.a-url i, .a-url.off i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #6fd39a; box-shadow: 0 0 6px #6fd39a; }
+.a-url.off i { background: #f0a49b; box-shadow: 0 0 6px #f0a49b; }
+.a-map { background: linear-gradient(#2a1e14f2, #1a120cf8), url(/map-base.jpg) center / cover; }
+.a-online span.on { background: linear-gradient(#3f8f5f, #2e6b47); border-color: #6fd39a; }
+.a-body { background: linear-gradient(#f6ecd2f0, #ead9b2f5), url(/map-base.jpg) center / cover fixed; }
+.a-table tbody tr:hover td { background: #fff6; }
+
+.mobile { background: linear-gradient(#f6ecd2f2, #ead9b2f6), url(/map-base.jpg) center / cover fixed; }
+body:has(.mobile) { background: #22170f; }
+.m-empty { margin: 8px 0; padding: 22px 18px; border: 1.5px dashed #b89a5e; border-radius: 6px; background: #fbf4e2b3; color: var(--ink-soft); line-height: 1.6; }
+.br .primary:disabled, .br .mini.ok:disabled, .mini:disabled { background: linear-gradient(#d9c8a4, #c8b48b); color: #8a7656; border-color: #a8916a; box-shadow: none; text-shadow: none; opacity: 1; cursor: not-allowed; }
+.br:not(.done) { box-shadow: inset 0 0 0 2px #fbf4e2, inset 0 0 0 3px var(--bronze), 0 6px 16px #0002; }
+.br-head b { color: var(--leather); }

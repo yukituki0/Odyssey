@@ -27,7 +27,7 @@ function Controls({ state, send, flash }) {
   }
   return (
     <header className="a-top">
-      <div className="a-title">오디세이아 <small>운영 본부</small>{state.publicUrl ? <a className="a-url" href={state.publicUrl} target="_blank" rel="noreferrer">🌐 {state.publicUrl.replace(/^https:\/\//, '')}</a> : <span className="a-url off">🌐 외부 주소 없음</span>}</div>
+      <div className="a-title">오디세이아 <small>운영 본부</small>{state.publicUrl ? <a className="a-url" href={state.publicUrl} target="_blank" rel="noreferrer"><i />{state.publicUrl.replace(/^https:\/\//, '')}</a> : <span className="a-url off"><i />외부 주소 없음 · 터널 확인</span>}</div>
       <div className="a-phase">
         <b>{state.round ? `${state.round} / ${state.rounds} 라운드` : '시작 전'}</b>
         <div className="hud-steps">{state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}</div>

@@ -103,7 +103,7 @@ function BattlesTab({ state, send, flash }) {
   )
 }
 
-// 미니게임 목록: 지형별로 한 줄에 하나. 공개 때 전투마다 아직 안 한 것부터 위에서 차례로 배정
+// 미니게임 목록: 지형별로 한 줄에 하나. 공개 때 라운드마다 전장별로 하나씩, 아직 안 한 것부터 위에서 차례로 배정
 const ARENA_GAMES = [['plain', '평야 (몸쓰기)'], ['mountain', '산 (두뇌)'], ['island', '섬 (과학)'], ['capital', '수도 약탈전']]
 function MinigameSetup({ state, send, flash }) {
   const M = state.full.config.minigames ?? {}
@@ -112,7 +112,7 @@ function MinigameSetup({ state, send, flash }) {
   const save = async k => flash(await send('admin:setMinigames', { arena: k, list: text[k].split('\n') }), '저장했소')
   return (
     <section>
-      <h3>미니게임 목록 <small>한 줄에 하나 · 위에서부터 겹치지 않게 차례로 배정 · 다 쓰면 처음부터</small></h3>
+      <h3>미니게임 목록 <small>한 줄에 하나 · 라운드마다 전장별로 한 게임 · 위에서부터 차례로 · 다 쓰면 처음부터</small></h3>
       <div className="mg-grid">
         {ARENA_GAMES.map(([k, v]) => (
           <div key={k} className="mg">

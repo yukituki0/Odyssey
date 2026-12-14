@@ -99,18 +99,23 @@ export function resolveReveal(s, graph) {
 
 // ───────── 전투 결과 입력 ─────────
 // multi·raid: { ranking: [teamId...] } (raid는 수비 팀 포함) / quiz: { win: bool }
-// 미니게임 배정: 지형별 목록에서 아직 안 한 것부터 차례로. 다 쓰면 처음부터 다시
+// 미니게임 배정: 한 라운드에 전장마다 게임 하나 (같은 전장의 전투는 모두 같은 게임을 동시에).
+// 지형별 목록에서 아직 안 한 것부터 차례로. 다 쓰면 처음부터 다시
 export function assignGames(s) {
   const lists = s.config.minigames ?? {};
   const used = (s.gameUsed ??= {});
+  const pick = {};
   for (const b of s.battles ?? []) {
     if (b.kind !== 'multi' && b.kind !== 'raid') continue;
-    const list = lists[b.arena] ?? [];
-    if (!list.length) continue;
-    const u = (used[b.arena] ??= []);
-    let avail = list.filter(g => !u.includes(g));
-    if (!avail.length) { u.length = 0; avail = list; }
-    b.game = avail[0]; u.push(b.game);
+    if (!(b.arena in pick)) {
+      const list = lists[b.arena] ?? [];
+      if (!list.length) { pick[b.arena] = null; continue; }
+      const u = (used[b.arena] ??= []);
+      let avail = list.filter(g => !u.includes(g));
+      if (!avail.length) { u.length = 0; avail = list; }
+      pick[b.arena] = avail[0]; u.push(avail[0]);
+    }
+    if (pick[b.arena]) b.game = pick[b.arena];
   }
 }
 

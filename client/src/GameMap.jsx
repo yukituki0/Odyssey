@@ -168,9 +168,11 @@ export default function GameMap({ regions = {}, teams = [], highlight, selected,
                   <circle cx={p.x} cy={p.y} r="22" fill="#a8791f" stroke={INK} strokeWidth="1.5" />
                   <path d={`M${p.x - 12},${p.y + 8} Q${p.x - 12},${p.y - 14} ${p.x},${p.y - 14} Q${p.x + 12},${p.y - 14} ${p.x + 12},${p.y + 8} Z`} fill={PAPER} stroke={INK} strokeWidth="1.5" />
                   <Zoom>
-                  <rect x={p.lx - 92} y={p.ly - 34} width="184" height="72" rx="8" fill={owner ? teamColor(owner) : PAPER} fillOpacity=".95" stroke="#a8791f" strokeWidth="2.5" />
-                  <text x={p.lx} y={p.ly + 4} textAnchor="middle" className="t-title" fontSize="32" fill={owner ? PAPER : '#8a5f0c'}>{n.name}</text>
-                  <text x={p.lx} y={p.ly + 27} textAnchor="middle" className="t-label" fontSize="14" fill={owner ? PAPER : INK}>세계의 배꼽 · 명성 +2</text>
+                  <rect x={p.lx - 92} y={p.ly - 26} width="184" height="52" rx="8" fill={owner ? teamColor(owner) : PAPER} fillOpacity=".95" stroke="#a8791f" strokeWidth="2.5" />
+                  <text x={p.lx} y={p.ly + 10} textAnchor="middle" fill={owner ? PAPER : INK}>
+                    <tspan className="t-title" fontSize="30" fill={owner ? PAPER : '#8a5f0c'}>{n.name}</tspan>
+                    <tspan className="t-label" fontSize="15" dx="10">명성 +2</tspan>
+                  </text>
                   </Zoom>
                 </>
               )}

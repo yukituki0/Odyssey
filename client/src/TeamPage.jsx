@@ -108,7 +108,7 @@ function OrdersTab({ state, send, draft, picking, setPicking, flash }) {
               <span className="u-route">
                 {o ? <>{o.from ? NODE[o.from].name : ''}{o.from ? ' → ' : ''}<b>{NODE[o.to].name}</b></> : active ? (picking.from ? '지도에서 목적지를 고르시오' : '지도에서 출발지를 고르시오') : '명령 대기'}
               </span>
-              {canBuy && <button className="mini sell" title={`되팔면 드라크마 ${RULES.units[u.type].cost}개를 돌려받소`} onClick={async () => { if (active) setPicking(null); flash(await send('team:sell', { unitId: u.id }), `${RULES.units[u.type].name}을(를) 되팔았소`) }}>되팔기 <Drachma size={13} />{RULES.units[u.type].cost}</button>}
+              {canBuy && !active && <button className="mini sell" title={`되팔면 드라크마 ${RULES.units[u.type].cost}개를 돌려받소`} onClick={async () => { if (active) setPicking(null); flash(await send('team:sell', { unitId: u.id }), `${RULES.units[u.type].name}을(를) 되팔았소`) }}>되팔기 <Drachma size={13} />{RULES.units[u.type].cost}</button>}
               {canOrder && (o
                 ? <button className="mini" onClick={async () => flash(await send('team:clearOrder', { unitId: u.id }), '명령을 거두었소')}>취소</button>
                 : <button className="mini" onClick={() => setPicking(active ? null : { unitId: u.id, type: u.type, from: null })}>{active ? '취소' : '명령'}</button>)}

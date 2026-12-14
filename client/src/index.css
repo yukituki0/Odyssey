@@ -500,7 +500,8 @@ body:has(.login) .card.login { margin: 0; width: min(420px, 92vw); }
   .mobile .br-chip { padding: 14px 18px; font-size: 18px; }
   .mobile .br .mini { padding: 14px 22px; font-size: 17px; }
   .mobile .br-head b { font-size: 24px; } .mobile .br-game b { font-size: 22px; }
-  .staff .m-body { grid-template-columns: 1fr 1fr; }
+  .staff .m-body { grid-template-columns: 1fr 1fr; align-items: start; }
+  .staff .m-body > .m-sec:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; } /* 문제 풀이는 오른쪽 한 줄 */
 }
 
 .mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }

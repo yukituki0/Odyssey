@@ -311,6 +311,8 @@ io.on('connection', socket => {
     if (!RULES.study[level]) throw new Error('난이도를 고르시오');
     const t = state.teams[who.teamId];
     if (studyCapped(t)) throw new Error(`이번 라운드 문제 풀이로 벌 수 있는 ${studyCap(state, t.id)} 드라크마를 다 벌었소`);
+    const wait = Math.ceil(((t.quizWaitUntil ?? 0) - Date.now()) / 1000);
+    if (wait > 0) throw new Error(`틀린 벌로 ${wait}초 뒤에 새 문제를 받을 수 있소`);
     if (t.quiz?.round === state.round) addLog(state, who.teamId, 'quizSkip', { id: t.quiz.id });
     t.quiz = { ...drawQuestion(t, level), round: state.round };
   });
@@ -323,6 +325,7 @@ io.on('connection', socket => {
     if (correct && studyCapped(t)) throw new Error(`이번 라운드 상한(${studyCap(state, t.id)})에 도달했소`);
     const r = studyAnswer(state, who.teamId, q.level, correct);
     t.quiz = null;
+    t.quizWaitUntil = correct ? 0 : Date.now() + RULES.study.wrongWait * 1000; // 찍기 방지
     t.quizLast = { round: state.round, level: q.level, kind: q.kind, text: q.text, choices: q.choices, answer: q.answer, given: String(answer).slice(0, 60), correct, paid: r.paid };
     addLog(state, who.teamId, 'quiz', { id: q.id, level: q.level, correct, paid: r.paid });
     return { correct, paid: r.paid };

@@ -828,3 +828,4 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
 .gq-plus { color: var(--wine); }
 .gq-small { font-size: 18px; color: var(--ink-soft); margin-top: 4px; }
 .gq-arrow { flex: none; }
+.note.err { color: var(--err); font-weight: 700; }

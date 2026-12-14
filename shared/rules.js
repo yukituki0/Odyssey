@@ -25,6 +25,7 @@ export const RULES = {
   study: { // 문제 풀이: 주둔 인원이 팀 자리에서 팀 전담 운영진의 문제를 풀어 드라크마 벌기. 정답 n개당 1
     easy: 10, normal: 6, hard: 4,
     capPerRound: 4,
+    wrongWait: 10, // 틀리면 이 시간(초) 동안 새 문제를 못 받음 (찍기 방지)
   },
 
   capitalRaid: {

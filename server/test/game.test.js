@@ -357,3 +357,7 @@ test('수도 약탈: 성공하면 다음 라운드 침공 쉬기, 수비가 1등
   s.round = 5;
   submitOrders(s, g, 't1', [{ unitId: give(s, 't1', 'cavalry'), from: 'phthia', to: 'troy' }]); // 그다음 라운드는 다시 가능
 });
+
+test('문제를 틀리면 잠깐 새 문제를 못 받는다 (서버 처리 확인용 규칙 값)', () => {
+  assert.ok(RULES.study.wrongWait >= 5 && RULES.study.wrongWait <= 10);
+});

@@ -55,9 +55,8 @@ export function clearOrder(s, teamId, unitId) {
 // ───────── 공개: 명령 → 전투 목록 ─────────
 // 전투 종류
 //  multi : 2팀 이상 → 순위 입력, 1등이 차지
-//  quiz  : 주인 없는 땅에 1팀 → 팀 전담 운영진의 문제 1개, 맞히면 차지 (전장에 가지 않음)
 //  raid  : 남의 수도 침공 → 공격 팀마다 성공/실패
-//  auto  : 주인이 방어 안 한 땅에 1팀 → 자동 점령 (미니게임 없음)
+//  auto  : 1팀만 온 땅 (빈 땅이거나 주인이 안 지킴) → 그냥 점령 (미니게임·문제 없음)
 //  cancel: 공개 때 드라크마가 침공 최소치보다 적은 수도 침공 → 취소 (명령 뒤에 돈을 써서 조건을 피하는 것 방지)
 export function resolveReveal(s, graph) {
   const at = {}; // 목표 지역 → { attackers:Set, defended:bool }
@@ -86,8 +85,7 @@ export function resolveReveal(s, graph) {
     if (node.type === 'capital') battles.push({ ...base, kind: 'raid', defender: owner, teams: atk });
     else if (owner && defended) battles.push({ ...base, kind: 'multi', teams: [owner, ...atk] });
     else if (atk.length >= 2) battles.push({ ...base, kind: 'multi', teams: atk });
-    else if (owner) battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
-    else battles.push({ ...base, kind: 'quiz', teams: atk });
+    else battles.push({ ...base, kind: 'auto', teams: atk, status: 'done', winner: atk[0] });
   }
   for (const { teamId, target } of cancels.values()) {
     battles.push({ id: `b${s.round}-${++n}`, round: s.round, target, arena: 'capital', kind: 'cancel', teams: [teamId], status: 'done', winner: null });

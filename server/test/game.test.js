@@ -52,14 +52,14 @@ test('공개 → 전투 종류 판정', () => {
   submitOrders(s, graph, 't4', [{ unitId: give(s, 't4', 'infantry'), from: 'mycenae', to: 'arcadia' }]);
   // 타이게토스: t6 공격, 주인 t5는 자기 땅에 보병 보냄(방어로 취급) → multi
   submitOrders(s, graph, 't6', [{ unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'taygetus' }, { unitId: give(s, 't6', 'infantry'), from: 'pylos', to: 'elis' }]);
-  // 엘리스: 주인 없음, t6 혼자 → quiz (팀 전담 운영진 문제)
+  // 엘리스: 주인 없음, t6 혼자 → 그냥 점령
   // 트라키아: 주인 없음, t1·t2 → multi
   submitOrders(s, graph, 't1', [{ unitId: give(s, 't1', 'infantry'), from: 'phthia', to: 'thrace' }]);
   submitOrders(s, graph, 't2', [{ unitId: give(s, 't2', 'infantry'), from: 'troy', to: 'thrace' }]);
   const b = Object.fromEntries(resolveReveal(s, graph).map(x => [x.target, x]));
   assert.equal(b.arcadia.kind, 'multi'); assert.deepEqual(b.arcadia.teams, ['t4', 't5']);
   assert.equal(b.taygetus.kind, 'multi'); assert.deepEqual(b.taygetus.teams.sort(), ['t5', 't6']);
-  assert.equal(b.elis.kind, 'quiz');
+  assert.equal(b.elis.kind, 'auto'); assert.equal(s.regions.elis.owner, 't6');
   assert.equal(b.thrace.kind, 'multi'); assert.equal(b.thrace.arena, 'plain');
 });
 

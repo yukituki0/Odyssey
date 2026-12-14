@@ -267,7 +267,7 @@ io.on('connection', socket => {
   });
 
   // ── 수도 전담 운영진 (자기 폰·패드, /staff) ──
-  //  빈 땅 단독 진입(quiz)은 그 팀 자리에서, 수도 약탈(raid)은 수비 팀 자리에서 판정
+  //  수도 약탈(raid)은 수비 팀 자리에서 판정 (빈 땅 단독 진입은 이제 그냥 점령)
   on('staff:battleResult', ['staff'], ({ battleId, result }) => {
     if (state.phase !== 'battle') throw new Error('전투 때만 결과를 넣을 수 있소');
     const b = (state.battles ?? []).find(x => x.id === battleId);

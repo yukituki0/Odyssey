@@ -1,6 +1,5 @@
 // 수도 전담 운영진 화면 (운영진 폰·패드): 맡은 나라 자리에서 하는 판정을 모두 여기서 입력
 //  - 문제 풀이 현황 (팀 화면에서 자동 채점, 여기엔 비상용 수동 채점)
-//  - 빈 땅 단독 진입 문제 (이 나라만 빈 땅에 들어감)
 //  - 수도 약탈전 (이 나라 수도가 공격받음)
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
@@ -46,7 +45,7 @@ export default function StaffPage({ state, send }) {
         <section className="m-sec">
           <h3 className="m-h">이 자리에서 판정할 전투</h3>
           {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
-          {!mine.length ? <p className="m-empty">없소. 빈 땅에 이 나라만 들어가면 문제 1개, 이 나라 수도가 공격받으면 수도 약탈전이 여기 뜨오.</p>
+          {!mine.length ? <p className="m-empty">없소. 이 나라 수도가 공격받으면 수도 약탈전이 여기 뜨오.</p>
             : mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} />)}
         </section>
 

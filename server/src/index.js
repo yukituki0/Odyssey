@@ -141,10 +141,8 @@ io.on('connection', socket => {
   });
   on('admin:setGame', ['admin'], ({ battleId, game }) => {
     const b = (state.battles ?? []).find(x => x.id === battleId); if (!b) throw new Error('없는 전투요');
-    const g = String(game ?? '').slice(0, 40) || null; // 같은 전장은 한 게임: 이번 라운드 같은 전장 전투를 함께 바꾼다
-    for (const x of state.battles) if (x.arena === b.arena && (x.kind === 'multi' || x.kind === 'raid') && x.status !== 'done') x.game = g;
-    b.game = g;
-    addLog(state, 'admin', 'setGame', { battleId, arena: b.arena, game: g });
+    b.game = String(game ?? '').slice(0, 40) || null;
+    addLog(state, 'admin', 'setGame', { battleId, game: b.game });
   });
   on('admin:dealOracles', ['admin'], () => {
     if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있소');

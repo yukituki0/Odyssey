@@ -1,7 +1,8 @@
-// 축제 당일 실행 스크립트 (총괄 노트북에서): 서버 + Cloudflare 터널을 함께 켜고,
-// 터널이 만든 외부 주소를 서버에 알려 공개 화면·운영진 화면에 QR로 띄운다.
+// 축제 당일 실행 스크립트 (총괄 노트북에서): 서버를 켜고,
+// 이 노트북의 와이파이 IP 주소를 서버에 알려 공개 화면·운영진 화면에 QR로 띄운다.
 //   사용: node tools/festival.mjs
-//   준비: cloudflared 설치 (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+//   IP를 직접 정하려면: HOST_IP=192.168.0.23 node tools/festival.mjs
+// 팀 휴대폰은 모두 이 노트북과 같은 와이파이에 연결해야 한다.
 import { spawn, execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
@@ -22,63 +23,48 @@ if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) {
 
 const server = spawn(process.execPath, ['src/index.js'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT, LOCAL_TOKEN: TOKEN }, stdio: 'inherit' });
 
-// 같은 와이파이 안에서 쓸 수 있는 이 노트북 주소 (터널이 안 될 때 대안)
-const lanUrls = () => Object.values(os.networkInterfaces()).flat()
-  .filter(a => a && a.family === 'IPv4' && !a.internal)
-  .map(a => `http://${a.address}:${PORT}`);
-
-let tunnel = null, url = null;
-let stopping = false, missing = false;
-let fails = 0;
-function startTunnel() {
-  const errLines = []; // cloudflared가 꺼질 때 보여 줄 오류 줄
-  // --protocol http2: 학교망에서 UDP(QUIC)가 막혀도 TCP로 연결되게
-  tunnel = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', `http://localhost:${PORT}`]);
-  tunnel.on('error', e => {
-    missing = true;
-    console.error('\n⚠️  cloudflared를 실행하지 못했어요. 설치했는지 확인하세요:', e.message);
-    console.error('    지금은 같은 와이파이 안에서만 접속할 수 있어요: http://<이 노트북 IP>:' + PORT);
-  });
-  const onData = async buf => {
-    for (const line of String(buf).split(/\r?\n/)) {
-      if (/\bERR\b|failed|error/i.test(line)) { errLines.push(line.trim()); if (errLines.length > 5) errLines.shift(); }
-    }
-    // 안내 문구 속 api.trycloudflare.com 은 건너뛰고, 실제 발급된 주소(단어-단어-....trycloudflare.com)만 잡는다
-    const m = String(buf).match(/https:\/\/(?!api\.)[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com/);
-    if (!m || m[0] === url) return;
-    url = m[0]; fails = 0;
-    console.log(`\n✅ 외부 접속 주소: ${url}\n   팀 화면 ${url}/team · 공개 화면 ${url}/screen · 운영진 ${url}/admin\n`);
-    for (let i = 0; i < 20; i++) {
-      try {
-        const r = await fetch(`http://localhost:${PORT}/api/public-url`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-local-token': TOKEN }, body: JSON.stringify({ url }) });
-        if (r.ok) break;
-      } catch {}
-      await new Promise(r => setTimeout(r, 500));
-    }
-  };
-  tunnel.stdout.on('data', onData);
-  tunnel.stderr.on('data', onData);
-  // 터널이 끊기면 다시 연결 (주소가 바뀌면 화면에 새 QR이 뜸)
-  tunnel.on('exit', code => {
-    if (stopping || missing) return;
-    fails += 1;
-    console.log(`\n터널 종료(${code}), 5초 후 다시 연결 (${fails}번째)`);
-    if (errLines.length) console.log('  cloudflared 오류:\n' + errLines.map(l => '    ' + l).join('\n'));
-    const text = errLines.join(' ');
-    if (/api\.trycloudflare\.com|deadline exceeded|timeout|dial tcp|no such host/i.test(text)) {
-      console.log('  → 이 네트워크가 Cloudflare 접속을 막고 있어요. 총괄 노트북만 휴대폰 핫스팟에 연결해 보세요.');
-    } else if (/config|credentials|origin certificate/i.test(text)) {
-      console.log('  → 예전 cloudflared 설정 파일과 충돌해요. 사용자 폴더의 .cloudflared 폴더 이름을 바꿔 보세요.');
-    }
-    if (fails === 1 || fails % 5 === 0) {
-      const lan = lanUrls();
-      if (lan.length) console.log('  같은 와이파이 안에서는 지금도 접속 가능: ' + lan.join(' , '));
-    }
-    setTimeout(startTunnel, 5000);
-  });
+// 가상 어댑터(WSL·도커·VM·VPN)는 휴대폰에서 닿지 않으므로 뺀다
+const VIRTUAL = /vEthernet|WSL|Hyper-V|VMware|VirtualBox|vbox|docker|br-|veth|utun|tun|tap|Loopback|ZeroTier|Tailscale/i;
+const isPrivate = ip => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+function lanIps() {
+  const list = Object.entries(os.networkInterfaces())
+    .flatMap(([name, addrs]) => (addrs ?? []).map(a => ({ name, ...a })))
+    .filter(a => a.family === 'IPv4' && !a.internal && !VIRTUAL.test(a.name));
+  // 사설 IP(공유기가 준 주소)를 앞에, 그중 와이파이 이름이 붙은 것을 맨 앞에
+  const score = a => (isPrivate(a.address) ? 2 : 0) + (/wi-?fi|wlan|wireless|en0/i.test(a.name) ? 1 : 0);
+  return list.sort((a, b) => score(b) - score(a));
 }
-startTunnel();
 
-const stop = () => { stopping = true; tunnel?.kill(); server.kill(); process.exit(0); };
+let url = null;
+async function report(next) {
+  for (let i = 0; i < 20; i++) {
+    try {
+      const r = await fetch(`http://localhost:${PORT}/api/public-url`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-local-token': TOKEN }, body: JSON.stringify({ url: next }) });
+      if (r.ok) return;
+    } catch {}
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+// 5초마다 IP를 확인해, 바뀌면 화면의 QR도 바꾼다
+function check() {
+  const ips = lanIps();
+  const ip = process.env.HOST_IP || ips[0]?.address;
+  const next = ip ? `http://${ip}:${PORT}` : null;
+  if (next === url) return;
+  if (url) console.log(`\n⚠️  접속 주소가 바뀌었어요: ${url} → ${next ?? '(와이파이 연결 끊김)'}  화면의 QR도 새 주소로 바뀌어요.`);
+  url = next;
+  if (url) {
+    console.log(`\n✅ 접속 주소: ${url}\n   팀 화면 ${url}/team · 공개 화면 ${url}/screen · 운영진 ${url}/admin`);
+    if (!process.env.HOST_IP && ips.length > 1) console.log('   (다른 주소 후보: ' + ips.slice(1).map(a => `${a.address} [${a.name}]`).join(', ') + ' — 틀리면 HOST_IP로 지정)');
+    console.log('   팀 휴대폰은 이 노트북과 같은 와이파이에 연결해야 해요.\n');
+  } else {
+    console.log('\n⚠️  와이파이 주소를 찾지 못했어요. 노트북이 와이파이에 연결됐는지 확인하세요.');
+  }
+  report(url);
+}
+check();
+const timer = setInterval(check, 5000);
+
+const stop = () => { clearInterval(timer); server.kill(); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
 server.on('exit', code => { console.error(`서버 종료(${code})`); stop(); });

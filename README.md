@@ -24,9 +24,9 @@ cd client && npm install && npm run dev
 
 PIN은 `server/pins.json`에 둔다(커밋 안 함). 없으면 개발용 기본값을 쓴다.
 
-## 축제 당일 실행 (총괄 노트북 + Cloudflare 터널)
+## 축제 당일 실행 (총괄 노트북 + 같은 와이파이)
 
-1. 노트북에 Node.js 22와 `cloudflared`를 설치한다 ([설치 안내](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)).
+1. 노트북에 Node.js 22를 설치한다. 노트북과 팀 휴대폰·패드·공개 화면을 모두 **같은 와이파이**에 연결한다.
 2. 의존성 설치(처음 한 번):
 
 ```bash
@@ -39,9 +39,12 @@ cd server && npm install && cd ../client && npm install && npm run build && cd .
 node tools/festival.mjs
 ```
 
-- 서버와 터널이 함께 켜지고, `https://xxxx.trycloudflare.com` 주소가 출력된다.
+- 서버가 켜지고, 노트북 와이파이 주소(`http://192.168.x.x:3000`)가 출력된다.
 - 이 주소는 공개 화면(시작 전)과 운영진 화면 「준비·설정」에 **QR로 자동 표시**된다.
-- 터널이 끊기면 5초 뒤 다시 연결한다. 주소가 바뀌면 화면의 QR도 바뀐다.
+- 5초마다 IP를 확인해, 바뀌면 화면의 QR도 새 주소로 바뀐다(이미 접속한 휴대폰은 새 주소로 다시 접속해야 함).
+- 주소가 틀리게 잡히면(가상 어댑터 등) `HOST_IP=192.168.x.x node tools/festival.mjs`로 직접 지정한다.
+- IP가 바뀌지 않게 공유기에서 노트북을 고정 IP로 예약(DHCP 예약)해 두면 가장 안전하다.
+- 행사장 와이파이가 기기끼리 통신을 막는(AP 격리) 경우 접속이 안 되므로, 미리 휴대폰으로 접속해 볼 것.
 - 노트북 절전·화면 잠금을 꺼 둘 것. 게임 상태는 `server/data/`에 계속 저장된다.
 
 ## 이미지 출처

@@ -6,9 +6,6 @@ echo === ODYSSEY START ===
 where node >nul 2>nul
 if errorlevel 1 goto NONODE
 
-where cloudflared >nul 2>nul
-if errorlevel 1 echo [WARN] cloudflared not found. Only same Wi-Fi access will work. Install: winget install --id Cloudflare.cloudflared
-
 where git >nul 2>nul
 if errorlevel 1 goto NOPULL
 echo Getting latest version...

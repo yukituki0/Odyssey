@@ -89,7 +89,7 @@ export default function ScreenPage({ state, onLogout }) {
               </ul>
               <p className="s-note">명성은 전쟁이 끝날 때 공개되오</p>
               {state.phase === 'lobby' ? <JoinQR url={state.publicUrl} size={260} label="각 나라 지휘소로 들어오시오" />
-                : state.publicUrl && <p className="s-url">접속 주소 · {state.publicUrl.replace(/^https:\/\//, '')}/team</p>}
+                : state.publicUrl && <p className="s-url">접속 주소 · {state.publicUrl.replace(/^https?:\/\//, '')}/team</p>}
             </section>
           )}
         </aside>

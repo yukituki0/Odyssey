@@ -1,4 +1,4 @@
-// 접속 주소 QR (Cloudflare 터널 주소가 생기면 자동 표시)
+// 접속 주소 QR (실행 스크립트가 노트북 와이파이 주소를 알려 주면 자동 표시)
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 
@@ -14,7 +14,7 @@ export default function JoinQR({ url, path = '/team', size = 220, label = '팀 �
     <div className="join-qr">
       {src && <img src={src} width={size} height={size} alt={`${label} QR`} />}
       <div className="jq-label">{label}</div>
-      <div className="jq-url">{full.replace(/^https:\/\//, '')}</div>
+      <div className="jq-url">{full.replace(/^https?:\/\//, '')}</div>
     </div>
   )
 }

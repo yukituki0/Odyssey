@@ -29,7 +29,7 @@ function Controls({ state, send, flash, onLogout }) {
   }
   return (
     <header className="a-top">
-      <div className="a-title">오디세이아 <small>운영 본부</small>{state.publicUrl ? <a className="a-url" href={state.publicUrl} target="_blank" rel="noreferrer"><i />{state.publicUrl.replace(/^https:\/\//, '')}</a> : <span className="a-url off"><i />외부 주소 없음 · 터널 확인</span>}</div>
+      <div className="a-title">오디세이아 <small>운영 본부</small>{state.publicUrl ? <a className="a-url" href={state.publicUrl} target="_blank" rel="noreferrer"><i />{state.publicUrl.replace(/^https?:\/\//, '')}</a> : <span className="a-url off"><i />접속 주소 없음 · 와이파이 확인</span>}</div>
       <div className="a-phase">
         <b>{state.round ? `${state.round} / ${state.rounds} 라운드` : '시작 전'}</b>
         <div className="hud-steps">{state.phases.map(p => <span key={p.id} className={p.id === state.phase ? 'on' : ''}>{p.name}</span>)}</div>
@@ -191,7 +191,7 @@ function SetupTab({ state, send, flash }) {
       </section>
 
       <section>
-        <h3>접속 주소 {!state.publicUrl && <small>터널이 꺼져 있소 · 같은 와이파이에서만 접속 가능</small>}</h3>
+        <h3>접속 주소 {!state.publicUrl && <small>와이파이 주소를 찾지 못했소 · 노트북 와이파이 연결을 확인하시오</small>}</h3>
         {state.publicUrl && (
           <div className="qr-row">
             {[['/team', '팀 화면'], ['/screen', '공개 화면'], ['/arena', '전장 (패드)']].map(([p, l]) => <JoinQR key={p} url={state.publicUrl} path={p} size={120} label={l} />)}

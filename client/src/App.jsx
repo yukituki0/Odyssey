@@ -40,13 +40,14 @@ function Screen({ role }) {
   const [auth, setAuthRaw] = useState(() => { try { return JSON.parse(sessionStorage.getItem(KEY)) } catch { return null } })
   const setAuth = a => { try { a ? sessionStorage.setItem(KEY, JSON.stringify(a)) : sessionStorage.removeItem(KEY) } catch {} ; setAuthRaw(a) }
   const { state, error, send } = useGame(auth)
+  const logout = () => setAuth(null)
   if (!auth || error) return (<>{error && <p className="error">{error}</p>}<Login role={role} onLogin={setAuth} /></>)
   if (!state) return <p className="card">전령이 오는 중이오…</p>
-  if (role === 'team') return <TeamPage state={state} send={send} />
-  if (role === 'screen') return <ScreenPage state={state} />
-  if (role === 'admin') return <AdminPage state={state} send={send} />
-  if (role === 'arena') return <ArenaPage state={state} send={send} />
-  if (role === 'staff') return <StaffPage state={state} send={send} />
+  if (role === 'team') return <TeamPage state={state} send={send} onLogout={logout} />
+  if (role === 'screen') return <ScreenPage state={state} onLogout={logout} />
+  if (role === 'admin') return <AdminPage state={state} send={send} onLogout={logout} />
+  if (role === 'arena') return <ArenaPage state={state} send={send} onLogout={logout} />
+  if (role === 'staff') return <StaffPage state={state} send={send} onLogout={logout} />
   return (
     <div className="card">
       <h1>{ROLES[role]}</h1>

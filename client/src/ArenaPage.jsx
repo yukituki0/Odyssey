@@ -2,14 +2,14 @@
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
-import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar } from './fx.jsx'
+import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar, LogoutButton } from './fx.jsx'
 import { TERRAIN } from './theme.js'
 import { NODE } from './GameMap.jsx'
 import { RULES } from '../../shared/rules.js'
 
 const ARENAS = [['plain', '평야'], ['mountain', '산'], ['island', '섬'], ['all', '전체']]
 
-export default function ArenaPage({ state, send }) {
+export default function ArenaPage({ state, send, onLogout }) {
   const [arena, setArenaRaw] = useState(() => { try { return sessionStorage.getItem('odyssey-arena') ?? 'all' } catch { return 'all' } })
   const setArena = a => { try { sessionStorage.setItem('odyssey-arena', a) } catch {} ; setArenaRaw(a) }
   const [toast, setToast] = useState(null)
@@ -32,7 +32,7 @@ export default function ArenaPage({ state, send }) {
     <div className="mobile">
       <header className="m-top" style={{ '--c': color }}>
         <div><b>{ARENAS.find(a => a[0] === arena)[1]} 전장</b><small>{state.round}R · {phase}</small></div>
-        <div className="m-right"><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
+        <div className="m-right"><LogoutButton onLogout={onLogout} className="m-logout" /><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
       </header>
       <nav className="m-seg">{ARENAS.map(([k, v]) => <button key={k} className={arena === k ? 'on' : ''} onClick={() => setArena(k)}>{v}</button>)}</nav>
       <main className="m-body">

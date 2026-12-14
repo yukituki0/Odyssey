@@ -4,12 +4,12 @@
 import { useState } from 'react'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
-import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar } from './fx.jsx'
+import { sfx, useUrgent, SoundToggle, usePhaseSplash, PhaseBanner, NoticeBar, LogoutButton } from './fx.jsx'
 import { RULES } from '../../shared/rules.js'
 
 const LV = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']]
 
-export default function StaffPage({ state, send }) {
+export default function StaffPage({ state, send, onLogout }) {
   const me = state.me
   const [toast, setToast] = useState(null)
   const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2400) }
@@ -39,7 +39,7 @@ export default function StaffPage({ state, send }) {
     <div className="mobile staff">
       <header className="m-top" style={{ '--c': 'var(--bronze)' }}>
         <div><b>{me.name}</b><small>수도 전담 · {state.round}R · {phase}</small></div>
-        <div className="m-right"><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
+        <div className="m-right"><LogoutButton onLogout={onLogout} className="m-logout" /><SoundToggle className="m-sound" /><div className={`m-timer ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div></div>
       </header>
       <main className="m-body">
         <section className="m-sec">

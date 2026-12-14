@@ -8,7 +8,7 @@ import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
 
 const graph = buildGraph(map)
 import { UnitIcon, Temple, Scroll, Eye, Drachma, Flag } from './icons.jsx'
-import { sfx, usePhaseSplash, PhaseBanner, useUrgent, CountUp, useNewlyDone, SoundToggle, NoticeBar } from './fx.jsx'
+import { sfx, usePhaseSplash, PhaseBanner, useUrgent, CountUp, useNewlyDone, SoundToggle, NoticeBar, LogoutButton } from './fx.jsx'
 
 // 서버 시계 기준 남은 시간
 export function useCountdown(state) {
@@ -23,7 +23,7 @@ export function useCountdown(state) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-function Header({ state }) {
+function Header({ state, onLogout }) {
   const me = state.me
   const time = useCountdown(state)
   const phase = state.phases.find(p => p.id === state.phase)
@@ -48,6 +48,7 @@ function Header({ state }) {
       <div className={`hud-timer ${state.paused !== null ? 'paused' : ''} ${urgent ? 'urgent' : ''}`}>{time ?? '—'}<small>{state.paused !== null ? '일시정지' : phase?.name ?? ''}</small></div>
       <div className="hud-coin"><span className="coin-icon"><Drachma size={42} /></span><CountUp value={me.drachma} /><small>드라크마</small></div>
       <SoundToggle className="hud-sound" />
+      <LogoutButton onLogout={onLogout} className="hud-logout" />
     </header>
   )
 }
@@ -307,7 +308,7 @@ function QuizTab({ state, send, flash }) {
   )
 }
 
-export default function TeamPage({ state, send }) {
+export default function TeamPage({ state, send, onLogout }) {
   const [tab, setTab] = useState('orders')
   const [picking, setPicking] = useState(null) // { unitId, type, from }
   const [toast, setToast] = useState(null)
@@ -359,7 +360,7 @@ export default function TeamPage({ state, send }) {
 
   return (
     <div className="team-page">
-      <Header state={state} />
+      <Header state={state} onLogout={onLogout} />
       <main>
         <section className="map-wrap">
           <GameMap regions={state.regions} teams={state.teams} highlight={highlight} selected={picking?.from} onPick={picking ? onPick : undefined} arrows={arrows} />

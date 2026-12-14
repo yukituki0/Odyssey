@@ -8,6 +8,7 @@ export function useGame(auth) {
   const sock = useRef(null)
 
   useEffect(() => {
+    setState(null) // 다른 계정으로 다시 들어올 때 이전 화면이 남지 않게
     if (!auth) return
     const s = io({ auth })
     sock.current = s

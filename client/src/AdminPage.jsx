@@ -3,7 +3,7 @@ import { useState } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
 import BattleResult from './BattleResult.jsx'
 import { useCountdown } from './TeamPage.jsx'
-import { sfx, useUrgent, SoundToggle } from './fx.jsx'
+import { sfx, useUrgent, SoundToggle, LogoutButton } from './fx.jsx'
 import JoinQR from './JoinQR.jsx'
 import { Flag } from './icons.jsx'
 import { teamColor } from './theme.js'
@@ -14,7 +14,7 @@ const CAPITALS = map.nodes.filter(n => n.type === 'capital')
 const LABEL = { nextPhase: '단계 넘기기', adjust: '드라크마 조정', setTeam: '팀 설정', seatBonus: '자리 보너스', dealOracles: '신탁 배분', reset: '초기화', restore: '되돌리기', restoreJson: '파일 복구', result: '전투 결과', study: '문제 풀이' }
 const fmt = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
-function Controls({ state, send, flash }) {
+function Controls({ state, send, flash, onLogout }) {
   const time = useCountdown(state)
   const urgent = useUrgent(time, state.paused !== null, false)
   const [notice, setNotice] = useState('')
@@ -37,6 +37,7 @@ function Controls({ state, send, flash }) {
       <div className={`a-timer ${state.paused !== null ? 'paused' : ''} ${urgent ? 'urgent' : ''}`}>{time ?? '—'}</div>
       <div className="a-btns">
         <SoundToggle className="a-sound" />
+        <LogoutButton onLogout={onLogout} className="a-logout" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
         <button className="primary" onClick={next} disabled={state.phase === 'ended'}>{nextLabel} ▶</button>
       </div>
@@ -284,7 +285,7 @@ function BackupTab({ state, send, flash }) {
   )
 }
 
-export default function AdminPage({ state, send }) {
+export default function AdminPage({ state, send, onLogout }) {
   const [tab, setTab] = useState('teams')
   const [toast, setToast] = useState(null)
   const flash = (r, okText) => { sfx(r?.ok ? 'ok' : 'err'); setToast(r?.ok ? { ok: true, text: okText } : { ok: false, text: r?.error ?? '실패했소' }); setTimeout(() => setToast(null), 2600) }
@@ -293,7 +294,7 @@ export default function AdminPage({ state, send }) {
   const P = { state, send, flash }
   return (
     <div className="admin">
-      <Controls {...P} />
+      <Controls {...P} onLogout={onLogout} />
       <main className="a-main">
         <aside className="a-map">
           <GameMap regions={state.regions} teams={state.teams} highlight={new Set((state.full.battles ?? []).filter(b => b.status !== 'done').map(b => b.target))} />

@@ -1,6 +1,6 @@
 // 공개 화면: 빔프로젝터(1920×1080)에 띄우는 화면. 숨긴 정보는 받지도 않는다.
 import { useState } from 'react'
-import { usePhaseSplash, PhaseBanner, useUrgent, useNewlyDone, sfx } from './fx.jsx'
+import { usePhaseSplash, PhaseBanner, useUrgent, useNewlyDone, sfx, LogoutButton } from './fx.jsx'
 import GameMap, { NODE } from './GameMap.jsx'
 import { useCountdown } from './TeamPage.jsx'
 import { teamColor, TERRAIN, PHASE_HINT } from './theme.js'
@@ -16,7 +16,7 @@ function TeamChip({ team, rank }) {
   return <span className="s-chip" style={{ '--c': teamColor(team.id) }}>{rank ? <i>{rank}</i> : null}{team.name}</span>
 }
 
-export default function ScreenPage({ state }) {
+export default function ScreenPage({ state, onLogout }) {
   const time = useCountdown(state)
   const splash = usePhaseSplash(state, 3400)
   const urgent = useUrgent(time, state.paused !== null)
@@ -38,6 +38,7 @@ export default function ScreenPage({ state }) {
 
   return (
     <div className="screen">
+      <LogoutButton onLogout={onLogout} className="s-logout" />
       <header className="s-top">
         <div className="s-title">오디세이아</div>
         <div className="s-phase">

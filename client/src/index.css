@@ -746,3 +746,14 @@ label.mini.file { display: inline-block; cursor: pointer; }
 .ga-ar-l { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1.5px dashed #c9b27f; font-size: 18px; }
 .ga-ar-l b { flex: 1; } .ga-ar-l span { display: flex; gap: 4px; } .ga-ar-l i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #2a1e14; }
 .ga-ar-l small { padding: 1px 6px; background: #6b4a17; color: #fbf4e2; border-radius: 3px; font-size: 13px; }
+
+/* 로그아웃 */
+.logout { padding: 4px 10px; background: transparent; color: #b9a47a; border: 1px solid #b9a47a77; border-radius: 4px; cursor: pointer; font-size: 12px; font-family: inherit; white-space: nowrap; }
+.logout:hover { color: var(--gold-text); border-color: var(--gold-text); }
+.hud-sound { top: 30%; }
+.hud-logout { position: absolute; right: 6px; bottom: 8px; padding: 2px 6px; font-size: 11px; }
+.m-logout { margin-right: 6px; }
+.s-logout { position: fixed; left: 8px; bottom: 8px; z-index: 50; opacity: 0; transition: opacity .2s; }
+.s-logout:hover, .s-logout:focus { opacity: 1; }
+.a-btns button.logout { padding: 4px 10px; font-size: 12px; background: transparent; color: #b9a47a; border: 1px solid #b9a47a77; box-shadow: none; }
+.hud-logout { bottom: 14px; }

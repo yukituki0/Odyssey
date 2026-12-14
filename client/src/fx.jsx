@@ -168,6 +168,12 @@ export function useNewlyDone(list, onNew) {
   }, [list.map(b => `${b.id}:${b.status}`).join(',')])
 }
 
+// 로그아웃: 이 탭에 저장된 로그인을 지우고 로그인 화면으로 (서버 상태는 그대로)
+export function LogoutButton({ onLogout, className = '' }) {
+  if (!onLogout) return null
+  return <button className={`logout ${className}`} data-silent title="로그아웃" onClick={() => { if (confirm('로그아웃 하겠소? 다시 들어오려면 비밀번호가 필요하오.')) onLogout() }}>로그아웃</button>
+}
+
 // 운영진 공지: 팀·전장·수도 담당 화면 위쪽에 띄운다. 새 공지가 오면 소리 한 번, [닫기]로 내 화면에서만 숨김
 export function NoticeBar({ notice }) {
   const [hidden, setHidden] = useState(null)

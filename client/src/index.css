@@ -768,8 +768,8 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
 @keyframes login-in { from { opacity: 0; transform: translateY(20px) scale(.94); filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { body:has(.login) .card.login { animation: none; } }
 
-/* 휴대폰: 상단 바를 두 줄로 (나라·시계·돈 / 단계) */
-@media (max-width: 699px) {
+/* 휴대폰·세로 태블릿: 상단 바를 두 줄로 (나라·시계·돈 / 단계) */
+@media (max-width: 999px) {
   .hud { grid-template-columns: 1fr auto auto; gap: 8px 10px; padding: 8px 12px; padding-right: 44px !important; }
   .hud-phase { grid-column: 1 / -1; grid-row: 2; }
   .hud-steps { flex-wrap: wrap; }
@@ -782,7 +782,37 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
   .hud-sound { top: 22%; right: 8px; }
   .hud-logout { right: 4px; bottom: auto; top: 58%; }
 }
-@media (max-width: 699px) {
+@media (max-width: 999px) {
   .team-page { height: auto; min-height: 100vh; overflow: visible; }
-  .team-page main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
+  .team-page main { grid-template-columns: 1fr; grid-template-rows: min(70vw, 64vh) auto; }
+  .team-page .panel { border-left: 0; border-top: 3px solid var(--bronze); }
+}
+/* 운영 본부: 노트북보다 좁으면 위아래로 쌓기 */
+@media (max-width: 999px) {
+  .admin { height: auto; min-height: 100vh; overflow: visible; grid-template-columns: minmax(0, 1fr); }
+  .a-top { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; }
+  .a-title { font-size: 20px; min-width: 0; }
+  .a-title .a-url { white-space: normal; max-width: 100%; }
+  .a-main > * { min-width: 0; }
+  .a-phase { grid-column: 1 / -1; grid-row: 2; }
+  .a-phase .hud-steps { flex-wrap: wrap; }
+  .a-btns { grid-column: 1 / -1; flex-wrap: wrap; }
+  .a-btns > button { flex: 1; white-space: nowrap; }
+  .a-btns > .sound-toggle, .a-btns > .a-logout { flex: none; }
+  .a-table input { width: 56px; min-width: 56px; }
+  .a-main { grid-template-columns: 1fr; }
+  .a-map { border-right: 0; border-bottom: 3px solid var(--ink); }
+  .a-map > :first-child { height: min(70vw, 56vh); }
+  .a-tabs { overflow-x: auto; }
+  .a-tabs button { white-space: nowrap; flex: none; }
+  .a-body { padding: 12px; overflow-x: auto; }
+  .a-table th, .a-table td { white-space: nowrap; }
+}
+
+@media (max-width: 999px) {
+  .team-page .map-wrap .battle-list { position: static; margin: 8px 0 0; max-width: none; }
+  .team-page main { grid-template-rows: auto auto; }
+  .team-page .map-wrap { height: auto; }
+  .team-page .map-wrap > .map { height: min(70vw, 64vh); }
+  .unit-card .u-desc { white-space: nowrap; }
 }

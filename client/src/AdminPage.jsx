@@ -14,6 +14,9 @@ const CAPITALS = map.nodes.filter(n => n.type === 'capital')
 const LABEL = { nextPhase: '단계 넘기기', adjust: '드라크마 조정', setTeam: '팀 설정', seatBonus: '자리 보너스', dealOracles: '신탁 배분', reset: '초기화', restore: '되돌리기', restoreJson: '파일 복구', result: '전투 결과', study: '문제 풀이' }
 const fmt = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
+// 받침에 따라 '로'/'으로' (ㄹ 받침은 '로')
+const withRo = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; const jong = c >= 0 && c < 11172 ? c % 28 : 0; return w + (jong && jong !== 8 ? '으로' : '로') }
+
 function Controls({ state, send, flash, onLogout }) {
   const time = useCountdown(state)
   const urgent = useUrgent(time, state.paused !== null, false)
@@ -22,7 +25,7 @@ function Controls({ state, send, flash, onLogout }) {
   const nextLabel = state.phase === 'lobby' ? '게임 시작 (1라운드)'
     : state.phase === 'ended' ? '종료됨'
     : state.phase === 'settle' ? (state.round >= state.rounds ? '게임 종료' : `${state.round + 1}라운드 시작`)
-    : `${state.phases[phaseIdx + 1]?.name}(으)로`
+    : withRo(state.phases[phaseIdx + 1]?.name ?? '')
   const next = async () => {
     if (state.phase === 'settle' && state.round >= state.rounds && !confirm('게임을 끝내고 명성을 공개할까요?')) return
     flash(await send('admin:nextPhase'), '다음 단계로 넘어갔소')

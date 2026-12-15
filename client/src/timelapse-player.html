@@ -36,6 +36,28 @@ main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.6vw; padding: 2vh
 #board h2 { margin: 0 0 1.2vh; padding-bottom: .8vh; border-bottom: 2px solid #d3bd8c; font-size: 1.9vw; font-weight: 900; color: var(--wine); display: flex; justify-content: space-between; align-items: baseline; }
 #board h2 small { font-size: .85vw; color: var(--ink-soft); font-weight: 400; }
 #rows { position: relative; min-height: 0; }
+.vt { display: flex; gap: .4vw; }
+.vt button { font: 900 1.25vw 'Hahmlet', serif; padding: .3vh .9vw; border: 2px solid #d3bd8c; border-radius: 999px; background: transparent; color: var(--ink-soft); cursor: pointer; }
+#board.v-fame .vt [data-v="fame"], #board.v-battle .vt [data-v="battle"] { background: var(--wine); border-color: var(--wine); color: var(--plight); }
+#board.v-battle #rows, #board.v-battle .legend { display: none; }
+#board.v-fame #battles { display: none; }
+#board.v-battle { grid-template-rows: auto 1fr; }
+#battles { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: .4vh .3vw; display: grid; gap: .9vh .8vw; align-content: start; scrollbar-width: thin; }
+#battles.two { grid-template-columns: 1fr 1fr; }
+.card { position: relative; padding: .9vh .8vw .9vh 1.1vw; background: #fffaf0; border-radius: 6px; border-left: .5vw solid var(--c); box-shadow: 0 .3vh .8vh #0003; opacity: 0; transform: translateY(1.2vh); transition: opacity .5s, transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
+.card.in { opacity: 1; transform: none; }
+.card.now { box-shadow: 0 0 0 .3vh var(--gold), 0 0 2vh #e9c46a99; }
+.card.big { background: linear-gradient(#fffaf0, #fbefd2); }
+.card .hd { display: flex; align-items: baseline; gap: .5vw; }
+.card .ic { font-size: 1.3vw; }
+.card .pl { font-size: 1.35vw; font-weight: 900; }
+.card .sb { font-size: .78vw; color: var(--ink-soft); margin: .2vh 0 .6vh; }
+.card .ch { display: flex; flex-wrap: wrap; gap: .4vh .35vw; }
+.card .ch span { font-size: .85vw; font-weight: 700; padding: .15vh .55vw; border-radius: 999px; background: color-mix(in srgb, var(--t) 14%, #fff); border: 1.5px solid var(--t); }
+.card .ch span b { font-weight: 400; font-size: .72vw; color: var(--ink-soft); margin-left: .3vw; }
+.card .rs { margin-top: .6vh; font-size: .95vw; font-weight: 900; color: var(--wine); }
+.focus { fill: rgba(233, 196, 106, .35); stroke: #b23a2f; stroke-width: 12; filter: drop-shadow(0 0 10px #e9c46a); animation: focus 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes focus { 50% { stroke-width: 20; opacity: .55; } }
 .row { position: absolute; left: 0; right: 0; top: 0; height: var(--rh); transform: translateY(calc(var(--i, 0) * var(--rh))); display: grid; grid-template-columns: 2.6vw 2.2vw 8vw 1fr 3vw; align-items: center; gap: .6vw; transition: transform .9s cubic-bezier(.5,0,.2,1); }
 .rk { width: 2.4vw; height: 2.4vw; border-radius: 50%; display: grid; place-items: center; font-size: 1.25vw; font-weight: 900; color: var(--ink); background: #e3cfa3; border: 2px solid #c4a86c; }
 .row[data-r="1"] .rk { background: radial-gradient(circle at 35% 30%, #fff3c4, #d9a92f 60%, #8a5f0c); color: #3d2600; border-color: #8a5f0c; box-shadow: 0 0 1.2vh #e9c46a; }
@@ -108,7 +130,7 @@ table.fin td.n i { display: inline-block; width: .9vw; height: .9vw; border-radi
   </header>
   <main>
     <div id="mapBox"><div id="mapWrap" class="map"><img id="mapImg" alt=""><div id="mapSvg"></div><svg id="fx"></svg></div></div>
-    <section id="board"><h2>명성 <small>그 라운드에 게임이 끝났다면 받았을 명성</small></h2><div id="rows"></div><div class="legend" id="legend"></div></section>
+    <section id="board" class="v-fame"><h2><span class="vt"><button data-v="battle">⚔ 전투 보고</button><button data-v="fame">🏛 명성</button></span><small id="boardNote"></small></h2><div id="rows"></div><div class="legend" id="legend"></div><div id="battles"></div></section>
   </main>
   <footer><div id="ticker"></div><div id="dots"></div></footer>
 </div>
@@ -196,28 +218,73 @@ function paintTicker(f) {
     : `<span class="ev" style="--c:#b8862f;--d:.2s">${f.round === 0 ? '일곱 나라가 각자의 수도에서 출항을 기다립니다' : '조용한 라운드였습니다'}</span>`;
 }
 
+// ── 전투 보고 ──
+const CARD_MS = [2600, 1700, 1000];
+function view(v) { $('board').className = `v-${v}`; $('boardNote').textContent = v === 'fame' ? '그 라운드에 게임이 끝났다면 받았을 명성' : '이번 라운드에 벌어진 싸움'; }
+document.querySelectorAll('.vt button').forEach(b => { b.onclick = () => view(b.dataset.v); });
+function paintCards(f, shown) {
+  const box = $('battles');
+  box.classList.toggle('two', f.cards.length > 5);
+  box.innerHTML = f.cards.length ? f.cards.map((k, j) => `<div class="card ${k.big ? 'big' : ''} ${j < shown ? 'in' : ''}" style="--c:${k.color}"><div class="hd"><span class="ic">${k.icon}</span><span class="pl">${k.place}</span></div><div class="sb">${k.sub}</div><div class="ch">${k.teams.map(t => `<span style="--t:${t.color}">${t.name}<b>${t.tag}</b></span>`).join('')}</div><div class="rs">${k.result}</div></div>`).join('')
+    : `<div class="card in" style="--c:#b8862f"><div class="rs">${f.round === 0 ? '아직 싸움이 없었습니다' : '싸움이 없었던 라운드'}</div></div>`;
+}
+function revealCard(f, k) {
+  const cs = $('battles').children, card = f.cards[k];
+  [...cs].forEach((c, j) => c.classList.toggle('now', j === k));
+  cs[k]?.classList.add('in');
+  cs[k]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  fx.innerHTML = '';
+  for (const id of card.targets ?? [card.target]) { const n = N[id]; if (n) el('circle', { cx: n.x, cy: n.y, r: 52, class: 'focus' }, fx); }
+  if (k + 1 < f.cards.length) queue(() => revealCard(f, k + 1), CARD_MS[spd]);
+  else queue(() => finish(), CARD_MS[spd] + 600);
+}
+function finish() {
+  $('roundTitle').querySelector('small').textContent = '정산 직후';
+  const i = cur, prev = i > 0 ? D.frames[i - 1] : null, f = D.frames[i];
+  [...$('battles').children].forEach(c => { c.classList.add('in'); c.classList.remove('now'); });
+  view('fame');
+  paintTicker(f);
+  paintMap(f, prev, true);
+  paintBoard(f, prev, true);
+  queue(() => cur < last ? show(cur + 1) : showFinal(), SPEEDS[spd][1]);
+}
+
+let step = null, stepMs = 0;
+function queue(fn, ms) { step = fn; stepMs = ms; schedule(); }
 function show(i, animate = true) {
   i = Math.max(0, Math.min(last, i));
   const prev = i > 0 ? D.frames[i - 1] : null, f = D.frames[i];
-  cur = i;
+  cur = i; step = null;
   const rt = $('roundTitle');
-  rt.innerHTML = f.round === 0 ? '출항<small>게임 시작</small>' : `제 ${f.round} 라운드<small>정산 직후</small>`;
+  rt.innerHTML = f.round === 0 ? '출항<small>게임 시작</small>' : `제 ${f.round} 라운드<small>${animate && f.cards.length ? '전투 보고' : '정산 직후'}</small>`;
   rt.classList.remove('pop'); void rt.offsetWidth; rt.classList.add('pop');
+  $('dots').querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('done', j < i); });
+  if (animate && prev && f.cards.length) {
+    // 싸우기 전 지도에서 한 곳씩 짚어 가며 카드를 펼친다
+    paintCards(f, 0);
+    view('battle');
+    $('mapSvg').innerHTML = prev.svg; fx.innerHTML = '';
+    paintBoard(prev, null, false);
+    $('ticker').innerHTML = `<span class="ev big" style="--c:#7b2d26;--d:.1s">⚔ 제 ${f.round} 라운드 · 싸움 ${f.cards.length}곳</span>`;
+    queue(() => revealCard(f, 0), 900);
+    return;
+  }
+  paintCards(f, f.cards.length);
+  view('fame');
   paintTicker(f);
   paintMap(f, prev, animate);
   paintBoard(f, animate ? prev : null, animate);
-  $('dots').querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('done', j < i); });
-  schedule();
+  queue(() => cur < last ? show(cur + 1) : showFinal(), SPEEDS[spd][1]);
 }
 function schedule() {
   clearTimeout(timer);
   $('play').textContent = playing ? '⏸' : '▶';
-  if (!playing) return;
-  timer = setTimeout(() => cur < last ? show(cur + 1) : showFinal(), SPEEDS[spd][1]);
+  if (!playing || !step) return;
+  timer = setTimeout(() => { const s = step; step = null; s(); }, stepMs);
 }
 
 function showFinal() {
-  playing = false; schedule();
+  playing = false; step = null; schedule();
   const f = D.frames[last];
   const order = [...D.teams].sort((a, b) => f.fame[a.id].rank - f.fame[b.id].rank);
   const top = order.slice(0, 3);
@@ -232,11 +299,11 @@ function showFinal() {
   $('close').onclick = () => fin.classList.add('hide');
 }
 
-D.frames.forEach((f, i) => { const b = document.createElement('button'); b.textContent = f.round === 0 ? '출' : f.round; b.title = f.round === 0 ? '출항' : `${f.round}라운드`; b.onclick = () => { playing = false; show(i); }; $('dots').appendChild(b); });
+D.frames.forEach((f, i) => { const b = document.createElement('button'); b.textContent = f.round === 0 ? '출' : f.round; b.title = f.round === 0 ? '출항' : `${f.round}라운드`; b.onclick = () => { playing = true; show(i); }; $('dots').appendChild(b); });
 const fb = document.createElement('button'); fb.textContent = '🏆'; fb.title = '최종 순위'; fb.onclick = showFinal; $('dots').appendChild(fb);
-$('prev').onclick = () => { playing = false; show(cur - 1); };
-$('next').onclick = () => { playing = false; cur < last ? show(cur + 1) : showFinal(); };
-$('play').onclick = () => { playing = !playing; if (playing && cur >= last) showFinal(); else schedule(); };
+$('prev').onclick = () => { playing = true; show(cur - 1); };
+$('next').onclick = () => { playing = true; cur < last ? show(cur + 1) : showFinal(); };
+$('play').onclick = () => { playing = !playing; if (playing && cur >= last && !step) showFinal(); else schedule(); };
 $('spd').onclick = () => { spd = (spd + 1) % SPEEDS.length; $('spd').textContent = SPEEDS[spd][0]; schedule(); };
 $('start').onclick = () => { $('cover').classList.add('hide'); playing = true; show(0, false); };
 document.addEventListener('keydown', e => {

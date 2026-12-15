@@ -103,6 +103,50 @@ async function fontCss(text) {
   return out.join('\n')
 }
 
+// 라운드별 전투 카드: 어디서(전장·미니게임) 누가 싸워 어떻게 끝났는지
+const ARENA = { plain: '평야 전장', mountain: '산 전장', island: '섬 전장', capital: '수도 공방' }
+const KIND = { raid: ['🔥', '수도 침공'], multi: ['⚔', '다팀전'], quiz: ['📜', '단독 진입 · 문제'], auto: ['🏴', '무혈 점령'], cancel: ['💨', '침공 취소'] }
+const ORDER = { raid: 0, multi: 1, quiz: 2, auto: 3, cancel: 4 }
+function cards(frames, team) {
+  frames.forEach((f, i) => {
+    const prev = frames[i - 1]
+    f.cards = [...f.battles].sort((a, b) => (ORDER[a.kind] ?? 9) - (ORDER[b.kind] ?? 9)).map(b => {
+      const place = NODE[b.target]?.name ?? b.target
+      const [icon, kind] = KIND[b.kind] ?? ['⚔', '전투']
+      const before = prev?.regions[b.target] ?? null
+      const sub = [kind, b.kind === 'raid' ? ARENA.capital : ARENA[b.arena], b.game].filter(Boolean).join(' · ')
+      const chip = (id, tag) => ({ id, name: team(id), color: teamColor(id), tag })
+      let teamsOut = [], result = '', win = b.winner
+      if (b.kind === 'raid') {
+        const won = (b.teams ?? []).filter(id => b.success?.[id])
+        teamsOut = [chip(b.defender, '수비'), ...(b.teams ?? []).map(id => chip(id, b.success?.[id] ? '약탈 성공' : '실패'))]
+        result = won.length ? `${josa(won.map(team).join('·'), '이가')} 수도를 털었다!` : `${josa(team(b.defender), '이가')} 막아냈다${b.defendBonus ? ` · 방어 보상 ${b.defendBonus}드라크마` : ''}`
+        win = won[0] ?? b.defender
+      } else if (b.kind === 'multi') {
+        const rk = b.ranking ?? b.teams ?? []
+        teamsOut = rk.map((id, j) => chip(id, `${j + 1}위`))
+        const pay = Object.entries(b.indemnity ?? {}).map(([id, n]) => `${team(id)} ${n}`).join(', ')
+        result = (before && before !== b.winner ? `${josa(team(b.winner), '이가')} ${team(before)}에게서 빼앗았다` : before === b.winner ? `${josa(team(b.winner), '이가')} 지켜냈다` : `${josa(team(b.winner), '이가')} 차지했다`) + (pay ? ` · 패자가 낸 돈: ${pay}` : '')
+      } else if (b.kind === 'quiz') {
+        teamsOut = (b.teams ?? []).map(id => chip(id, id === b.winner ? '정답' : '오답'))
+        result = b.winner ? `${josa(team(b.winner), '이가')} 문제를 풀고 차지했다` : '아무도 못 풀어 점령 실패'
+      } else if (b.kind === 'auto') {
+        teamsOut = (b.teams ?? []).map(id => chip(id, '진군'))
+        result = before && before !== b.winner ? `싸움 없이 ${team(before)}의 땅을 차지했다` : '맞서는 나라 없이 차지했다'
+      } else {
+        teamsOut = (b.teams ?? []).map(id => chip(id, '취소'))
+        result = '드라크마가 모자라 침공을 접었다'
+      }
+      return { target: b.target, icon, place, sub, teams: teamsOut, result, color: win ? teamColor(win) : '#8a7a5a', big: b.kind === 'raid' || b.kind === 'multi' }
+    })
+    // 무혈 점령은 한 장으로 묶기 (나라 → 땅)
+    const autos = f.battles.filter(b => b.kind === 'auto')
+    f.cards = f.cards.filter(k => k.icon !== KIND.auto[0])
+    if (autos.length) f.cards.push({ targets: autos.map(b => b.target), icon: KIND.auto[0], place: '무혈 점령', sub: '맞서는 나라 없이 진군한 곳',
+      teams: autos.map(b => ({ id: b.winner, name: team(b.winner), color: teamColor(b.winner), tag: `→ ${NODE[b.target]?.name ?? b.target}` })), result: `${autos.length}곳이 싸움 없이 주인을 찾았다`, color: '#a8791f' })
+  })
+}
+
 export async function downloadTimelapse(state, send) {
   const r = await send('admin:timelapse')
   if (!r?.ok) return r
@@ -111,6 +155,7 @@ export async function downloadTimelapse(state, send) {
   const teams = Object.values(state.full.teams).map(t => ({ id: t.id, name: t.name, color: teamColor(t.id), capital: t.capitalId, capitalName: t.capitalId ? NODE[t.capitalId].name : '' }))
   const team = id => teams.find(t => t.id === id)?.name ?? id
   events(frames, team)
+  cards(frames, team)
   await mapFrames(frames, teams)
   const data = {
     W: rawLayout.width, H: rawLayout.height, edges: rawLayout.edges.map(e => ({ d: e.d, route: e.route })),

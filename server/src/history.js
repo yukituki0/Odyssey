@@ -14,6 +14,7 @@ export function makeFrame(s, graph) {
     battles: (s.battles ?? []).filter(b => b.round === s.round && b.status === 'done').map(b => ({
       kind: b.kind, target: b.target, teams: b.teams ?? [], defender: b.defender ?? null, winner: b.winner ?? null,
       success: b.success ?? null, ranking: b.ranking ?? null,
+      arena: b.arena ?? null, game: b.game ?? null, indemnity: b.indemnity ?? null, defendBonus: b.defendBonus ?? 0,
     })),
   };
 }

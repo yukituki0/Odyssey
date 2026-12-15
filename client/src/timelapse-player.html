@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오디세이아 · 명성의 연대기</title>
+<style>
+:root { --ink: #2a1e14; --paper: #fbf4e2; --paper2: #efe2c2; --gold: #e9c46a; --wine: #7b2d26; --bronze: #b8862f; --dark: #1d150e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--dark); color: var(--paper); font-family: 'Hahmlet', 'Noto Serif KR', 'Batang', 'Malgun Gothic', serif; overflow: hidden; }
+#app { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+header { display: flex; align-items: center; gap: 2vw; padding: 1.2vh 2vw; background: linear-gradient(#2c2016, #1d150e); border-bottom: .4vh solid var(--bronze); }
+.brand { font-size: 1.4vw; letter-spacing: .3vw; color: #d9c79c; }
+.brand b { display: block; font-size: 2.1vw; color: var(--gold); letter-spacing: .2vw; }
+#roundTitle { flex: 1; text-align: center; font-size: 3.6vw; font-weight: 900; color: var(--paper); text-shadow: 0 .4vh 1.2vh #000a; }
+#roundTitle small { display: block; font-size: 1.1vw; font-weight: 400; color: #c8b48a; letter-spacing: .3vw; }
+#roundTitle.pop { animation: pop .7s cubic-bezier(.2,.8,.2,1); }
+.ctrl { display: flex; gap: .5vw; align-items: center; }
+.ctrl button { font: inherit; font-size: 1.1vw; padding: .6vh 1vw; background: #3a2a1c; color: var(--paper); border: 2px solid var(--bronze); border-radius: 6px; cursor: pointer; }
+.ctrl button:hover { background: #4a3626; }
+.ctrl button.on { background: var(--bronze); color: var(--dark); }
+main { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5vw; padding: 1.5vh 2vw; min-height: 0; }
+#mapBox { position: relative; min-height: 0; display: grid; place-items: center; }
+#mapWrap { position: relative; max-width: 100%; max-height: 100%; aspect-ratio: var(--ar); height: 100%; border-radius: 10px; overflow: hidden; box-shadow: 0 1vh 4vh #000c; border: .3vh solid var(--bronze); }
+#mapWrap img, #mapWrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mapWrap img { filter: saturate(.85) brightness(.95); }
+.nd { transition: fill .8s, stroke .8s; }
+.cap-ring { animation: none; }
+.flash { animation: flash 1.6s ease-out 2; transform-box: fill-box; transform-origin: center; }
+.raid { animation: raid 1.4s ease-out 2; transform-box: fill-box; transform-origin: center; }
+.tag { font-family: 'Malgun Gothic', sans-serif; font-weight: 900; paint-order: stroke; stroke: #1d150e; stroke-width: 7px; }
+.tag-in { animation: tagin 2.6s ease-out forwards; }
+#board { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; background: linear-gradient(#2c2016, #22180f); border: .3vh solid var(--bronze); border-radius: 10px; padding: 1.6vh 1.2vw; }
+#board h2 { margin: 0 0 1vh; font-size: 1.6vw; color: var(--gold); display: flex; justify-content: space-between; align-items: baseline; }
+#board h2 small { font-size: .9vw; color: #b9a47a; font-weight: 400; }
+#rows { position: relative; min-height: 0; }
+.row { position: absolute; left: 0; right: 0; height: var(--rh); display: grid; grid-template-columns: 2.6vw 8.5vw 1fr 3.4vw; align-items: center; gap: .7vw; transition: transform .9s cubic-bezier(.5,0,.2,1); }
+.rk { font-size: 1.8vw; font-weight: 900; text-align: center; color: var(--gold); }
+.nm { font-size: 1.35vw; font-weight: 900; line-height: 1.1; }
+.nm small { display: block; font-size: .8vw; font-weight: 400; color: #b9a47a; }
+.bar { position: relative; height: 62%; background: #ffffff10; border-radius: 4px; overflow: visible; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; display: flex; border-radius: 4px; overflow: hidden; transition: width .9s cubic-bezier(.5,0,.2,1); box-shadow: 0 0 0 1px #0006 inset; }
+.fill i { display: block; height: 100%; transition: flex-grow .9s; border-right: 1px solid #0004; }
+.tot { font-size: 2vw; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
+.delta { position: absolute; left: calc(var(--w) + .6vw); top: 50%; transform: translateY(-50%); font: 900 1.1vw 'Malgun Gothic', sans-serif; color: #9ee29e; white-space: nowrap; animation: deltain 2.4s ease-out forwards; }
+.delta.minus { color: #f0a49b; }
+.row.lead .rk::after { content: '👑'; display: block; font-size: 1vw; margin-top: -.6vh; }
+.legend { display: flex; flex-wrap: wrap; gap: .3vw .9vw; font: .8vw 'Malgun Gothic', sans-serif; color: #cdb98d; margin-top: .6vh; }
+.legend span::before { content: ''; display: inline-block; width: .8vw; height: .8vw; margin-right: .3vw; vertical-align: -.1vw; border-radius: 2px; background: #fff; opacity: var(--o); }
+footer { padding: 1vh 2vw 1.4vh; background: #150f0a; border-top: .3vh solid #3a2a1c; display: grid; grid-template-columns: 1fr auto; gap: 1.5vw; align-items: center; }
+#ticker { display: flex; flex-wrap: wrap; gap: .6vh .6vw; min-height: 4.6vh; align-content: center; }
+.ev { font: 700 1.05vw 'Malgun Gothic', sans-serif; padding: .5vh .9vw; border-radius: 999px; background: #ffffff14; border-left: .5vw solid var(--c); animation: evin .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: var(--d); }
+.ev.big { background: #a8791f44; color: var(--gold); }
+#dots { display: flex; gap: .5vw; }
+#dots button { width: 2.6vw; height: 2.6vw; border-radius: 50%; border: 2px solid var(--bronze); background: #2a1f15; color: var(--paper); font: 700 .9vw 'Malgun Gothic', sans-serif; cursor: pointer; }
+#dots button.on { background: var(--gold); color: var(--dark); }
+#dots button.done { background: #6b4a17; }
+.overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: safe center; overflow-y: auto; padding: 3vh 0; background: radial-gradient(ellipse at center, #2c2016f0, #0d0906fa); text-align: center; }
+.overlay.hide { display: none; }
+.cover h1 { font-size: 6vw; margin: 0; color: var(--gold); letter-spacing: .6vw; text-shadow: 0 1vh 3vh #000; }
+.cover p { font-size: 2vw; color: #d9c79c; margin: 2vh 0 5vh; }
+.big-btn { font: 900 2vw inherit; font-family: inherit; padding: 1.6vh 4vw; background: linear-gradient(#a8392e, #6e221b); color: var(--paper); border: .3vh solid var(--gold); border-radius: 10px; cursor: pointer; box-shadow: 0 1vh 3vh #000a; }
+.final { width: min(80vw, 1300px); }
+.final h1 { font-size: 3.4vw; color: var(--gold); margin: 0 0 2vh; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 2vw; margin-bottom: 3vh; }
+.pod { width: 15vw; display: grid; justify-items: center; gap: 1vh; animation: rise .9s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: var(--d); }
+.pod .flag { width: 5vw; height: 5vw; border-radius: 50%; background: var(--c); border: .4vh solid var(--gold); display: grid; place-items: center; font: 900 2vw 'Malgun Gothic', sans-serif; color: #fff; box-shadow: 0 0 4vh var(--c); }
+.pod .name { font-size: 1.8vw; font-weight: 900; }
+.pod .score { font-size: 1.2vw; color: #d9c79c; }
+.pod .block { width: 100%; height: var(--h); background: linear-gradient(var(--c), #0008); border: .3vh solid var(--gold); border-bottom: none; border-radius: 8px 8px 0 0; display: grid; place-items: start center; padding-top: 1vh; font-size: 3.4vw; font-weight: 900; color: var(--gold); }
+table.fin { width: 100%; border-collapse: collapse; font: 1.05vw 'Malgun Gothic', sans-serif; animation: evin .8s 2.6s backwards; }
+table.fin th, table.fin td { padding: .7vh .6vw; border-bottom: 1px solid #ffffff1a; }
+table.fin th { color: #b9a47a; font-weight: 400; }
+table.fin td.t { font-weight: 900; font-size: 1.3vw; color: var(--gold); }
+table.fin td.n { text-align: left; font-weight: 700; }
+table.fin td.n i { display: inline-block; width: .9vw; height: .9vw; border-radius: 50%; margin-right: .5vw; background: var(--c); vertical-align: -.1vw; }
+.final .again { margin-top: 3vh; font-size: 1.3vw; padding: 1vh 2vw; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flash { 0% { stroke-width: 26; stroke-opacity: 1; r: 60; } 100% { stroke-width: 4; stroke-opacity: 0; r: 26; } }
+@keyframes raid { 0% { opacity: 1; r: 30; } 100% { opacity: 0; r: 110; } }
+@keyframes tagin { 0% { opacity: 0; transform: translateY(20px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes deltain { 0% { opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes evin { from { opacity: 0; transform: translateY(1.5vh); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8vh); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">오디세이아<b>명성의 연대기</b></div>
+    <div id="roundTitle"></div>
+    <div class="ctrl">
+      <button id="prev" title="이전 라운드 (←)">◀</button>
+      <button id="play" title="재생/멈춤 (스페이스)">⏸</button>
+      <button id="next" title="다음 라운드 (→)">▶</button>
+      <button id="spd" title="속도">보통</button>
+    </div>
+  </header>
+  <main>
+    <div id="mapBox"><div id="mapWrap"><img id="mapImg" alt=""><svg id="map"></svg></div></div>
+    <section id="board"><h2>명성 <small>그 라운드에 게임이 끝났다면 받았을 명성</small></h2><div id="rows"></div><div class="legend" id="legend"></div></section>
+  </main>
+  <footer><div id="ticker"></div><div id="dots"></div></footer>
+</div>
+<div class="overlay cover" id="cover"><div><h1>명성의 연대기</h1><p>여섯 번의 라운드, 누가 신들의 기억에 남았는가</p><button class="big-btn" id="start">▶ 이야기 시작</button></div></div>
+<div class="overlay hide" id="final"></div>
+<script>
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const T = Object.fromEntries(D.teams.map(t => [t.id, t]));
+const N = Object.fromEntries(D.nodes.map(n => [n.id, n]));
+const PARTS = [['territory', '영토', 1], ['capital', '수도', .82], ['raid', '약탈', .64], ['center', '델포이', .5], ['oracle', '비밀 신탁', .38], ['offering', '봉헌', .26]];
+const SPEEDS = [['느리게', 9000], ['보통', 6000], ['빠르게', 3500]];
+let cur = -1, playing = true, spd = 1, timer = null;
+const last = D.frames.length - 1;
+const maxTotal = Math.max(1, ...D.frames.flatMap(f => Object.values(f.fame).map(x => x.total)));
+
+// ── 지도 ──
+const NS = 'http://www.w3.org/2000/svg';
+const svg = $('map');
+svg.setAttribute('viewBox', `0 0 ${D.W} ${D.H}`);
+$('mapWrap').style.setProperty('--ar', `${D.W} / ${D.H}`);
+$('mapImg').src = D.mapImg;
+const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+for (const e of D.edges) e.route === 'land'
+  ? (el('path', { d: e.d, fill: 'none', stroke: '#fbf4e2', 'stroke-width': 9, opacity: .7, 'stroke-linecap': 'round' }), el('path', { d: e.d, fill: 'none', stroke: '#3a2a1a', 'stroke-width': 4, 'stroke-dasharray': '16 6' }))
+  : el('path', { d: e.d, fill: 'none', stroke: '#1f5566', 'stroke-width': 5, 'stroke-dasharray': '.1 11', 'stroke-linecap': 'round' });
+const fx = el('g', {});
+const nodeEls = {};
+for (const n of D.nodes) {
+  const g = el('g', {});
+  const capTeam = D.teams.find(t => t.capital === n.id);
+  if (n.type === 'capital') {
+    el('rect', { x: n.x - 30, y: n.y - 30, width: 60, height: 60, rx: 10, fill: capTeam ? capTeam.color : '#7b2d26', stroke: '#fbf4e2', 'stroke-width': 5 }, g);
+    el('text', { x: n.x, y: n.y + 12, 'text-anchor': 'middle', 'font-size': 34, fill: '#fff' }, g).textContent = '♜';
+    const lb = el('text', { x: n.x, y: n.y + 66, 'text-anchor': 'middle', 'font-size': 26, fill: '#fbf4e2', class: 'tag' }, g);
+    lb.textContent = capTeam ? capTeam.name : n.name;
+  } else {
+    const c = el('circle', { cx: n.x, cy: n.y, r: n.type === 'center' ? 34 : 26, fill: '#efe2c2', stroke: '#3d2f22', 'stroke-width': 4, class: 'nd' }, g);
+    const lb = el('text', { x: n.x, y: n.y + (n.type === 'center' ? 66 : 56), 'text-anchor': 'middle', 'font-size': n.type === 'center' ? 26 : 19, fill: '#f3e6c4', class: 'tag', opacity: .9 }, g);
+    lb.textContent = n.name;
+    nodeEls[n.id] = c;
+  }
+}
+svg.appendChild(fx);
+
+function paintMap(f, prev, animate) {
+  for (const [id, c] of Object.entries(nodeEls)) {
+    const o = f.regions[id];
+    c.setAttribute('fill', o ? T[o].color : '#efe2c2');
+    c.setAttribute('stroke', o ? '#fbf4e2' : '#3d2f22');
+  }
+  fx.innerHTML = '';
+  if (!animate || !prev) return;
+  let k = 0;
+  for (const [id, o] of Object.entries(f.regions)) {
+    if (!o || prev.regions[id] === o || !N[id]) continue;
+    const n = N[id];
+    el('circle', { cx: n.x, cy: n.y, r: 40, fill: 'none', stroke: T[o].color, class: 'flash', style: `animation-delay:${k * .25}s` }, fx);
+    const t = el('text', { x: n.x, y: n.y - 44, 'text-anchor': 'middle', 'font-size': 30, fill: '#fff', class: 'tag tag-in', style: `animation-delay:${k * .25}s` }, fx);
+    t.textContent = `${T[o].name} 점령!`;
+    k++;
+  }
+  for (const b of f.battles) {
+    if (b.kind !== 'raid' || !N[b.target]) continue;
+    const n = N[b.target];
+    const won = Object.entries(b.success ?? {}).filter(([, v]) => v).map(([id]) => id);
+    el('circle', { cx: n.x, cy: n.y, r: 30, fill: won.length ? '#e04a3a' : '#e9c46a', opacity: .7, class: 'raid', style: `animation-delay:${k * .25}s` }, fx);
+    const t = el('text', { x: n.x, y: n.y - 46, 'text-anchor': 'middle', 'font-size': 32, fill: won.length ? '#ffb3a8' : '#f2d48a', class: 'tag tag-in', style: `animation-delay:${k * .25}s` }, fx);
+    t.textContent = won.length ? '약탈당함!' : '방어 성공!';
+    k++;
+  }
+}
+
+// ── 명성 순위판 ──
+const rows = $('rows'), rowEls = {};
+$('legend').innerHTML = PARTS.map(([, name, o]) => `<span style="--o:${o}">${name}</span>`).join('');
+function rowH() { return Math.min(rows.clientHeight / D.teams.length, window.innerHeight * .1); }
+for (const t of D.teams) {
+  const r = document.createElement('div');
+  r.className = 'row';
+  r.innerHTML = `<div class="rk"></div><div class="nm">${t.name}<small>${t.capitalName}</small></div><div class="bar"><div class="fill"></div></div><div class="tot">0</div>`;
+  const fill = r.querySelector('.fill');
+  fill.innerHTML = PARTS.map(([, , o]) => `<i style="background:${t.color};opacity:${o};flex-grow:0"></i>`).join('');
+  rows.appendChild(r);
+  rowEls[t.id] = r;
+}
+function paintBoard(f, prev, animate) {
+  const h = rowH();
+  const order = [...D.teams].sort((a, b) => f.fame[a.id].rank - f.fame[b.id].rank || f.fame[b.id].total - f.fame[a.id].total || a.id.localeCompare(b.id));
+  order.forEach((t, i) => {
+    const r = rowEls[t.id], x = f.fame[t.id];
+    r.style.setProperty('--rh', `${h}px`);
+    r.style.transform = `translateY(${i * h}px)`;
+    r.classList.toggle('lead', x.rank === 1 && x.total > 0);
+    r.querySelector('.rk').textContent = x.rank;
+    r.querySelector('.tot').textContent = x.total;
+    const w = `${(x.total / maxTotal) * 100}%`;
+    const fill = r.querySelector('.fill');
+    fill.style.width = w;
+    PARTS.forEach(([k], j) => { fill.children[j].style.flexGrow = x[k] || 0; });
+    r.querySelector('.delta')?.remove();
+    if (animate && prev) {
+      const d = x.total - prev.fame[t.id].total;
+      if (d) { const s = document.createElement('div'); s.className = `delta ${d < 0 ? 'minus' : ''}`; s.style.setProperty('--w', w); s.textContent = d > 0 ? `+${d}` : `${d}`; r.querySelector('.bar').appendChild(s); }
+    }
+  });
+}
+
+// ── 사건 띠 ──
+function paintTicker(f) {
+  const evs = f.events ?? [];
+  $('ticker').innerHTML = evs.length
+    ? evs.map((e, i) => `<span class="ev ${e.big ? 'big' : ''}" style="--c:${e.color ?? '#b8862f'};--d:${.4 + i * .35}s">${e.text}</span>`).join('')
+    : `<span class="ev" style="--c:#b8862f;--d:.2s">${f.round === 0 ? '일곱 나라가 각자의 수도에서 출항을 기다립니다' : '조용한 라운드였습니다'}</span>`;
+}
+
+function show(i, animate = true) {
+  i = Math.max(0, Math.min(last, i));
+  const prev = i > 0 ? D.frames[i - 1] : null, f = D.frames[i];
+  cur = i;
+  const rt = $('roundTitle');
+  rt.innerHTML = f.round === 0 ? '출항<small>게임 시작</small>' : `제 ${f.round} 라운드<small>정산 직후</small>`;
+  rt.classList.remove('pop'); void rt.offsetWidth; rt.classList.add('pop');
+  paintMap(f, prev, animate);
+  paintBoard(f, animate ? prev : null, animate);
+  paintTicker(f);
+  $('dots').querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('done', j < i); });
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  $('play').textContent = playing ? '⏸' : '▶';
+  if (!playing) return;
+  timer = setTimeout(() => cur < last ? show(cur + 1) : showFinal(), SPEEDS[spd][1]);
+}
+
+function showFinal() {
+  playing = false; schedule();
+  const f = D.frames[last];
+  const order = [...D.teams].sort((a, b) => f.fame[a.id].rank - f.fame[b.id].rank);
+  const top = order.slice(0, 3);
+  const podOrder = [top[1], top[0], top[2]].filter(Boolean);
+  const H = { 1: '26vh', 2: '19vh', 3: '14vh' };
+  const pods = podOrder.map(t => { const x = f.fame[t.id]; const d = { 1: 2.2, 2: 1.4, 3: .6 }[x.rank] ?? .6; return `<div class="pod" style="--c:${t.color};--d:${d}s;--h:${H[x.rank] ?? '12vh'}"><div class="flag">${t.name.slice(0, 1)}</div><div class="name">${t.name}</div><div class="score">명성 ${x.total}</div><div class="block">${x.rank}</div></div>`; }).join('');
+  const table = `<table class="fin"><tr><th>순위</th><th>나라</th>${PARTS.map(([, n]) => `<th>${n}</th>`).join('')}<th>합계</th><th>땅</th><th>남은 돈</th></tr>${order.map(t => { const x = f.fame[t.id]; return `<tr><td class="t">${x.rank}</td><td class="n" style="--c:${t.color}"><i></i>${t.name}</td>${PARTS.map(([k]) => `<td>${x[k]}</td>`).join('')}<td class="t">${x.total}</td><td>${x.lands}</td><td>${x.drachma}</td></tr>`; }).join('')}</table>`;
+  const fin = $('final');
+  fin.innerHTML = `<div class="final"><h1>신들이 기억할 이름</h1><div class="podium">${pods}</div>${table}<button class="big-btn again" id="again">↺ 처음부터 다시 보기</button> <button class="big-btn again" id="close">지도로 돌아가기</button></div>`;
+  fin.classList.remove('hide');
+  $('again').onclick = () => { fin.classList.add('hide'); playing = true; show(0, false); };
+  $('close').onclick = () => fin.classList.add('hide');
+}
+
+D.frames.forEach((f, i) => { const b = document.createElement('button'); b.textContent = f.round === 0 ? '출' : f.round; b.title = f.round === 0 ? '출항' : `${f.round}라운드`; b.onclick = () => { playing = false; show(i); }; $('dots').appendChild(b); });
+const fb = document.createElement('button'); fb.textContent = '🏆'; fb.title = '최종 순위'; fb.onclick = showFinal; $('dots').appendChild(fb);
+$('prev').onclick = () => { playing = false; show(cur - 1); };
+$('next').onclick = () => { playing = false; cur < last ? show(cur + 1) : showFinal(); };
+$('play').onclick = () => { playing = !playing; if (playing && cur >= last) showFinal(); else schedule(); };
+$('spd').onclick = () => { spd = (spd + 1) % SPEEDS.length; $('spd').textContent = SPEEDS[spd][0]; schedule(); };
+$('start').onclick = () => { $('cover').classList.add('hide'); playing = true; show(0, false); };
+document.addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+  if (e.key === 'ArrowRight') $('next').click();
+  if (e.key === 'ArrowLeft') $('prev').click();
+});
+window.addEventListener('resize', () => cur >= 0 && paintBoard(D.frames[cur], null, false));
+show(0, false); playing = false; schedule(); playing = true;
+</script>
+</body>
+</html>

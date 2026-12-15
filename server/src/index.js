@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
 import { loadState, saveState, flushState, addLog, map, createState, snapshot, listSnapshots, readSnapshot, withDefaults } from './state.js';
 import { viewFor } from './views.js';
+import { recordFrame, collectFrames } from './history.js';
 import { loadBank, setBank, bankStats, questionsFromCsv, drawQuestion, checkAnswer } from './quiz.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
 import { makeOffering, setOrder, clearOrder, sphinxAttempt, dealOracles, applySeatBonus, requestChannel, respondChannel, sendMessage, buildGraph, submitOrders, resolveReveal, recordResult, settleIncome, studyAnswer, studyCap, computeFame, assignGames } from './game.js';
@@ -152,6 +153,7 @@ io.on('connection', socket => {
       const pending = (state.battles ?? []).filter(b => b.status !== 'done');
       if (pending.length) { state.phase = 'battle'; throw new Error(`결과가 안 들어간 전투가 ${pending.length}개 남았소`); }
       addLog(state, 'system', 'income', settleIncome(state, graph));
+      recordFrame(state, graph); // 타임랩스용 라운드 기록
     }
     if (state.phase === 'ended') state.fame = computeFame(state, graph);
     const p = state.config.phases.find(p => p.id === state.phase);
@@ -185,6 +187,8 @@ io.on('connection', socket => {
     dealOracles(state, ORACLE_CARDS);
     addLog(state, 'admin', 'dealOracles', {});
   });
+  // 타임랩스: 라운드별 땅·명성·전투 기록 (운영 본부에서 파일로 받음)
+  on('admin:timelapse', ['admin'], () => ({ frames: collectFrames(state, graph) }));
   on('admin:seatBonus', ['admin'], ({ order }) => {
     applySeatBonus(state, order ?? []);
     addLog(state, 'admin', 'seatBonus', { order });

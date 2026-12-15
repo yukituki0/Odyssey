@@ -1,4 +1,5 @@
 // 운영진(총괄) 화면: 노트북 1대. 진행·팀 관리·전투 결과·공지·백업
+import { downloadTimelapse } from './timelapse.js'
 import { josa } from '../../shared/josa.js'
 import { useState, useRef } from 'react'
 import GameMap, { NODE } from './GameMap.jsx'
@@ -49,7 +50,7 @@ function Controls({ state, send, flash, onLogout }) {
         <LogoutButton onLogout={onLogout} className="a-logout" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
         {state.phase === 'ended'
-          ? <button className="primary" onClick={() => downloadFameCsv(state)}>📥 결과 CSV 받기</button>
+          ? <><button onClick={async () => { const r = await downloadTimelapse(state, send); if (!r?.ok) flash(r, '') }}>🎬 타임랩스 받기</button><button className="primary" onClick={() => downloadFameCsv(state)}>📥 결과 CSV 받기</button></>
           : <button className="primary" onClick={next} disabled={busy}>{nextLabel} ▶</button>}
       </div>
       <form className="a-notice" onSubmit={async e => { e.preventDefault(); flash(await send('admin:notice', { text: notice }), notice ? '공지 게시' : '공지 내림'); setNotice('') }}>

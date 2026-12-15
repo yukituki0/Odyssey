@@ -1,0 +1,67 @@
+// 타임랩스 파일 만들기: 서버의 라운드별 기록 + 지도 + 팀 정보를 플레이어 HTML 하나에 넣어 내려받게 한다.
+// 받은 파일은 인터넷 없이 더블클릭만으로 열린다 (지도 그림도 파일 안에 들어감).
+import player from './timelapse-player.html?raw'
+import rawLayout from '../../shared/map-layout.json'
+import map from '../../shared/map.json'
+import { teamColor } from './theme.js'
+import { josa } from '../../shared/josa.js'
+
+const NODE = Object.fromEntries(map.nodes.map(n => [n.id, n]))
+
+async function mapImage() {
+  const blob = await (await fetch('/map-base.jpg')).blob()
+  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob) })
+}
+
+// 라운드마다 학생들이 볼 사건 문장 (점령·약탈·방어·선두 교체)
+function events(frames, team) {
+  frames.forEach((f, i) => {
+    const prev = frames[i - 1], out = []
+    if (!prev) { f.events = []; return }
+    for (const [id, o] of Object.entries(f.regions)) {
+      if (!o || prev.regions[id] === o || !NODE[id]) continue
+      const before = prev.regions[id]
+      out.push({ color: teamColor(o), big: NODE[id].type === 'center',
+        text: before ? `⚔ ${josa(team(o), '이가')} ${team(before)}에게서 ${josa(NODE[id].name, '을를')} 빼앗았다` : `🏴 ${josa(team(o), '이가')} ${josa(NODE[id].name, '을를')} 차지했다` })
+    }
+    for (const [id, o] of Object.entries(prev.regions)) {
+      if (o && !f.regions[id] && NODE[id]) out.push({ color: teamColor(o), text: `💨 ${team(o)}, ${NODE[id].name}에서 물러남` })
+    }
+    for (const b of f.battles) {
+      if (b.kind !== 'raid') continue
+      const won = Object.entries(b.success ?? {}).filter(([, v]) => v).map(([id]) => id)
+      const place = NODE[b.target]?.name ?? b.target
+      if (won.length) out.push({ color: teamColor(won[0]), big: true, text: `🔥 ${josa(won.map(team).join('·'), '이가')} ${team(b.defender)}의 수도 ${josa(place, '을를')} 약탈했다` })
+      else out.push({ color: teamColor(b.defender), text: `🛡 ${josa(team(b.defender), '이가')} 수도 ${josa(place, '을를')} 지켜냈다` })
+    }
+    const leader = x => Object.entries(x.fame).filter(([, v]) => v.rank === 1).map(([id]) => id).sort().join()
+    if (i > 1 && leader(f) !== leader(prev)) {
+      const ids = leader(f).split(',')
+      out.unshift({ color: teamColor(ids[0]), big: true, text: `👑 선두 교체! ${ids.map(team).join('·')} ${ids.length > 1 ? '공동 1위' : '1위'}` })
+    }
+    f.events = out
+  })
+}
+
+export async function downloadTimelapse(state, send) {
+  const r = await send('admin:timelapse')
+  if (!r?.ok) return r
+  const frames = r.frames
+  if (frames.length < 2) return { ok: false, error: '아직 정산이 끝난 라운드가 없소' }
+  const teams = Object.values(state.full.teams).map(t => ({ id: t.id, name: t.name, color: teamColor(t.id), capital: t.capitalId, capitalName: t.capitalId ? NODE[t.capitalId].name : '' }))
+  const team = id => teams.find(t => t.id === id)?.name ?? id
+  events(frames, team)
+  const data = {
+    W: rawLayout.width, H: rawLayout.height, edges: rawLayout.edges.map(e => ({ d: e.d, route: e.route })),
+    nodes: map.nodes.filter(n => rawLayout.nodes[n.id]).map(n => ({ id: n.id, name: n.name, type: n.type, ...rawLayout.nodes[n.id] })),
+    teams, frames, mapImg: await mapImage(),
+  }
+  // </script> 가 데이터 안에 있어도 깨지지 않게
+  const html = player.replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'))
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
+  const d = new Date(), p = n => String(n).padStart(2, '0')
+  a.download = `오디세이아-타임랩스-${d.getMonth() + 1}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.html`
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  return { ok: true }
+}

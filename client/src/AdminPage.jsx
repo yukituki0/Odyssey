@@ -48,7 +48,9 @@ function Controls({ state, send, flash, onLogout }) {
         <SoundToggle className="a-sound" />
         <LogoutButton onLogout={onLogout} className="a-logout" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
-        <button className="primary" onClick={next} disabled={busy || state.phase === 'ended'}>{nextLabel} ▶</button>
+        {state.phase === 'ended'
+          ? <button className={state.full.fameRevealed ? '' : 'primary'} onClick={async () => { const on = !state.full.fameRevealed; if (on && !confirm('최종 순위를 팀 노트북과 공개 화면에 띄울까요?')) return; flash(await send('admin:revealFame', { on }), on ? '결과 공개' : '결과 숨김') }}>{state.full.fameRevealed ? '결과 다시 숨기기' : '🏆 결과 공개'}</button>
+          : <button className="primary" onClick={next} disabled={busy}>{nextLabel} ▶</button>}
       </div>
       <form className="a-notice" onSubmit={async e => { e.preventDefault(); flash(await send('admin:notice', { text: notice }), notice ? '공지 게시' : '공지 내림'); setNotice('') }}>
         <input value={notice} onChange={e => setNotice(e.target.value)} placeholder={state.notice ? `현재 공지: ${state.notice.text}` : '공개 화면 공지'} maxLength={120} />

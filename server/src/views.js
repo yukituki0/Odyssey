@@ -20,7 +20,7 @@ const common = s => ({
   paused: s.paused,
   regions: s.regions, // 지도 소유 현황은 공개
   battles: s.phase === 'plan' || s.phase === 'orders' ? [] : (s.battles ?? []), // 공개 단계부터 전투 공개
-  fame: s.phase === 'ended' ? s.fame : null,
+  fame: s.phase === 'ended' && s.fameRevealed ? s.fame : null, // 최종 순위는 운영 본부가 「결과 공개」를 눌러야 팀·공개 화면에 나감
   teams: Object.values(s.teams).map(publicTeam),
   notice: s.notice ?? null, // 운영진 공지 (공개 화면·팀 화면 상단)
   rooms: s.config.rooms ?? {}, // 땅·수도별 미니게임 교실 (공개)

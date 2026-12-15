@@ -139,7 +139,7 @@ io.on('connection', socket => {
     if (from !== undefined && (from !== state.phase || round !== state.round)) throw new Error('이미 다음 단계로 넘어갔소');
     const ids = state.config.phases.map(p => p.id);
     if (state.phase === 'lobby' || state.phase === 'settle') {
-      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; state.fame = computeFame(state, graph); return; }
+      if (state.round >= state.config.rounds) { state.phase = 'ended'; state.phaseEndsAt = null; state.fame = computeFame(state, graph); state.fameRevealed = false; return; }
       state.round += 1; state.phase = ids[0];
       for (const t of Object.values(state.teams)) t.units = []; // 부대는 라운드마다 새로 구매
       state.orders = {}; state.battles = [];
@@ -184,6 +184,11 @@ io.on('connection', socket => {
     if (state.phase !== 'lobby' && Object.values(state.teams).some(t => t.oracleId)) throw new Error('게임이 시작된 뒤에는 다시 섞을 수 없소');
     dealOracles(state, ORACLE_CARDS);
     addLog(state, 'admin', 'dealOracles', {});
+  });
+  on('admin:revealFame', ['admin'], ({ on: show }) => {
+    if (state.phase !== 'ended') throw new Error('게임이 끝난 뒤에만 공개할 수 있소');
+    state.fameRevealed = !!show;
+    addLog(state, 'admin', 'revealFame', { on: !!show });
   });
   on('admin:seatBonus', ['admin'], ({ order }) => {
     applySeatBonus(state, order ?? []);

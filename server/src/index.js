@@ -77,8 +77,13 @@ function commit() {
   broadcast();
 }
 
+// 비밀번호를 계속 틀리면(마구 넣어 보기) 그 기기는 30초 동안 로그인 금지
+const fails = new Map(); // ip → { n, until }
 // 로그인: { role, pin, teamId? }
 io.use((socket, next) => {
+  const ipKey = socket.handshake.address;
+  const f = fails.get(ipKey);
+  if (f?.until > Date.now()) return next(new Error('비밀번호를 너무 많이 틀렸소. 30초 뒤에 다시 하시오'));
   const { role, pin, teamId } = socket.handshake.auth ?? {};
   // staff = 수도(팀) 전담 운영진: 운영진 비밀번호 + 맡은 팀
   const isTeam = typeof teamId === 'string' && Object.hasOwn(state.teams, teamId);
@@ -86,7 +91,13 @@ io.use((socket, next) => {
   const ok = role === 'team' ? isTeam && good(Object.hasOwn(PINS.teams ?? {}, teamId) ? PINS.teams[teamId] : undefined)
     : role === 'staff' ? isTeam && good(PINS.staff)
     : ['admin', 'arena', 'screen'].includes(role) && good(PINS[role]);
-  if (!ok) return next(new Error('비밀번호가 틀렸소'));
+  if (!ok) {
+    const g = f && f.until ? { n: 0 } : (f ?? { n: 0 });
+    if (++g.n >= 8) { g.until = Date.now() + 30000; g.n = 0; } else delete g.until;
+    fails.set(ipKey, g);
+    return next(new Error('비밀번호가 틀렸소'));
+  }
+  fails.delete(ipKey);
   socket.data.who = { role, teamId: role === 'team' || role === 'staff' ? teamId : null };
   next();
 });

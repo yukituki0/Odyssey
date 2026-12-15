@@ -68,18 +68,21 @@ export function saveState(state) {
   if (timer && Date.now() - firstAt >= 1000) return;
   if (!timer) firstAt = Date.now();
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    timer = null; const state = latest;
-    try {
-      fs.mkdirSync(DATA, { recursive: true });
-      const tmp = new URL('state.json.tmp', DATA);
-      fs.writeFileSync(tmp, JSON.stringify(state));
-      fs.renameSync(tmp, FILE); // 쓰는 도중 꺼져도 파일이 깨지지 않게
-    } catch (e) {
-      // OneDrive 동기화·백신 등이 파일을 잡고 있으면 이름 바꾸기가 실패할 수 있음 → 바로 쓰기로 대신하고 게임은 계속
-      try { fs.writeFileSync(FILE, JSON.stringify(state)); } catch (e2) { console.error('[저장 실패]', e2.message); }
-    }
-  }, 200);
+  timer = setTimeout(writeLatest, 200);
+}
+// 꺼지기 직전(코드 수정으로 다시 켤 때 등) 기다리던 저장을 바로 한다
+export function flushState() { if (timer) { clearTimeout(timer); writeLatest(); } }
+function writeLatest() {
+  timer = null; const state = latest;
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    const tmp = new URL('state.json.tmp', DATA);
+    fs.writeFileSync(tmp, JSON.stringify(state));
+    fs.renameSync(tmp, FILE); // 쓰는 도중 꺼져도 파일이 깨지지 않게
+  } catch (e) {
+    // OneDrive 동기화·백신 등이 파일을 잡고 있으면 이름 바꾸기가 실패할 수 있음 → 바로 쓰기로 대신하고 게임은 계속
+    try { fs.writeFileSync(FILE, JSON.stringify(state)); } catch (e2) { console.error('[저장 실패]', e2.message); }
+  }
 }
 
 export function addLog(state, actor, action, detail = {}) {

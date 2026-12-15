@@ -847,3 +847,7 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
 .s-rooms ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
 .s-rooms li { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; border-bottom: 1px dotted #b9a27e; padding: 2px 0; }
 .s-rooms li span { font-weight: 700; color: var(--wine); }
+
+/* 실행 중 화면이 다시 빌드되면 뜨는 새로고침 안내 */
+#update-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; background: #2a1d12; color: #f4ead8; padding: 8px 10px 8px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: flex; gap: 10px; align-items: center; }
+#update-bar button { background: #c9a14a; color: #2a1d12; border: 0; border-radius: 999px; padding: 5px 12px; font-weight: 700; cursor: pointer; }

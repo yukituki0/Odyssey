@@ -1,6 +1,6 @@
 // 축제 당일 실행 스크립트 (총괄 노트북에서): 서버를 켜고,
 // 이 노트북의 와이파이 IP 주소를 서버에 알려 공개 화면·운영진 화면에 QR로 띄운다.
-//   사용: node tools/festival.mjs
+//   사용: node tools/festival.mjs   (켜 둔 채로 코드를 고치면 바로 반영. 끄려면 --no-watch)
 //   IP를 직접 정하려면: HOST_IP=192.168.0.23 node tools/festival.mjs
 // 팀 휴대폰은 모두 이 노트북과 같은 와이파이에 연결해야 한다.
 import { spawn, execSync } from 'node:child_process';
@@ -21,7 +21,41 @@ if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) {
   execSync('npm run build', { cwd: path.join(root, 'client'), stdio: 'inherit' });
 }
 
-const server = spawn(process.execPath, ['src/index.js'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT, LOCAL_TOKEN: TOKEN }, stdio: 'inherit' });
+// 켜 둔 채로 고치기 (기본): 서버 코드(server/src, shared)를 저장하면 게임 상태를 저장한 뒤 서버만 다시 켜고,
+// 화면 코드(client/src)를 저장하면 화면을 다시 빌드한다 (접속한 기기에 「새로고침」 안내가 뜸). 끄려면 --no-watch
+const WATCH = !process.argv.includes('--no-watch');
+let server = null, restarting = false, stopping = false;
+function startServer() {
+  server = spawn(process.execPath, ['src/index.js'], { cwd: path.join(root, 'server'), env: { ...process.env, PORT, LOCAL_TOKEN: TOKEN }, stdio: ['inherit', 'inherit', 'inherit', 'ipc'] });
+  server.on('exit', code => {
+    if (stopping) return;
+    if (restarting) { restarting = false; startServer(); report(url); return; }
+    // 코드를 고치다 실수로 서버가 죽으면: 켜 둔 채로 고치는 중이면 다시 고칠 때까지 기다린다
+    if (WATCH) { console.error(`\n❌ 서버가 멈췄어요(${code}). 위의 오류를 고쳐 저장하면 다시 켜져요.`); server = null; return; }
+    console.error(`서버 종료(${code})`); stop();
+  });
+}
+function restartServer(why) {
+  console.log(`\n🔄 ${why} 수정됨 → 서버를 다시 켜요 (게임 상태는 그대로)`);
+  if (!server) { startServer(); report(url); return; }
+  restarting = true;
+  const old = server;
+  ask(old);
+  setTimeout(() => old.exitCode === null && old.kill(), 3000); // 3초 안에 안 꺼지면 강제로
+}
+// 서버에게 「저장하고 꺼」라고 부탁 (메시지를 못 받으면 강제로)
+const ask = p => { try { p.send('shutdown'); } catch { p.kill(); } };
+startServer();
+
+let client = null;
+if (WATCH) {
+  let t = null;
+  const onChange = why => () => { clearTimeout(t); t = setTimeout(() => restartServer(why), 400); };
+  for (const dir of ['server/src', 'shared']) fs.watch(path.join(root, dir), { recursive: true }, onChange(dir));
+  // 화면은 vite가 지켜보다 다시 빌드
+  client = spawn(process.execPath, [path.join(root, 'client/node_modules/vite/bin/vite.js'), 'build', '--watch', '--logLevel', 'warn'], { cwd: path.join(root, 'client'), stdio: 'inherit' });
+  console.log('✏️  켜 둔 채로 고치기: 서버·화면 코드를 저장하면 바로 반영돼요 (끄려면 --no-watch)');
+}
 
 // 가상 어댑터(WSL·도커·VM·VPN)는 휴대폰에서 닿지 않으므로 뺀다
 const VIRTUAL = /vEthernet|WSL|Hyper-V|VMware|VirtualBox|vbox|docker|br-|veth|utun|tun|tap|Loopback|ZeroTier|Tailscale/i;
@@ -65,6 +99,11 @@ function check() {
 check();
 const timer = setInterval(check, 5000);
 
-const stop = () => { clearInterval(timer); server.kill(); process.exit(0); };
+function stop() {
+  stopping = true; clearInterval(timer); client?.kill();
+  if (!server) process.exit(0);
+  server.on('exit', () => process.exit(0));
+  ask(server); // 기다리던 저장을 마치고 끄게
+  setTimeout(() => { server?.kill(); process.exit(0); }, 3000);
+}
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
-server.on('exit', code => { console.error(`서버 종료(${code})`); stop(); });

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
-import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot, withDefaults } from './state.js';
+import { loadState, saveState, flushState, addLog, map, createState, snapshot, listSnapshots, readSnapshot, withDefaults } from './state.js';
 import { viewFor } from './views.js';
 import { loadBank, setBank, bankStats, questionsFromCsv, drawQuestion, checkAnswer } from './quiz.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
@@ -42,6 +42,8 @@ app.post('/api/public-url', express.json(), (req, res) => {
 // 윈도우에서도 맞는 경로가 되도록 fileURLToPath 사용 (URL.pathname은 /C:/... 가 됨)
 const DIST = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 app.use(express.static(DIST));
+// 화면을 다시 빌드하면(실행 중 수정) 접속한 기기에 '새로고침' 안내를 띄우려고 빌드 시각을 함께 보낸다
+const buildStamp = () => { try { return fs.statSync(path.join(DIST, 'index.html')).mtimeMs; } catch { return 0; } };
 app.get(/^(?!\/api|\/socket\.io).*/, (_, res) => res.sendFile(path.join(DIST, 'index.html')));
 
 let state = loadState();
@@ -55,12 +57,16 @@ function presence() {
   return p;
 }
 let snaps = listSnapshots();
+let build = buildStamp();
+// 화면 빌드가 바뀌었는지 5초마다 확인 (fs.watch는 윈도우에서 빌드 도중 여러 번 울려서 대신 사용)
+setInterval(() => { const b = buildStamp(); if (b && b !== build) { build = b; broadcast(); } }, 5000).unref();
 function broadcast() {
   const p = presence();
   for (const s of io.sockets.sockets.values()) {
     const w = s.data.who; if (!w) continue;
     const v = viewFor(state, w, p);
     v.publicUrl = publicUrl;
+    v.build = build;
     if (w.role === 'admin') Object.assign(v, { pins: PINS, snapshots: snaps });
     s.emit('state', v);
   }
@@ -361,6 +367,11 @@ io.on('connection', socket => {
   });
 
 });
+
+// 실행 스크립트가 코드 수정으로 서버를 다시 켤 때: 기다리던 저장을 마치고 끈다 (윈도우는 신호 대신 메시지)
+const shutdown = () => { flushState(); process.exit(0); };
+process.on('message', m => { if (m === 'shutdown') shutdown(); });
+process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);
 
 server.listen(
 PORT, () => console.log(`오디세이아 서버: http://localhost:${PORT}`));

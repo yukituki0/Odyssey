@@ -374,3 +374,21 @@ test('조사: 받침에 맞게', () => {
   assert.equal(josa('명령 제출', '으로'), '명령 제출로');
   assert.equal(josa('Team7', '은는'), 'Team7는');
 });
+
+test('수도 침공은 한 라운드에 한 곳만 (같은 수도에 부대 2개는 괜찮음)', () => {
+  const s = setup(); s.phase = 'plan'; s.teams.t5.drachma = 20;
+  const a = give(s, 't5', 'cavalry'), b = give(s, 't5', 'cavalry');
+  // 한 번에 제출: 미케네·필로스 동시 → 막음
+  assert.throws(() => submitOrders(s, graph, 't5', [{ unitId: a, from: 'sparta', to: 'mycenae' }, { unitId: b, from: 'sparta', to: 'pylos' }]), /한 곳만/);
+  // 부대 하나씩: 먼저 미케네, 다음 필로스 → 막음
+  setOrder(s, graph, 't5', { unitId: a, from: 'sparta', to: 'mycenae' });
+  assert.throws(() => setOrder(s, graph, 't5', { unitId: b, from: 'sparta', to: 'pylos' }), /한 곳만/);
+  // 같은 수도에 2개는 괜찮음, 같은 부대의 목표를 다른 수도로 바꾸는 것도 괜찮음
+  setOrder(s, graph, 't5', { unitId: b, from: 'sparta', to: 'mycenae' });
+  clearOrder(s, 't5', b);
+  setOrder(s, graph, 't5', { unitId: a, from: 'sparta', to: 'pylos' });
+  assert.deepEqual(s.orders.t5.map(o => o.to), ['pylos']);
+  // 수도 하나 + 일반 땅은 괜찮음
+  setOrder(s, graph, 't5', { unitId: b, from: 'sparta', to: [...reachable(graph, 'sparta', 'cavalry')].find(x => graph.node[x].type === 'border') });
+  assert.equal(s.orders.t5.length, 2);
+});

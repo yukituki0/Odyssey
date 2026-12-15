@@ -349,8 +349,11 @@ export default function TeamPage({ state, send, onLogout }) {
     if (!picking.from) return origins
     const r = reachable(graph, picking.from, picking.type)
     if ((me.raidRestUntil ?? 0) >= state.round) for (const id of [...r]) if (graph.node[id].type === 'capital') r.delete(id) // 약탈 성공 다음 라운드는 수도 침공 쉬기
+    // 수도 침공은 한 라운드에 한 곳만: 다른 부대가 이미 수도로 가면 그 수도만 남김
+    const raidAt = Object.values(draft).find(o => o.unitId !== picking.unitId && graph.node[o.to]?.type === 'capital')?.to
+    if (raidAt) for (const id of [...r]) if (graph.node[id].type === 'capital' && id !== raidAt) r.delete(id)
     return r
-  }, [picking, origins, me.raidRestUntil, state.round])
+  }, [picking, origins, me.raidRestUntil, state.round, draft])
 
   const onPick = id => {
     if (!picking || !highlight?.has(id)) return

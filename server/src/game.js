@@ -10,7 +10,8 @@ const ownerOf = (s, nodeId) => s.regions[nodeId]?.owner ?? capitalOwner(s, nodeI
 
 // ───────── 명령 검사 ─────────
 // order: { unitId, from, to }   우리 땅으로 보내면 그 땅을 지키는 것
-export function validateOrder(s, graph, teamId, order) {
+// others: 이 나라의 다른 부대 명령 (한 라운드에 수도 침공은 한 곳만 검사용)
+export function validateOrder(s, graph, teamId, order, others = (s.orders[teamId] ?? []).filter(o => o.unitId !== order.unitId)) {
   const t = s.teams[teamId];
   const unit = t.units.find(u => u.id === order.unitId);
   if (!unit) throw new Error('이번 라운드에 모집한 부대가 아니오');
@@ -26,6 +27,8 @@ export function validateOrder(s, graph, teamId, order) {
     if (!capitalOwner(s, to)) throw new Error('주인 없는 수도요');
     if (t.drachma < RULES.capitalRaid.minDrachma) throw new Error(`수도 침공은 드라크마 ${RULES.capitalRaid.minDrachma}개 이상 있어야 하오`);
     if (raidResting(s, teamId)) throw new Error('지난 라운드에 수도를 털었으니 이번 라운드는 수도 침공을 쉬오');
+    // 한 라운드에 수도 두 곳 동시 침공 금지 (같은 수도에 부대 2개는 괜찮음)
+    if (others.some(o => o.to !== to && graph.node[o.to]?.type === 'capital')) throw new Error('수도 침공은 한 라운드에 한 곳만 할 수 있소');
   }
 }
 
@@ -39,7 +42,7 @@ export function submitOrders(s, graph, teamId, orders) {
   for (const o of orders) {
     if (used.has(o.unitId)) throw new Error('한 부대에 명령을 두 번 내릴 수 없소');
     used.add(o.unitId);
-    validateOrder(s, graph, teamId, o);
+    validateOrder(s, graph, teamId, o, orders.filter(x => x.unitId !== o.unitId));
   }
   s.orders[teamId] = orders.map(o => ({ unitId: o.unitId, from: o.from ?? null, to: o.to }));
 }

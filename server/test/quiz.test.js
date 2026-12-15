@@ -26,11 +26,18 @@ test('채점: 공백·전각·원문자 무시, 음수·소수 구분, 정답 �
   assert.equal(norm('1,000'), '1000');
 });
 
-test('출제: 같은 나라엔 같은 문제가 다시 안 나오고, 떨어지면 암산 자동 생성', () => {
-  setBank([{ id: 'q1', level: 'easy', kind: '상식', text: 'a', choices: [], answer: '1' }], { save: false });
+test('출제: 같은 나라엔 같은 문제가 다시 안 나오고, 다 받으면 다시 섞고, 그 난이도가 비면 암산', () => {
+  setBank([
+    { id: 'q1', level: 'easy', kind: '상식', text: 'a', choices: [], answer: '1' },
+    { id: 'q2', level: 'easy', kind: '상식', text: 'b', choices: [], answer: '2' },
+  ], { save: false });
   const t = {};
-  assert.equal(drawQuestion(t, 'easy').id, 'q1');
-  const g = drawQuestion(t, 'easy');
+  const first = drawQuestion(t, 'easy').id, second = drawQuestion(t, 'easy').id;
+  assert.deepEqual([first, second].sort(), ['q1', 'q2']);
+  const again = drawQuestion(t, 'easy');
+  assert.equal(again.kind, '상식');
+  assert.notEqual(again.id, second); // 방금 받은 문제는 바로 다시 안 나옴
+  const g = drawQuestion(t, 'hard');
   assert.equal(g.kind, '암산');
-  assert.ok(checkAnswer(g, String(eval(g.text.replace('×', '*').replace('−', '-')))));
+  assert.ok(checkAnswer(g, String(eval(g.text.replaceAll('×', '*').replaceAll('−', '-')))));
 });

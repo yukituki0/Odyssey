@@ -65,7 +65,7 @@ export function bankStats() {
   return { total: bank.length, ...c };
 }
 
-// 문제가 떨어지면 암산 문제를 자동으로 만든다 (난이도별 크기)
+// 그 난이도 문제가 은행에 없으면 암산 문제를 자동으로 만든다 (난이도별 크기)
 function generated(level) {
   const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   if (level === 'easy') { const a = r(12, 49), b = r(12, 49); return { text: `${a} + ${b} × 2`, answer: String(a + b * 2) }; }
@@ -74,12 +74,21 @@ function generated(level) {
 }
 
 // 팀이 이미 받은 문제는 다시 안 나온다. 같은 문제를 여러 나라가 받을 수는 있다.
+// 그 난이도 문제를 다 받았으면 받은 기록을 비우고 다시 섞는다 (방금 받은 문제는 바로 안 나오게).
+// 암산 자동 생성은 그 난이도 문제가 은행에 하나도 없을 때만.
 export function drawQuestion(team, level) {
-  const seen = (team.quizSeen ??= []);
-  const pool = bank.filter(q => q.level === level && !seen.includes(q.id));
-  if (!pool.length) {
+  let seen = (team.quizSeen ??= []);
+  const all = bank.filter(q => q.level === level);
+  if (!all.length) {
     const g = generated(level);
     return { id: `gen-${Date.now()}`, level, kind: '암산', text: g.text, choices: [], answer: g.answer };
+  }
+  let pool = all.filter(q => !seen.includes(q.id));
+  if (!pool.length) {
+    const ids = new Set(all.map(q => q.id));
+    const last = [...seen].reverse().find(id => ids.has(id));
+    seen = team.quizSeen = seen.filter(id => !ids.has(id));
+    pool = all.length > 1 ? all.filter(q => q.id !== last) : all;
   }
   const q = pool[Math.floor(Math.random() * pool.length)];
   seen.push(q.id);

@@ -88,7 +88,7 @@ export default function ScreenPage({ state, onLogout }) {
                   </li>
                 ))}
               </ul>
-              <p className="s-note">명성은 전쟁이 끝날 때 공개되오</p>
+              <p className="s-note">명성은 2차 게임 이후 발표되오</p>
               {Object.keys(state.rooms ?? {}).length > 0 && (
                 <div className="s-rooms"><h3>전장 교실</h3>
                   <ul>{Object.entries(state.rooms).filter(([id]) => NODE[id]).map(([id, r]) => <li key={id}><b>{NODE[id].name}</b><span>{r}</span></li>)}</ul>

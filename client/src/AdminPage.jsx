@@ -30,7 +30,7 @@ function Controls({ state, send, flash, onLogout }) {
   const [busy, setBusy] = useState(false)
   const next = async () => {
     if (busy) return
-    if (state.phase === 'settle' && state.round >= state.rounds && !confirm('게임을 끝내고 명성을 공개할까요?')) return
+    if (state.phase === 'settle' && state.round >= state.rounds && !confirm('게임을 끝낼까요? (명성·순위는 운영 본부에만 보이고, 화면엔 「게임 종료」만 뜹니다)')) return
     setBusy(true)
     // 보고 있던 단계를 같이 보내서, 두 번 눌러도 한 단계만 넘어가게
     flash(await send('admin:nextPhase', { from: state.phase, round: state.round }), '다음 단계로 넘어갔소')

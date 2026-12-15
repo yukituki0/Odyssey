@@ -5,6 +5,9 @@ import rawLayout from '../../shared/map-layout.json'
 import map from '../../shared/map.json'
 import { teamColor } from './theme.js'
 import { josa } from '../../shared/josa.js'
+import { createElement } from 'react'
+import GameMap from './GameMap.jsx'
+import { Flag } from './icons.jsx'
 
 const NODE = Object.fromEntries(map.nodes.map(n => [n.id, n]))
 
@@ -43,6 +46,63 @@ function events(frames, team) {
   })
 }
 
+// 화면에 쓰는 지도(GameMap)를 그대로 그려 라운드별 SVG로 넣는다. 새로 차지한 땅·약탈당한 수도는 강조 고리
+async function mapFrames(frames, teams) {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const pub = teams.map(t => ({ id: t.id, name: t.name, capitalId: t.capital }))
+  for (const t of teams) t.flag = renderToStaticMarkup(createElement(Flag, { capital: t.capital ?? t.id, color: t.color, size: 48 }))
+  frames.forEach((f, i) => {
+    const prev = frames[i - 1]
+    const hl = new Set()
+    if (prev) for (const [id, o] of Object.entries(f.regions)) if (o && prev.regions[id] !== o) hl.add(id)
+    for (const b of f.battles) if (b.kind === 'raid') hl.add(b.target)
+    const regions = Object.fromEntries(Object.entries(f.regions).map(([id, o]) => [id, { owner: o }]))
+    const html = renderToStaticMarkup(createElement(GameMap, { regions, teams: pub, highlight: hl }))
+    f.svg = html.slice(html.indexOf('<svg'), html.lastIndexOf('</svg>') + 6)
+  })
+}
+
+// 지도에 필요한 화면 CSS만 골라 담기 (지금 운영 본부 화면에 올라와 있는 규칙에서)
+function mapCss() {
+  const want = /(^|[\s,(])(:root|\.map\b|\.map-inner|\.node|\.lbl|\.ring-|\.t-title|\.t-label)/
+  const out = []
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules } catch { continue }
+    for (const r of rules) {
+      if (r.selectorText && want.test(r.selectorText)) out.push(r.cssText)
+      else if (r.type === CSSRule.KEYFRAMES_RULE && r.name === 'pulse') out.push(r.cssText)
+    }
+  }
+  return out.join('\n')
+}
+
+// 함렛 글꼴: 파일 안 글자에 필요한 조각(unicode-range)만 담아 인터넷 없이도 같은 글씨로
+async function fontCss(text) {
+  const cps = new Set([...text].map(ch => ch.codePointAt(0)))
+  const hit = range => range.split(',').some(p => {
+    const m = p.trim().replace(/^U\+/i, '').split('-')
+    if (m[0].includes('?')) { const lo = parseInt(m[0].replace(/\?/g, '0'), 16), hi = parseInt(m[0].replace(/\?/g, 'F'), 16); return [...cps].some(c => c >= lo && c <= hi) }
+    const lo = parseInt(m[0], 16), hi = m[1] ? parseInt(m[1], 16) : lo
+    for (const c of cps) if (c >= lo && c <= hi) return true
+    return false
+  })
+  const faces = []
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules } catch { continue }
+    for (const r of rules) if (r.type === CSSRule.FONT_FACE_RULE && /hahmlet/i.test(r.style.getPropertyValue('font-family'))) faces.push(r)
+  }
+  const out = await Promise.all(faces.map(async r => {
+    const range = r.style.getPropertyValue('unicode-range') || 'U+0-10FFFF'
+    if (!hit(range)) return ''
+    const url = /url\(["']?([^"')]+\.woff2)["']?\)/.exec(r.style.getPropertyValue('src'))?.[1]
+    if (!url) return ''
+    const blob = await (await fetch(new URL(url, r.parentStyleSheet?.href ?? location.href))).blob()
+    const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob) })
+    return `@font-face{font-family:'Hahmlet';font-style:normal;font-display:swap;font-weight:${r.style.getPropertyValue('font-weight') || 400};src:url(${data}) format('woff2');unicode-range:${range}}`
+  }))
+  return out.join('\n')
+}
+
 export async function downloadTimelapse(state, send) {
   const r = await send('admin:timelapse')
   if (!r?.ok) return r
@@ -51,13 +111,16 @@ export async function downloadTimelapse(state, send) {
   const teams = Object.values(state.full.teams).map(t => ({ id: t.id, name: t.name, color: teamColor(t.id), capital: t.capitalId, capitalName: t.capitalId ? NODE[t.capitalId].name : '' }))
   const team = id => teams.find(t => t.id === id)?.name ?? id
   events(frames, team)
+  await mapFrames(frames, teams)
   const data = {
     W: rawLayout.width, H: rawLayout.height, edges: rawLayout.edges.map(e => ({ d: e.d, route: e.route })),
     nodes: map.nodes.filter(n => rawLayout.nodes[n.id]).map(n => ({ id: n.id, name: n.name, type: n.type, ...rawLayout.nodes[n.id] })),
     teams, frames, mapImg: await mapImage(),
   }
   // </script> 가 데이터 안에 있어도 깨지지 않게
-  const html = player.replace('/*__DATA__*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'))
+  const json = JSON.stringify(data).replace(/</g, '\\u003c')
+  const fonts = await fontCss(player + JSON.stringify({ teams, ev: frames.map(f => f.events), svg: frames.map(f => f.svg.replace(/<[^>]+>/g, '')) }))
+  const html = player.replace('/*__MAPCSS__*/', () => mapCss() + '\n' + fonts).replace('/*__DATA__*/null', () => json)
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
   const d = new Date(), p = n => String(n).padStart(2, '0')

@@ -254,6 +254,7 @@ pre { font-size: 12px; overflow: auto; }
 
 .a-table th, .a-table td { white-space: normal; }
 .a-teams col.c-name { width: 150px; } .a-teams col.c-dev { width: 48px; } .a-teams col.c-dr { width: 56px; } .a-teams col.c-adj { width: 110px; }
+.a-teams col.c-fame { width: 150px; } .fame-cell b { font-size: 18px; color: var(--wine); } .fame-cell small { line-height: 1.35; }
 .a-teams td:nth-child(2) { white-space: nowrap; }
 .adj input { min-width: 0; }
 .mini { white-space: nowrap; } .a-teams th { white-space: nowrap; }

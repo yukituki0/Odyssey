@@ -65,13 +65,14 @@ function TeamsTab({ state, send, flash }) {
   const orders = F.orders ?? {}
   return (
     <table className="a-table a-teams">
-      <colgroup><col className="c-name" /><col className="c-dev" /><col className="c-dr" /><col className="c-adj" /><col /><col /><col /><col /></colgroup>
-      <thead><tr><th>팀</th><th>기기</th><th>드라크마</th><th>조정</th><th>이번 라운드 부대 · 명령</th><th>영토</th><th>신탁</th><th>기록</th></tr></thead>
+      <colgroup><col className="c-name" /><col className="c-dev" /><col className="c-dr" /><col className="c-adj" /><col className="c-fame" /><col /><col /><col /><col /></colgroup>
+      <thead><tr><th>팀</th><th>기기</th><th>드라크마</th><th>조정</th><th>명성</th><th>이번 라운드 부대 · 명령</th><th>영토</th><th>신탁</th><th>기록</th></tr></thead>
       <tbody>
         {Object.values(F.teams).map(t => {
           const owned = Object.entries(F.regions).filter(([, r]) => r.owner === t.id).map(([id]) => NODE[id].name)
           const ord = Object.fromEntries((orders[t.id] ?? []).map(o => [o.unitId, o]))
           const v = adj[t.id] ?? ''
+          const fm = state.fameNow?.[t.id]
           return (
             <tr key={t.id}>
               <td><span className="a-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={34} /></span><b>{t.name}</b><br /><small>{t.capitalId ? NODE[t.capitalId].name : '수도 없음'}</small></td>
@@ -83,6 +84,7 @@ function TeamsTab({ state, send, flash }) {
                   <button className="mini">적용</button>
                 </form>
               </td>
+              <td className="fame-cell">{fm ? <><b className="num">{fm.total}</b> <small>{fm.rank}위</small><br /><small>영토 {fm.territory} · 수도 {fm.capital} · 약탈 {fm.raid}<br />델포이 {fm.center} · 신탁 {fm.oracle} · 봉헌 {fm.offering}</small></> : '—'}</td>
               <td className="units-cell">
                 {t.units.length === 0 ? <small>—</small> : t.units.map(u => {
                   const o = ord[u.id]

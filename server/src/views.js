@@ -3,7 +3,10 @@
 
 import { ORACLE_CARDS } from '../../shared/rules.js';
 import { publicQuiz, bankStats } from './quiz.js';
-import { studyCap } from './game.js';
+import { studyCap, computeFame, buildGraph } from './game.js';
+import { map } from './state.js';
+
+const graph = buildGraph(map);
 
 const publicTeam = t => ({ id: t.id, name: t.name, capitalId: t.capitalId });
 
@@ -26,7 +29,8 @@ const common = s => ({
 export function viewFor(s, who, presence = {}) {
   switch (who.role) {
     case 'admin':
-      return { ...common(s), role: 'admin', full: s, presence, quizBank: bankStats() };
+      return { ...common(s), role: 'admin', full: s, presence, quizBank: bankStats(),
+        fameNow: computeFame(s, graph) }; // 운영 본부만: 지금 끝나면 받을 명성 (팀·공개 화면엔 안 보냄)
     case 'team': {
       const me = s.teams[who.teamId];
       return {

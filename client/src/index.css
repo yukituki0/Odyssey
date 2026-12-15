@@ -852,3 +852,10 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
 /* 실행 중 화면이 다시 빌드되면 뜨는 새로고침 안내 */
 #update-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; background: #2a1d12; color: #f4ead8; padding: 8px 10px 8px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: flex; gap: 10px; align-items: center; }
 #update-bar button { background: #c9a14a; color: #2a1d12; border: 0; border-radius: 999px; padding: 5px 12px; font-weight: 700; cursor: pointer; }
+
+/* 게임 종료 안내 (결과는 2차 게임 뒤 따로 발표) */
+.s-end { text-align: center; }
+.s-end h1 { font-size: 10vw; margin: 0 0 3vh; letter-spacing: .4vw; animation: pop-in .6s cubic-bezier(.2,.7,.2,1); }
+.s-end p { font-size: 4.2vw; font-weight: 900; margin: 0; color: var(--paper-light); }
+.t-end h2 { font-size: 44px; }
+.t-end p { font-size: 22px; font-weight: 800; margin: 6px 0 18px; }

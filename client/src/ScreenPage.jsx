@@ -105,22 +105,10 @@ export default function ScreenPage({ state, onLogout }) {
 
       <PhaseBanner splash={splash} hint={splash && PHASE_HINT[splash.phase]} />
 
-      {state.phase === 'ended' && state.fame && !splash && (
-        <div className="s-final">
-          <h1>신들이 기억할 이름</h1>
-          <ol>
-            {[...state.teams].sort((a, b) => state.fame[a.id].rank - state.fame[b.id].rank).map((t, i) => {
-              const f = state.fame[t.id]
-              return (
-                <li key={t.id} className={`r${f.rank}`} style={{ '--c': teamColor(t.id), '--d': `${(state.teams.length - 1 - i) * .7 + .6}s` }}>
-                  <span className="f-rank">{f.rank}</span><span className="f-flag"><Flag capital={t.capitalId} color={teamColor(t.id)} size={56} /></span>
-                  <span className="f-name">{t.name}</span>
-                  <span className="f-parts">영토 {f.territory} · 수도 {f.capital} · 약탈 {f.raid} · 델포이 {f.center} · 신탁 {f.oracle} · 봉헌 {f.offering}<br />동점 비교: 땅 {f.lands}곳 · 남은 돈 {f.drachma}</span>
-                  <span className="f-total">{f.total}</span>
-                </li>
-              )
-            })}
-          </ol>
+      {state.phase === 'ended' && !splash && (
+        <div className="s-final s-end">
+          <h1>게임 종료</h1>
+          <p>2차 게임 이후 결과가 나옵니다</p>
         </div>
       )}
     </div>

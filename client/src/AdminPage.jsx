@@ -49,7 +49,7 @@ function Controls({ state, send, flash, onLogout }) {
         <LogoutButton onLogout={onLogout} className="a-logout" />
         <button onClick={async () => flash(await send('admin:pause'), state.paused !== null ? '재개' : '일시정지')} disabled={!state.phaseEndsAt && state.paused === null}>{state.paused !== null ? '▶ 재개' : '⏸ 일시정지'}</button>
         {state.phase === 'ended'
-          ? <button className={state.full.fameRevealed ? '' : 'primary'} onClick={async () => { const on = !state.full.fameRevealed; if (on && !confirm('최종 순위를 팀 노트북과 공개 화면에 띄울까요?')) return; flash(await send('admin:revealFame', { on }), on ? '결과 공개' : '결과 숨김') }}>{state.full.fameRevealed ? '결과 다시 숨기기' : '🏆 결과 공개'}</button>
+          ? <button className="primary" onClick={() => downloadFameCsv(state)}>📥 결과 CSV 받기</button>
           : <button className="primary" onClick={next} disabled={busy}>{nextLabel} ▶</button>}
       </div>
       <form className="a-notice" onSubmit={async e => { e.preventDefault(); flash(await send('admin:notice', { text: notice }), notice ? '공지 게시' : '공지 내림'); setNotice('') }}>
@@ -58,6 +58,21 @@ function Controls({ state, send, flash, onLogout }) {
       </form>
     </header>
   )
+}
+
+// 명성 결과를 엑셀에서 열리는 CSV로 내려받기 (순위순)
+function downloadFameCsv(state) {
+  const fame = state.fameNow ?? {}
+  const teams = Object.values(state.full.teams).sort((a, b) => (fame[a.id]?.rank ?? 99) - (fame[b.id]?.rank ?? 99))
+  const head = ['순위', '나라', '수도', '명성 합계', '영토', '수도 보유', '수도 약탈', '델포이', '비밀 신탁', '신전 봉헌', '땅 개수', '약탈 횟수', '남은 드라크마']
+  const rows = teams.map(t => { const f = fame[t.id] ?? {}; return [f.rank, t.name, t.capitalId ? NODE[t.capitalId].name : '', f.total, f.territory, f.capital, f.raid, f.center, f.oracle, f.offering, f.lands, t.stats.raids, t.drachma] })
+  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
+  const csv = '\uFEFF' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const d = new Date(), p = n => String(n).padStart(2, '0')
+  a.download = `오디세이아-결과-${d.getMonth() + 1}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 function TeamsTab({ state, send, flash }) {

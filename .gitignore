@@ -1,0 +1,11 @@
+node_modules/
+tools/render.html
+server/data/
+server/pins.json
+client/dist/
+tools/render-base.html
+__pycache__/
+server/questions.csv
+
+# 정답이 들어간 인쇄물 (스핑크스 문제지 등). 공개 저장소에 올리지 않음
+private/

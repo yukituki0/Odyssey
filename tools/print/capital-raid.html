@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- 수도 탈환 게임(스무고개) 인쇄물: 1쪽 진행 카드(수도마다 1장), 2쪽 기록지(약탈전마다 1장)
+     PDF 만들기: chrome --headless --no-pdf-header-footer --print-to-pdf=docs/print/capital-raid-20q.pdf tools/print/capital-raid.html -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>수도 탈환 게임 (스무고개)</title>
+<link rel="stylesheet" href="../../client/node_modules/@fontsource/hahmlet/700.css">
+<style>
+  @page { size: A4; margin: 12mm 13mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #2a1d12; font-size: 10.5pt; line-height: 1.45; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-family: 'Hahmlet', serif; font-size: 22pt; margin: 0 0 1mm; letter-spacing: -.3pt; }
+  h1 small { font-size: 11pt; font-weight: 400; color: #7b2d26; margin-left: 2mm; }
+  h2 { font-family: 'Hahmlet', serif; font-size: 12.5pt; margin: 4mm 0 1.5mm; padding-bottom: .8mm; border-bottom: 1.4pt solid #7b2d26; color: #7b2d26; }
+  .lead { margin: 0 0 2mm; color: #5a4632; }
+  ol, ul { margin: 0; padding-left: 5.5mm; }
+  li { margin: .6mm 0; }
+  b { color: #7b2d26; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: .8pt solid #6b5a46; padding: 1.2mm 1.6mm; vertical-align: middle; }
+  th { background: #efe4cf; font-weight: 700; }
+  .dist td, .dist th { text-align: center; padding: 1mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .box { border: 1pt solid #6b5a46; border-radius: 2mm; padding: 2mm 3mm; background: #fbf6ec; }
+  .turn { display: flex; gap: 2mm; align-items: center; justify-content: center; flex-wrap: wrap; margin: 1mm 0 0; font-weight: 700; }
+  .turn span { border: 1pt solid #7b2d26; border-radius: 1.5mm; padding: .8mm 2.2mm; background: #fff; }
+  .turn i { font-style: normal; color: #7b2d26; }
+  .note { font-size: 9pt; color: #5a4632; }
+  /* 기록지 */
+  .line { display: inline-block; border-bottom: .8pt solid #2a1d12; min-width: 26mm; height: 5mm; vertical-align: bottom; }
+  .chk { display: inline-block; width: 3.6mm; height: 3.6mm; border: .9pt solid #2a1d12; vertical-align: -.5mm; margin-right: 1mm; border-radius: .6mm; }
+  .head { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 2mm 4mm; margin: 2mm 0; }
+  .tickets td.n { width: 8mm; text-align: center; font-weight: 700; }
+  .tickets td.name { width: 24mm; }
+  .tickets td.cnt { width: 14mm; text-align: center; }
+  .tickets td.out { width: 14mm; text-align: center; }
+  .dots { display: flex; gap: 1mm; }
+  .dots i { width: 4.2mm; height: 4.2mm; border: .8pt solid #6b5a46; border-radius: 50%; display: inline-block; }
+  .turns td { height: 6.3mm; padding: .6mm 1.4mm; font-size: 9pt; }
+  .turns td.k { width: 7mm; text-align: center; color: #6b5a46; }
+  .turns td.t { width: 14mm; }
+  .turns td.a { width: 27mm; font-size: 8pt; color: #5a4632; white-space: nowrap; text-align: center; }
+  .turns { align-self: start; }
+  th { white-space: nowrap; }
+  .result td { height: 8mm; }
+</style>
+</head>
+<body>
+
+<!-- ───────── 1쪽: 진행 카드 (수도 담당) ───────── -->
+<section class="page">
+  <h1>수도 탈환 게임 <small>스무고개 · 수도 담당 진행 카드</small></h1>
+  <p class="lead">남의 수도로 쳐들어오면, 그 수도 자리에서 털린 나라(수비)와 쳐들어온 나라들이 한 판 합니다. 수비 팀이 생각한 제시어를 침공 팀들이 예/아니오 질문으로 먼저 맞히면 침공 성공입니다.</p>
+
+  <h2>1. 준비 (1분)</h2>
+  <ol>
+    <li><b>주제</b>는 학생회가 그 자리에서 하나 줍니다: <b>수과학 개념 · 영화 · 연예인 · 음식 · 나라</b> (5개 중 하나).</li>
+    <li><b>수비 팀</b>이 그 주제로 제시어를 하나 정해 기록지에 적고 수도 담당에게만 보여 줍니다.<br>
+      수도 담당은 <b>“모두 아는 것”인지 확인하고 승인</b>합니다. 너무 어렵거나 애매하면(잘 모르는 인물·작품, 여러 뜻이 되는 말) 다시 정하게 합니다.</li>
+    <li><b>질문권</b>을 나눕니다. 합계는 언제나 20개이고, 많이 받는 자리는 <b>가위바위보</b>로 정합니다.</li>
+  </ol>
+  <table class="dist" style="margin-top:1.5mm">
+    <tr><th>침공 나라 수</th><th>1나라</th><th>2나라</th><th>3나라</th><th>4나라</th><th>5나라</th><th>6나라</th></tr>
+    <tr><th>나라별 질문권</th><td>20</td><td>10 · 10</td><td>7 · 7 · 6</td><td>5 · 5 · 5 · 5</td><td>4 · 4 · 4 · 4 · 4</td><td>4 · 4 · 3 · 3 · 3 · 3</td></tr>
+  </table>
+  <ol start="4" style="margin-top:1.5mm">
+    <li>질문하는 <b>순서</b>도 가위바위보로 정해 기록지에 적습니다. 이 순서대로 돌아갑니다.</li>
+  </ol>
+
+  <h2>2. 한 턴</h2>
+  <div class="turn"><span>질문 <i>15초</i></span>→<span>수비 팀 대답 (예 / 아니오)</span>→<span>모두 정답 발언 <i>5초</i></span>→<span>다음 나라</span></div>
+  <ul style="margin-top:2mm">
+    <li>차례인 나라는 <b>15초 안에</b> 예/아니오로 답할 수 있는 질문을 하나 합니다. 질문하면 질문권 1개를 씁니다.</li>
+    <li>15초 안에 질문을 못 하면 질문권 1개를 쓴 것으로 하고 다음 나라로 넘어갑니다.</li>
+    <li>대답이 나오면 <b>5초 동안 모든 침공 나라</b>가 정답을 외칠 수 있습니다. 수도 담당이 <b>가장 먼저 들은 나라</b>의 답만 받습니다.</li>
+    <li>차례인 나라는 질문 대신 <b>바로 정답을 말해도</b> 됩니다.</li>
+  </ul>
+
+  <h2>3. 정답 · 오답</h2>
+  <div class="grid2">
+    <div class="box"><b>정답</b> → 그 자리에서 게임 끝.<br>맞힌 나라가 <b>침공 성공</b>입니다.</div>
+    <div class="box"><b>오답</b> → 그 나라의 질문권 1개를 뺍니다.<br>(5초 발언이든, 질문 대신 말한 것이든 같음)</div>
+  </div>
+  <ul style="margin-top:2mm">
+    <li><b>질문권이 0개가 된 나라는 탈락</b>입니다. 더는 질문도, 정답 발언도 못 합니다. 차례가 오면 건너뜁니다.</li>
+    <li>모든 침공 나라가 탈락하거나 질문권을 다 쓰면, 아무도 못 맞힌 것이므로 <b>방어 성공</b>입니다.</li>
+  </ul>
+
+  <h2>4. 결과를 폰에 넣기 (운영진 화면 · 1등부터 차례로 누르기)</h2>
+  <table>
+    <tr><th style="width:30mm">침공 성공</th><td><b>맞힌 나라</b> → <b>수비 나라</b> → 나머지 침공 나라 (순서 상관없음)</td></tr>
+    <tr><th>방어 성공</th><td><b>수비 나라</b> → 침공 나라 전부 (순서 상관없음)</td></tr>
+  </table>
+  <p class="note" style="margin:1.5mm 0 0">못 맞힌 침공 나라는 반드시 수비 나라보다 아래입니다. 돈·명성 계산은 프로그램이 합니다 (성공: 수비 나라에게서 드라크마 3 · 명성 +2 / 실패: 수비 나라에게 드라크마 3 / 다 막으면 수비 나라가 쳐들어온 나라 수만큼 더).</p>
+
+  <h2>5. 시간</h2>
+  <p style="margin:0">한 턴은 질문 15초 + 대답 + 정답 발언 5초로 약 25초입니다. 20턴을 다 해도 <b>9분 정도</b>라 전투 단계 10분 안에 끝납니다. 질문이 길어지면 “시간!”을 외쳐 끊어 주세요.</p>
+</section>
+
+<!-- ───────── 2쪽: 기록지 (약탈전마다 1장) ───────── -->
+<section class="page">
+  <h1>수도 탈환 게임 기록지 <small>약탈전마다 1장 · 수도 담당이 들고 있기 (제시어가 보이지 않게)</small></h1>
+  <div class="head">
+    <div><span class="line" style="min-width:12mm"></span> 라운드</div>
+    <div>수도 <span class="line"></span></div>
+    <div style="grid-column: span 2">수비 나라 <span class="line" style="min-width:40mm"></span></div>
+  </div>
+  <div class="box" style="margin-bottom:2mm">
+    <div>주제 (학생회): &nbsp;<span class="chk"></span>수과학 개념 &nbsp;<span class="chk"></span>영화 &nbsp;<span class="chk"></span>연예인 &nbsp;<span class="chk"></span>음식 &nbsp;<span class="chk"></span>나라</div>
+    <div style="margin-top:2mm">제시어 (수비 나라가 적기): <span class="line" style="min-width:70mm"></span> &nbsp; <span class="chk"></span>수도 담당 승인</div>
+  </div>
+
+  <h2>질문권 · 질문 순서 <span class="note" style="font-weight:400">(쓸 때마다 ○에 ×, 오답도 ×. 다 쓰면 탈락)</span></h2>
+  <table class="tickets">
+    <tr><th>순서</th><th>나라</th><th>질문권</th><th>질문권 지우기</th><th>탈락</th></tr>
+    <tr><td class="n">1</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+    <tr><td class="n">2</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+    <tr><td class="n">3</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+    <tr><td class="n">4</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+    <tr><td class="n">5</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+    <tr><td class="n">6</td><td class="name"></td><td class="cnt"></td><td><div class="dots"><i></i><i></i><i></i><i></i></div></td><td class="out"><span class="chk"></span></td></tr>
+  </table>
+  <p class="note" style="margin:1mm 0 0">○ 개수는 가장 많이 받을 때 기준입니다 (1나라 20 · 2나라 10 · 3나라 7 · 4나라 5 · 5~6나라 4). 받은 질문권보다 많은 ○는 미리 빗금 쳐 두세요.</p>
+
+  <h2>턴 기록 <span class="note" style="font-weight:400">(질문 또는 정답 시도, 대답·결과)</span></h2>
+  <div class="grid2">
+    <table class="turns">
+      <tr><th>#</th><th>나라</th><th>질문 / 정답 시도</th><th>결과</th></tr>
+      <tr><td class="k">1</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">2</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">3</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">4</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">5</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">6</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">7</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">8</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">9</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">10</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">11</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">12</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">13</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+    </table>
+    <table class="turns">
+      <tr><th>#</th><th>나라</th><th>질문 / 정답 시도</th><th>결과</th></tr>
+      <tr><td class="k">14</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">15</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">16</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">17</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">18</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">19</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k">20</td><td class="t"></td><td></td><td class="a">예 · 아니오 · 오답</td></tr>
+      <tr><td class="k" colspan="4" style="text-align:left;color:#7b2d26;font-weight:700">5초 정답 발언 오답 (나라 · 낸 답)</td></tr>
+      <tr><td class="k"></td><td class="t"></td><td></td><td class="a">질문권 −1</td></tr>
+      <tr><td class="k"></td><td class="t"></td><td></td><td class="a">질문권 −1</td></tr>
+      <tr><td class="k"></td><td class="t"></td><td></td><td class="a">질문권 −1</td></tr>
+      <tr><td class="k"></td><td class="t"></td><td></td><td class="a">질문권 −1</td></tr>
+      <tr><td class="k"></td><td class="t"></td><td></td><td class="a">질문권 −1</td></tr>
+    </table>
+  </div>
+
+  <h2>결과</h2>
+  <table class="result">
+    <tr><td style="width:50%"><span class="chk"></span><b>침공 성공</b> — 맞힌 나라 <span class="line" style="min-width:30mm"></span></td>
+        <td><span class="chk"></span><b>방어 성공</b> — 아무도 못 맞힘</td></tr>
+    <tr><td colspan="2">폰에 넣은 순위: 1등 <span class="line" style="min-width:18mm"></span> 2등 <span class="line" style="min-width:18mm"></span> 3등 <span class="line" style="min-width:18mm"></span> 그 아래 <span class="line" style="min-width:30mm"></span> &nbsp; <span class="chk"></span>입력 완료</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

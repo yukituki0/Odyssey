@@ -180,7 +180,8 @@ io.on('connection', socket => {
     addLog(state, 'admin', 'setGame', { battleId, arena: b.arena, game: g });
   });
   on('admin:dealOracles', ['admin'], () => {
-    if (state.phase !== 'lobby') throw new Error('게임 시작 전에만 나눠줄 수 있소');
+    // 시작 전에는 몇 번이든 다시 섞을 수 있고, 시작 뒤에는 아직 아무도 못 받았을 때 한 번만
+    if (state.phase !== 'lobby' && Object.values(state.teams).some(t => t.oracleId)) throw new Error('게임이 시작된 뒤에는 다시 섞을 수 없소');
     dealOracles(state, ORACLE_CARDS);
     addLog(state, 'admin', 'dealOracles', {});
   });

@@ -250,8 +250,8 @@ function SetupTab({ state, send, flash }) {
 
       <section>
         <h3>비밀 신탁</h3>
-        <button className="mini" disabled={state.phase !== 'lobby'} onClick={async () => flash(await send('admin:dealOracles'), '신탁 카드 배분')}>무작위로 나눠주기</button>
-        <small> 게임 시작 전에만 · 다시 누르면 새로 섞이오</small>
+        <button className="mini" disabled={state.phase !== 'lobby' && Object.values(F.teams).some(t => t.oracleId)} onClick={async () => flash(await send('admin:dealOracles'), '신탁 카드 배분')}>무작위로 나눠주기</button>
+        <small> 시작 전에는 다시 누르면 새로 섞이오 · 시작 뒤에는 아직 안 나눠줬을 때 한 번만</small>
       </section>
 
       <MinigameSetup {...{ state, send, flash }} />

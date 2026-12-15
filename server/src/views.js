@@ -20,6 +20,7 @@ const common = s => ({
   fame: s.phase === 'ended' ? s.fame : null,
   teams: Object.values(s.teams).map(publicTeam),
   notice: s.notice ?? null, // 운영진 공지 (공개 화면·팀 화면 상단)
+  rooms: s.config.rooms ?? {}, // 땅·수도별 미니게임 교실 (공개)
 });
 
 export function viewFor(s, who, presence = {}) {

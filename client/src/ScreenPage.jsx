@@ -61,6 +61,7 @@ export default function ScreenPage({ state, onLogout }) {
                     <div key={b.id} className={`s-battle ${b.status} ${fresh.has(b.id) ? 'fresh' : ''}`}>
                       <div className="s-b-head"><b>{NODE[b.target].name}</b><span>{KIND[b.kind]}</span>{b.status === 'done' ? <em className="stamp">완료</em> : <em className="wait">대기</em>}</div>
                       {b.game && <div className="s-b-game">{b.game}</div>}
+                      {state.rooms?.[b.target] && b.status !== 'done' && <div className="s-b-room">📍 {state.rooms[b.target]}</div>}
                       <div className="s-b-teams">
                         {b.kind === 'raid' && <><TeamChip team={team(b.defender)} /><span className="vs">수비</span></>}
                         {(b.ranking ?? b.teams).filter(id => id !== b.defender).map((id, i) => <TeamChip key={id} team={team(id)} rank={b.ranking ? b.ranking.indexOf(id) + 1 : null} />)}
@@ -88,6 +89,11 @@ export default function ScreenPage({ state, onLogout }) {
                 ))}
               </ul>
               <p className="s-note">명성은 전쟁이 끝날 때 공개되오</p>
+              {Object.keys(state.rooms ?? {}).length > 0 && (
+                <div className="s-rooms"><h3>전장 교실</h3>
+                  <ul>{Object.entries(state.rooms).filter(([id]) => NODE[id]).map(([id, r]) => <li key={id}><b>{NODE[id].name}</b><span>{r}</span></li>)}</ul>
+                </div>
+              )}
               {state.phase === 'lobby' ? <JoinQR url={state.publicUrl} size={260} label="각 나라 지휘소로 들어오시오" />
                 : state.publicUrl && <p className="s-url">접속 주소 · {state.publicUrl.replace(/^https?:\/\//, '')}/team</p>}
             </section>

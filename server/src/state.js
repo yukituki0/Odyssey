@@ -8,8 +8,20 @@ const DATA = new URL('../data/', import.meta.url);
 const FILE = new URL('state.json', DATA);
 
 export const map = MAP;
-// 수도 약탈전은 모두 스무고개, 수도마다 후보 주제만 다름 (인쇄물: 공격 질문지·기록지)
-const TWENTY_Q = { phthia: '동물', troy: '음식', knossos: '물건·기계', mycenae: '직업', sparta: '스포츠', pylos: '장소', ithaca: '그리스 신화' };
+// 수도 약탈전은 7곳 모두 '수도 탈환 게임'(스무고개). 주제는 그때마다 학생회가 줌 (인쇄물: docs/print/capital-raid-20q.pdf)
+export const RAID_GAME = '수도 탈환 게임 (스무고개)';
+// 예전 기본값 (수도마다 주제가 고정이던 때) → 새 이름으로 바꿈
+const OLD_RAID_GAMES = ['동물', '음식', '물건·기계', '직업', '스포츠', '장소', '그리스 신화'].map(t => `스무고개 (${t})`);
+// 저장본에 수도 미니게임 칸이 없거나 예전 기본값이면 채운다 (운영진이 직접 넣은 이름은 그대로)
+export function withDefaults(s) {
+  const m = (s.config.minigames ??= {});
+  for (const n of MAP.nodes) {
+    if (n.type !== 'capital') continue;
+    if (!m[n.id]?.length) m[n.id] = [RAID_GAME];
+    else m[n.id] = m[n.id].map(g => (OLD_RAID_GAMES.includes(g) ? RAID_GAME : g));
+  }
+  return s;
+}
 
 export function createState() {
   const teams = {};
@@ -29,7 +41,7 @@ export function createState() {
 
   return {
     version: 1,
-    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })), minigames: Object.fromEntries(Object.entries(TWENTY_Q).map(([id, theme]) => [id, [`스무고개 (${theme})`]])) },
+    config: { rounds: RULES.rounds, phases: RULES.phases.map(p => ({ ...p })), minigames: Object.fromEntries(MAP.nodes.filter(n => n.type === 'capital').map(n => [n.id, [RAID_GAME]])) },
     round: 0, // 0 = 시작 전
     phase: 'lobby', // lobby | plan | orders | reveal | battle | settle | ended
     phaseEndsAt: null, // 타이머 종료 시각(ms)
@@ -46,7 +58,7 @@ export function loadState() {
   let text;
   try { text = fs.readFileSync(FILE, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return createState(); throw e; }
   // 파일이 있는데 못 읽으면 새 게임으로 덮어쓰지 않고 멈춘다 (백업 data/snapshots/ 에서 되살리기)
-  try { return JSON.parse(text); } catch (e) { throw new Error(`state.json을 읽지 못했소 (${e.message}). data/snapshots/ 의 백업으로 바꾼 뒤 다시 켜시오`); }
+  try { return withDefaults(JSON.parse(text)); } catch (e) { throw new Error(`state.json을 읽지 못했소 (${e.message}). data/snapshots/ 의 백업으로 바꾼 뒤 다시 켜시오`); }
 }
 
 let timer = null, latest = null, firstAt = 0;

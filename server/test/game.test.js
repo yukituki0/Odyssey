@@ -392,3 +392,17 @@ test('수도 침공은 한 라운드에 한 곳만 (같은 수도에 부대 2개
   setOrder(s, graph, 't5', { unitId: b, from: 'sparta', to: [...reachable(graph, 'sparta', 'cavalry')].find(x => graph.node[x].type === 'border') });
   assert.equal(s.orders.t5.length, 2);
 });
+
+test('수도 미니게임: 7곳 모두 수도 탈환 게임, 예전 저장본도 채우거나 새 이름으로', async () => {
+  const { withDefaults, RAID_GAME } = await import('../src/state.js');
+  const s = createState();
+  for (const c of CAPS) assert.deepEqual(s.config.minigames[c], [RAID_GAME]);
+  const old = { config: { minigames: { phthia: ['스무고개 (동물)'], troy: ['우리가 정한 게임'], thrace: ['땅 게임'] } } };
+  withDefaults(old);
+  assert.deepEqual(old.config.minigames.phthia, [RAID_GAME]); // 예전 기본값 → 새 이름
+  assert.deepEqual(old.config.minigames.troy, ['우리가 정한 게임']); // 운영진이 넣은 것은 그대로
+  assert.deepEqual(old.config.minigames.ithaca, [RAID_GAME]); // 없던 칸 채움
+  assert.deepEqual(old.config.minigames.thrace, ['땅 게임']);
+  const none = withDefaults({ config: {} }); // 미니게임 칸 자체가 없던 저장본
+  assert.equal(Object.keys(none.config.minigames).length, 7);
+});

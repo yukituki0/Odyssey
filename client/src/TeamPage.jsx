@@ -364,6 +364,17 @@ export default function TeamPage({ state, send, onLogout }) {
 
   const arrows = Object.values(draft).filter(o => o.from).map(o => ({ from: o.from, to: o.to, color: teamColor(me.id) }))
   const myBattles = (state.battles ?? []).filter(b => b.teams.includes(me.id) || b.defender === me.id)
+  // 우리가 싸울 곳의 교실이 바뀌면 알림 (처음 받을 때는 조용히)
+  const roomOf = b => (b.kind === 'multi' || b.kind === 'raid') && b.status !== 'done' ? state.rooms?.[b.target] : null
+  const roomKey = myBattles.map(b => `${b.target}:${roomOf(b) ?? ''}`).join('|')
+  const lastRooms = useRef(null)
+  useEffect(() => {
+    const prev = lastRooms.current; lastRooms.current = roomKey
+    if (prev === null) return
+    const before = Object.fromEntries(prev.split('|').filter(Boolean).map(x => x.split(':')))
+    const changed = myBattles.find(b => roomOf(b) && b.target in before && before[b.target] !== roomOf(b))
+    if (changed) { sfx('reveal'); setToast({ ok: true, text: `📍 ${NODE[changed.target].name} 장소: ${roomOf(changed)}` }); setTimeout(() => setToast(null), 6000) }
+  }, [roomKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useNewlyDone(myBattles, ids => {
     const b = myBattles.find(x => x.id === ids[0])
     if (!b || b.kind === 'cancel') return
@@ -383,7 +394,7 @@ export default function TeamPage({ state, send, onLogout }) {
           {myBattles.length > 0 && (
             <div className="battle-list">
               <h4>이번 라운드 전투</h4>
-              {myBattles.map(b => <div key={b.id} className={`battle ${b.status} ${b.status === 'done' && b.winner === me.id ? 'won' : ''}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? (b.solo ? `무혈 점령 · 출전 인원 복귀, 문제 풀이 상한 +${RULES.soloQuizCap}` : '무혈 점령') : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}</div>)}
+              {myBattles.map(b => <div key={b.id} className={`battle ${b.status} ${b.status === 'done' && b.winner === me.id ? 'won' : ''}`}><b>{NODE[b.target].name}</b> {b.kind === 'raid' ? '수도 침공' : b.kind === 'quiz' ? '단독 진입 · 문제' : b.kind === 'auto' ? (b.solo ? `무혈 점령 · 출전 인원 복귀, 문제 풀이 상한 +${RULES.soloQuizCap}` : '무혈 점령') : b.kind === 'cancel' ? '침공 취소 (드라크마 부족)' : '다팀전'} · {b.status === 'done' ? (b.winner === me.id ? '승리' : '종료') : '대기'}{roomOf(b) && <span className="room"> · 📍 {roomOf(b)}</span>}</div>)}
             </div>
           )}
         </section>

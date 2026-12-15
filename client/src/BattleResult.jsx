@@ -9,7 +9,7 @@ const KIND = { multi: '다팀전', quiz: '단독 진입 · 문제', raid: '수�
 const ARENA = { plain: '평야', mountain: '산', island: '섬', capital: '수도' }
 
 // games: 운영진 화면에서만 넘김 → 미니게임을 바꿀 수 있는 목록
-export default function BattleResult({ battle: b, teams, send, flash, event = 'battle:result', games, onGame }) {
+export default function BattleResult({ battle: b, teams, send, flash, event = 'battle:result', games, onGame, room }) {
   const [rank, setRank] = useState([])
   const name = id => teams.find(t => t.id === id)?.name ?? id
   const all = b.kind === 'raid' ? [b.defender, ...b.teams] : b.teams
@@ -26,6 +26,7 @@ export default function BattleResult({ battle: b, teams, send, flash, event = 'b
         <span className="br-kind">{ARENA[b.arena]} · {KIND[b.kind]}</span>
         {b.status === 'done' && <span className="br-done">완료</span>}
       </div>
+      {room && <div className="br-room">📍 {room}</div>}
 
       {(b.game || games) && (
         <div className="br-game">

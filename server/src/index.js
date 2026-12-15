@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
-import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot } from './state.js';
+import { loadState, saveState, addLog, map, createState, snapshot, listSnapshots, readSnapshot, withDefaults } from './state.js';
 import { viewFor } from './views.js';
 import { loadBank, setBank, bankStats, questionsFromCsv, drawQuestion, checkAnswer } from './quiz.js';
 import { RULES, ORACLE_CARDS } from '../../shared/rules.js';
@@ -148,6 +148,14 @@ io.on('connection', socket => {
     (state.config.minigames ??= {})[arena] = (list ?? []).map(x => String(x).trim()).filter(Boolean).slice(0, 50);
     addLog(state, 'admin', 'setMinigames', { arena, n: state.config.minigames[arena].length });
   });
+  // 땅·수도마다 미니게임을 하는 교실(장소). 바꾸면 모든 화면에 바로 뜬다 (비우면 지움)
+  on('admin:setRoom', ['admin'], ({ place, room }) => {
+    if (!graph.node[place]) throw new Error('없는 땅이오');
+    const r = String(room ?? '').trim().slice(0, 30);
+    const rooms = (state.config.rooms ??= {});
+    if (r) rooms[place] = r; else delete rooms[place];
+    addLog(state, 'admin', 'setRoom', { place, room: r });
+  });
   on('admin:setGame', ['admin'], ({ battleId, game }) => {
     const b = (state.battles ?? []).find(x => x.id === battleId); if (!b) throw new Error('없는 전투요');
     const g = String(game ?? '').slice(0, 40) || null; // 땅마다 게임이 따로라 그 전투만 바꾼다
@@ -179,7 +187,7 @@ io.on('connection', socket => {
   on('admin:restore', ['admin'], ({ id }) => {
     const s = readSnapshot(id);
     addLog(s, 'admin', 'restore', { id });
-    state = s;
+    state = withDefaults(s);
     if (state.phaseEndsAt) state.phaseEndsAt = Date.now() + 60 * 1000; // 시계는 1분으로 다시
   });
   on('admin:restoreJson', ['admin'], ({ json }) => {
@@ -189,7 +197,7 @@ io.on('connection', socket => {
       && Object.values(s.teams).every(t => t && Number.isFinite(t.drachma) && t.stats && Array.isArray(t.units ?? []));
     if (!okShape) throw new Error('오디세이아 백업 파일이 아니오');
     addLog(s, 'admin', 'restoreJson', {});
-    state = s;
+    state = withDefaults(s);
     if (state.phaseEndsAt) state.phaseEndsAt = Date.now() + 60 * 1000; // 시계는 1분으로 다시 (운영진이 일시정지·조정)
   });
   on('admin:reset', ['admin'], ({ confirm }) => {

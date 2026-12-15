@@ -50,7 +50,7 @@ export default function StaffPage({ state, send, onLogout }) {
           <h3 className="m-h">이 자리에서 판정할 전투</h3>
           {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
           {!mine.length ? <p className="m-empty">없소. 이 나라 수도가 공격받으면 수도 약탈전이 여기 뜨오.</p>
-            : mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} />)}
+            : mine.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={staffSend} flash={flash} room={state.rooms?.[b.target]} />)}
         </section>
 
         <section className="m-sec">

@@ -100,16 +100,45 @@ function TeamsTab({ state, send, flash }) {
   )
 }
 
+// 땅·수도마다 미니게임 교실. 바꾸면 팀·전장·공개 화면에 바로 뜨고, 그 땅에서 싸우는 팀에게 알림
+function RoomSetup({ state, send, flash }) {
+  const rooms = state.rooms ?? {}
+  const [text, setText] = useState({})
+  const battleAt = new Set((state.full.battles ?? []).filter(b => b.kind === 'multi' || b.kind === 'raid').map(b => b.target))
+  const save = async (id, name) => {
+    const v = text[id]; if (v === undefined || v.trim() === (rooms[id] ?? '')) return
+    flash(await send('admin:setRoom', { place: id, room: v }), v.trim() ? `${name} → ${v.trim()}` : `${name} 교실 지움`)
+    setText(t => { const n = { ...t }; delete n[id]; return n })
+  }
+  return (
+    <section className="rooms">
+      <h3>교실 안내 <small>땅·수도마다 미니게임 하는 곳 · 바꾸면 모든 화면에 바로 뜨오 (Enter 또는 칸 밖을 누르면 저장)</small></h3>
+      <div className="room-grid">
+        {GAME_SLOTS.map(([id, name, t]) => (
+          <label key={id} className={battleAt.has(id) ? 'live' : ''}>
+            <span>{name} <small>{t}{battleAt.has(id) ? ' · 이번 전투' : ''}</small></span>
+            <input value={text[id] ?? rooms[id] ?? ''} placeholder="교실" maxLength={30}
+              onChange={e => setText(x => ({ ...x, [id]: e.target.value }))}
+              onBlur={() => save(id, name)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+          </label>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function BattlesTab({ state, send, flash }) {
   const battles = state.full.battles ?? []
-  if (!battles.length) return <p className="note">전투는 ③ 공개 때 자동으로 정해지오.</p>
   const left = battles.filter(b => b.status !== 'done').length
   return (
     <>
+      <RoomSetup state={state} send={send} flash={flash} />
+      {!battles.length ? <p className="note">전투는 ③ 공개 때 자동으로 정해지오.</p> : <>
       <p className="note">{left ? `결과가 안 들어간 전투 ${left}개 · 모두 들어가야 정산으로 넘어가오` : '모든 전투 결과가 들어갔소'}{state.phase !== 'battle' ? ' · 결과는 전투 때만 넣을 수 있소' : ''}</p>
-      <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash}
+      <div className="br-grid">{battles.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} room={state.rooms?.[b.target]}
         games={b.kind === 'multi' || b.kind === 'raid' ? (state.full.config.minigames?.[b.kind === 'raid' && !state.full.config.minigames?.[b.target]?.length ? 'capital' : b.target] ?? []) : undefined}
         onGame={async (battleId, game) => flash(await send('admin:setGame', { battleId, game }), '미니게임을 바꿨소')} />)}</div>
+      </>}
     </>
   )
 }

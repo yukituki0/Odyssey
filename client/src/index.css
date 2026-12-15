@@ -829,3 +829,21 @@ body:has(.login) .card.login { animation: login-in .55s cubic-bezier(.2, .8, .3,
 .gq-small { font-size: 18px; color: var(--ink-soft); margin-top: 4px; }
 .gq-arrow { flex: none; }
 .note.err { color: var(--err); font-weight: 700; }
+
+/* 교실 안내 */
+.br-room { margin: 4px 0 2px; font-weight: 700; color: var(--wine); font-size: 17px; }
+.mobile .br-room { font-size: 21px; }
+.s-b-room { font-size: 16px; font-weight: 700; color: var(--leather); margin: 0 0 4px; }
+.battle-list .battle .room { font-weight: 700; color: var(--wine); }
+.rooms { margin-bottom: 18px; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; }
+.room-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.room-grid label small { color: var(--ink-soft); font-weight: 400; }
+.room-grid label.live span { color: var(--wine); font-weight: 700; }
+.room-grid input { padding: 6px 8px; font: inherit; font-size: 14px; border: 1px solid #b9a27e; border-radius: 6px; background: #fffaf0; }
+.room-grid label.live input { border-color: var(--wine); border-width: 2px; }
+.s-rooms { margin-top: 14px; }
+.s-rooms h3 { margin: 0 0 6px; font-size: 18px; }
+.s-rooms ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.s-rooms li { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; border-bottom: 1px dotted #b9a27e; padding: 2px 0; }
+.s-rooms li span { font-weight: 700; color: var(--wine); }

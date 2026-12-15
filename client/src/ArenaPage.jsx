@@ -32,7 +32,7 @@ export default function ArenaPage({ state, send, onLogout }) {
       <main className="m-body">
         {state.phase !== 'battle' && <p className="m-note">결과는 <b>전투</b> 때만 넣을 수 있소.</p>}
         {list.length === 0 ? <p className="m-empty">이 전장에 배정된 전투가 없소</p>
-          : list.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} />)}
+          : list.map(b => <BattleResult key={b.id} battle={b} teams={state.teams} send={send} flash={flash} room={state.rooms?.[b.target]} />)}
       </main>
       {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.text}</div>}
       <NoticeBar notice={state.notice} />
